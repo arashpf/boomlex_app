@@ -3,7 +3,7 @@ name: Android Debug Build
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:  # allows manual run
+  workflow_dispatch:
 
 jobs:
   build-android-debug:
@@ -21,11 +21,16 @@ jobs:
       - name: Install dependencies (force)
         run: npm install --force
 
+      - name: Fix RN Android CLI version
+        run: |
+          npm uninstall @react-native-community/cli-platform-android
+          npm install @react-native-community/cli-platform-android@9.3.0 --save-exact
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'  # Required for modern RN builds
+          java-version: '17'
 
       - name: Make Gradlew executable
         run: chmod +x android/gradlew
