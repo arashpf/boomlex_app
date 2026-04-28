@@ -13,12 +13,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: 22
+          cache: 'npm'
 
-      - name: Install dependencies (force)
+      - name: Restore node_modules cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
         run: npm install --force
 
       - name: Fix RN Android CLI version
@@ -26,11 +33,12 @@ jobs:
           npm uninstall @react-native-community/cli-platform-android -force
           npm install @react-native-community/cli-platform-android@9.3.0 --save-exact --force
 
-      - name: Set up JDK
+      - name: Setup JDK
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: 17
+          cache: gradle
 
       - name: Make Gradlew executable
         run: chmod +x android/gradlew
