@@ -68,7 +68,7 @@
     "react-native-render-html": "^6.3.4",
     "react-native-rich-editor": "^0.1.1",
     "react-native-safe-area-context": "^3.3.2",
-    "react-native-screens": "^3.18.2",
+    "react-native-screens": "3.29.0",
     "react-native-spinkit": "^1.5.1",
     "react-native-spotlight-tour": "^3.0.1",
     "react-native-svg": "12.5.0",
