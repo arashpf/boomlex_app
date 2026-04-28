@@ -218,6 +218,9 @@ subprojects {
     configurations.all {
         resolutionStrategy {
             // FIX Dexing crash: force compatible Google Measurement versions
+              // Force ALL measurement libs to 21.2.0
+            force "com.google.android.gms:play-services-measurement:21.2.0"
+            force "com.google.android.gms:play-services-measurement-impl:21.2.0"
             force "com.google.android.gms:play-services-measurement-api:21.2.0"
             force "com.google.android.gms:play-services-measurement-sdk-api:21.2.0"
             force "com.google.android.gms:play-services-measurement-base:21.2.0"
