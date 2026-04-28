@@ -21,7 +21,7 @@ jobs:
 
       # Install dependencies cleanly (cache handled by setup-node)
       - name: Install npm dependencies
-        run: npm ci --force
+        run: npm install --force
 
       # ✅ Correct CLI version for React Native 0.70.x
       - name: Fix React Native Android CLI version
