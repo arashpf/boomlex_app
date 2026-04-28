@@ -1,0 +1,13 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/iransans.ttf",
+      "sha1": "8afc6b42192ffec8c4a789f63ea8e7b17bcf6a2f"
+    },
+    {
+      "path": "assets/fonts/yekan.ttf",
+      "sha1": "4c77057a32faad4c3b3b45918e270a860807ccf6"
+    }
+  ]
+}

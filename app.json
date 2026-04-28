@@ -1,0 +1,9 @@
+{
+  "name": "Ajur",
+  "displayName": "Ajur",
+  "version": "120001",
+  "plugins": [
+    "react-native-compressor",
+    "react-native-imglysdk"
+  ]
+}
