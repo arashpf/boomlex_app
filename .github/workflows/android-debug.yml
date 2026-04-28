@@ -23,8 +23,8 @@ jobs:
 
       - name: Fix RN Android CLI version
         run: |
-          npm uninstall @react-native-community/cli-platform-android
-          npm install @react-native-community/cli-platform-android@9.3.0 --save-exact
+          npm uninstall @react-native-community/cli-platform-android -force
+          npm install @react-native-community/cli-platform-android@9.3.0 --save-exact --force
 
       - name: Set up JDK
         uses: actions/setup-java@v4
