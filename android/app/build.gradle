@@ -430,7 +430,7 @@ dependencies {
 
     implementation fileTree(dir: "libs", include: ["*.jar"])
 
-    implementation project(':react-native-reanimated')
+    // implementation project(':react-native-reanimated')
     implementation project(':react-native-gesture-handler')
     //noinspection GradleDynamicVersion
     implementation "com.facebook.react:react-native:+"  // From node_modules
