@@ -1,7 +1,7 @@
 apply plugin: "com.android.application"
 apply plugin: "com.google.gms.google-services"
 
-apply plugin: 'ly.img.android.sdk'
+// apply plugin: 'ly.img.android.sdk'
 apply plugin: 'kotlin-android'
 
 // Add repositories
