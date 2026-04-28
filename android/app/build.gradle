@@ -11,29 +11,29 @@ repositories {
     
 }
 
-preBuild.doFirst {
-    // Ensure the assets directory exists
-    def assetsDir = file("$projectDir/src/main/assets")
-    if (!assetsDir.exists()) {
-        assetsDir.mkdirs()
-    }
+// preBuild.doFirst {
+//     // Ensure the assets directory exists
+//     def assetsDir = file("$projectDir/src/main/assets")
+//     if (!assetsDir.exists()) {
+//         assetsDir.mkdirs()
+//     }
     
-    // Delete the old bundle if it exists
-    def bundleFile = file("$projectDir/src/main/assets/index.android.bundle")
-    if (bundleFile.exists()) {
-        bundleFile.delete()
-    }
+//     // Delete the old bundle if it exists
+//     def bundleFile = file("$projectDir/src/main/assets/index.android.bundle")
+//     if (bundleFile.exists()) {
+//         bundleFile.delete()
+//     }
     
-    // Run the React Native bundle command
-    exec {
-        commandLine "npx", "react-native", "bundle",
-            "--platform", "android",
-            "--dev", "false",
-            "--entry-file", "index.js",
-            "--bundle-output", "${assetsDir}/index.android.bundle",
-            "--assets-dest", "android/app/src/main/res/"
-    }
-}
+//     // Run the React Native bundle command
+//     exec {
+//         commandLine "npx", "react-native", "bundle",
+//             "--platform", "android",
+//             "--dev", "false",
+//             "--entry-file", "index.js",
+//             "--bundle-output", "${assetsDir}/index.android.bundle",
+//             "--assets-dest", "android/app/src/main/res/"
+//     }
+// }
 
 
 // plugins {
