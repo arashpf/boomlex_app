@@ -3,8 +3,8 @@ import { useState, useCallback, useEffect } from 'react';
 
 export const useServerFilterLogic = (onFiltersChange, options = {}) => {
   const { 
-    dynamicTickFields = [],      // NEW: Dynamic tick fields from API
-    initialCategory = null       // NEW: Initial category from props
+    dynamicTickFields = [],
+    initialCategory = null
   } = options;
 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -15,16 +15,13 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [activeFilterSection, setActiveFilterSection] = useState('main');
 
-  // NEW: Handle initial category from props
   useEffect(() => {
     if (initialCategory && initialCategory.id) {
       setSelectedCategory(initialCategory);
     }
   }, [initialCategory]);
 
-  // NEW: Get features to use - dynamic or static
   const getFeaturesToUse = () => {
-    // If we have dynamic tick fields from API, use them
     if (dynamicTickFields && dynamicTickFields.length > 0) {
       console.log('🎯 Using dynamic tick fields:', dynamicTickFields.length);
       return dynamicTickFields.map(field => ({
@@ -34,83 +31,64 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
         label: field.label || field.name
       }));
     }
-    
-    // Otherwise use static features (if you still want fallback)
-    // You might want to import static features here or pass them as prop
     return [];
   };
 
-  // Convert to Laravel-compatible parameters
   const getApiFilters = useCallback(() => {
     const filters = {};
-
-    // Category
+  
     if (selectedCategory) {
       filters.category_id = selectedCategory.id;
     }
-
-    // Neighborhoods
-    if (selectedNeighborhoods.length > 0) {
-      filters.neighborhood_ids = selectedNeighborhoods.map(n => n.id);
+  
+    // CRITICAL FIX: Use 'neighborhoods' as comma-separated string
+    if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+      const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
+      if (neighborhoodIds.length > 0) {
+        filters.neighborhoods = neighborhoodIds.join(',');
+        console.log('🏘️ Adding neighborhoods to API filters:', filters.neighborhoods);
+      }
     }
-
-    // Features - use dynamic field names from API
-    if (selectedFeatures.length > 0) {
+  
+    if (selectedFeatures && selectedFeatures.length > 0) {
       filters.features = selectedFeatures.map(f => f.name || f.value);
     }
-
-    // Sort - convert to Laravel column names
+  
     const sortMap = {
       'newest': 'created_at',
       'oldest': 'created_at_asc', 
       'most_viewed': 'views'
     };
     filters.sort_by = sortMap[sortBy] || 'created_at';
-
-    // Range filters - convert to Laravel conventional names
-    rangeFilters.forEach(filter => {
-      const fieldMap = {
-        'price': 'price',
-        'area': 'area', 
-        'room_count': 'rooms'
-        // Add more mappings as needed
-      };
-      
-      const fieldName = fieldMap[filter.value] || filter.value;
-      
-      if (filter.low !== '') {
-        filters[`min_${fieldName}`] = filter.low;
-      }
-      if (filter.high !== '') {
-        filters[`max_${fieldName}`] = filter.high;
-      }
-    });
-
+  
     console.log('🔧 API Filters prepared:', filters);
     return filters;
   }, [selectedCategory, selectedNeighborhoods, selectedFeatures, rangeFilters, sortBy]);
 
-  // Apply filters (triggers server call via parent)
   const applyFilters = useCallback(() => {
     const filters = getApiFilters();
     onFiltersChange(filters, 1);
   }, [getApiFilters, onFiltersChange]);
 
-  // Event handlers
   const handleCategorySelect = (category) => {
     setSelectedCategory(category);
     setActiveFilterSection('main');
-    
-    // NEW: Reset features when category changes (important!)
     setSelectedFeatures([]);
+    // Optionally reset neighborhoods when category changes
+    // setSelectedNeighborhoods([]);
   };
 
   const handleNeighborhoodToggle = (neighborhood) => {
-    setSelectedNeighborhoods(prev =>
-      prev.some(n => n.id === neighborhood.id)
+    console.log('🏘️ Toggling neighborhood:', neighborhood);
+    setSelectedNeighborhoods(prev => {
+      const exists = prev.some(n => n.id === neighborhood.id);
+      const newNeighborhoods = exists
         ? prev.filter(n => n.id !== neighborhood.id)
-        : [...prev, neighborhood]
-    );
+        : [...prev, neighborhood];
+      
+      console.log('Updated neighborhoods:', newNeighborhoods);
+      return newNeighborhoods;
+    });
   };
 
   const handleFeatureToggle = (feature) => {
@@ -154,7 +132,7 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
   const hasActiveFilters = () => {
     return selectedNeighborhoods.length > 0 ||
       selectedFeatures.length > 0 ||
-      rangeFilters.some(filter => filter.low !== '' || filter.high !== '') ||
+      (rangeFilters && rangeFilters.some(filter => filter.low !== '' || filter.high !== '')) ||
       sortBy !== 'newest';
   };
 
@@ -168,7 +146,6 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
     return sortTexts[sortValueToCheck] || 'مرتب‌سازی';
   };
 
-  // NEW: Get available features for UI components
   const availableFeatures = getFeaturesToUse();
 
   return {
@@ -180,7 +157,7 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
     filterModalVisible,
     activeFilterSection,
     setFilterModalVisible,
-    setActiveFilterSection, // Make sure this is exported
+    setActiveFilterSection,
     getApiFilters,
     applyFilters,
     handleCategorySelect,
@@ -191,7 +168,6 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
     handleResetAll,
     hasActiveFilters,
     getSortDisplayText,
-    // NEW: Export available features
     availableFeatures,
   };
 };

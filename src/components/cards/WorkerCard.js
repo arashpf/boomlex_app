@@ -291,6 +291,7 @@ const styles = StyleSheet.create({
   shadowOffset: { width: 0, height: 1 },
   shadowOpacity: 0.08,  // Very subtle
   shadowRadius: 10,  // Wide blur
+  marginHorizontal:20
 },
 
   

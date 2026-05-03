@@ -34,7 +34,7 @@ import SearchBars from '../components/search/SearchBars';
 import NewWorkerFab from '../components/fabs/NewWorkerFab';
 import FilterComponent from './filter/FilterComponent';
 
-import Geolocation from 'react-native-geolocation-service';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
@@ -56,6 +56,7 @@ const Search = ({navigation, route}) => {
   const [net_connect_status, set_net_connect_status] = useState(true);
   const [main_cats, set_main_cats] = useState([]);
   const [sub_cats, set_sub_cats] = useState([]);
+  const [neighborhoods, set_neighborhoods] = useState([]);
   const [errorModalVisible, setErrorModalVisible] = useState(false);
   const [showReleaseNote, setShowReleaseNote] = useState(false);
   const [appVersion, setAppVersion] = useState('');
@@ -567,48 +568,89 @@ const Search = ({navigation, route}) => {
     }
   };
 
+  // const loadData = async () => {
+  //   try {
+  //     await getCityFromStorage();
+      
+
+  //     const fb = await getFallbackLocation();
+  //     const lat = fb.lat;
+  //     const long = fb.long;
+
+  //     set_userInitialLat(lat);
+  //     set_userInitialLong(long);
+
+  //     const baseRes = await axios.get('https://api.ajur.app/api/base', {
+  //       params: {lat, long},
+  //       timeout: 7000,
+  //     });
+  //     set_title1(baseRes.data.title1);
+  //     set_title2(baseRes.data.title2);
+  //     set_title3(baseRes.data.title3);
+  //     set_collection1(baseRes.data.collection1);
+  //     set_collection2(baseRes.data.collection2);
+  //     set_collection3(baseRes.data.collection3);
+  //     set_realstates(baseRes.data.realstates);
+  //     set_main_cats(baseRes.data.main_cats);
+  //     set_sub_cats(baseRes.data.sub_cats);
+
+  //     set_neighborhoods(baseRes.data.the_neighborhoods);
+
+      
+
+  //     await loadInitialWorkers(lat, long);
+  //     set_loading(false);
+  //   } catch (err) {
+  //     set_loading(false);
+  //     setErrorModalVisible(true);
+  //   }
+  // };
+
+
   const loadData = async () => {
     try {
-      await getCityFromStorage();
 
-      let lat, long;
-      const hasPerm = await checkLocationPermission();
 
-      if (hasPerm) {
-        try {
-          const pos = await new Promise((res, rej) => {
-            Geolocation.getCurrentPosition(res, rej, {
-              enableHighAccuracy: false,
-              timeout: 8000,
-            });
-          });
-          lat = pos.coords.latitude;
-          long = pos.coords.longitude;
-        } catch (e) {
-          const fb = await getFallbackLocation();
-          lat = fb.lat;
-          long = fb.long;
-        }
-      } else {
-        const granted = await requestLocationPermission();
-        if (granted) {
-          const pos = await new Promise((res, rej) =>
-            Geolocation.getCurrentPosition(res, rej, {timeout: 8000}),
-          );
-          lat = pos.coords.latitude;
-          long = pos.coords.longitude;
-        } else {
-          const fb = await getFallbackLocation();
-          lat = fb.lat;
-          long = fb.long;
-        }
+
+      // Get selected city from storage
+    let city = selectedCity;
+    if (!city) {
+      const cityString = await AsyncStorage.getItem('selectedCity');
+      if (cityString) {
+        city = JSON.parse(cityString);
+        setSelectedCity(city);
       }
+    }
+
+
+
+
+
+      // await getCityFromStorage();
+      
+
+      const fb = await getFallbackLocation();
+      const lat = fb.lat;
+      const long = fb.long;
 
       set_userInitialLat(lat);
       set_userInitialLong(long);
 
+      const apiParams = {
+        lat: lat,
+        long: long,
+      };
+      
+      // Add city identifier if available
+      if (city?.id) {
+        apiParams.city_id = city.id;
+        console.log('📡 Calling base API with city_id:', city.id);
+      } else {
+        console.log('📡 Calling base API without city_id (using lat/long only)');
+      }
+
       const baseRes = await axios.get('https://api.ajur.app/api/base', {
-        params: {lat, long},
+        params: apiParams,
         timeout: 7000,
       });
       set_title1(baseRes.data.title1);
@@ -621,6 +663,10 @@ const Search = ({navigation, route}) => {
       set_main_cats(baseRes.data.main_cats);
       set_sub_cats(baseRes.data.sub_cats);
 
+      set_neighborhoods(baseRes.data.the_neighborhoods);
+
+      
+
       await loadInitialWorkers(lat, long);
       set_loading(false);
     } catch (err) {
@@ -628,6 +674,7 @@ const Search = ({navigation, route}) => {
       setErrorModalVisible(true);
     }
   };
+
 
   const fetchCategoryFields = async (categoryId, retryCount = 0) => {
     if (!categoryId) return;
@@ -753,7 +800,7 @@ const Search = ({navigation, route}) => {
             source={require('./assets/icons/rent_apartment.png')}
             style={styles.customIcon}
           />
-          <Text style={styles.mainCategoryButtonText}>رهن و اجاره</Text>
+          <Text  style={styles.mainCategoryButtonText}>رهن و اجاره</Text>
         </View>
       </TouchableOpacity>
 
@@ -852,7 +899,7 @@ const Search = ({navigation, route}) => {
 
         {selectedCategory && (
           <View style={styles.fixedFilterBar}>
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.backButton}
               onPress={() => {
                 setSelectedCategory(null);
@@ -863,7 +910,7 @@ const Search = ({navigation, route}) => {
                 ToastAndroid.show('فیلتر حذف شد', ToastAndroid.SHORT);
               }}>
               <Icon name="arrow-back" size={24} color="#b92a31" />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             <View style={styles.filterComponentWrapper}>
               <FilterComponent
                 ref={filterComponentRef}
@@ -873,6 +920,9 @@ const Search = ({navigation, route}) => {
                   setPagination(pag);
                 }}
                 availableCategories={sub_cats}
+                availableNeighborhoods={neighborhoods}
+
+                
                 initialCategory={selectedCategory}
                 userLocation={{lat: userInitialLat, long: userInitialLong}}
                 selectedCity={selectedCity}
@@ -982,7 +1032,7 @@ const Search = ({navigation, route}) => {
               <View style={styles.promotionalContainer}>
                 <Text style={styles.promotionalText}>
                   با فیلترهای انتخاب شده ملکی در
-                    {selectedCity ? selectedCity.title : 'شهر'} 
+                    { selectedCity ? selectedCity.title : 'شهر' } 
                     روی آجر یافت نشد 
                 </Text>
                 
@@ -1089,7 +1139,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: 25,
-    paddingVertical: 15,
+    paddingVertical: 10,
     marginBottom: 10,
   },
   mainCategoryButton: {
@@ -1121,8 +1171,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     marginHorizontal: 25,
-    marginBottom: 15,
-    marginTop: 15,
+    marginBottom: 5,
+    marginTop: 40,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 3},
     shadowOpacity: 0.2,

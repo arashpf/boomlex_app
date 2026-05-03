@@ -211,6 +211,8 @@ allprojects {
 
         // Other common open-source packages
         maven { url 'https://www.jitpack.io' }
+
+        maven { url 'https://maven.cafebazaar.ir/repository/maven-public/' }
     }
 }
 

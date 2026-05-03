@@ -36,13 +36,12 @@ import {
   useRoute,
   useNavigation,
   useFocusEffect,
-} from '@react-navigation/native'; // Add useFocusEffect here
+} from '@react-navigation/native';
 import FastImage from 'react-native-fast-image';
 import {phonecall, text, web} from 'react-native-communications';
 import Swiper from 'react-native-swiper';
 import Spinner from 'react-native-spinkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Geolocation from '@react-native-community/geolocation';
 import axios from 'axios';
 import Modal from 'react-native-modal';
 import {Actions} from 'react-native-router-flux';
@@ -83,12 +82,7 @@ const markerImages = {
 
 const WorkerSingle = ({route, navigation}) => {
   const {itemId} = route.params;
-  const scrollRef = useRef(null); // Create ref for ScrollView
-
-  const coordinates = [
-    {latitude: 35.6892, longitude: 51.389}, // Example: Tehran (Start Point)
-    {latitude: 35.7, longitude: 51.4}, // Example: Destination
-  ];
+  const scrollRef = useRef(null);
 
   const [name, set_name] = useState(null);
   const [details, set_details] = useState([]);
@@ -112,18 +106,13 @@ const WorkerSingle = ({route, navigation}) => {
   const [errorModalVisible, setErrorModalVisible] = useState(false);
 
   const [is_privated, set_is_privated] = useState(0);
-  const [distance, set_distance] = useState(0);
-  const [formatted, set_formatted] = useState('');
   const [lat, set_lat] = useState(55.22);
   const [long, set_long] = useState(33.11);
-  const [userInitialLat, set_userInitialLat] = useState(null);
-  const [userInitialLong, set_userInitialLong] = useState(null);
   const [worker_count, set_worker_count] = useState(null);
   const [activeFabLeft, set_activeFabLeft] = useState(false);
   const [activeFabRight, set_activeFabRight] = useState(false);
   const [scrollEnabled, setScrollEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasLocationPermission, setHasLocationPermission] = useState(true); // Add this state
 
   const loadData = () => {
     set_name(null);
@@ -144,12 +133,8 @@ const WorkerSingle = ({route, navigation}) => {
     set_nopicture('false');
     set_loading('true');
     set_is_privated(0);
-    set_distance(0);
-    set_formatted('');
     set_lat(55.22);
     set_long(33.11);
-    set_userInitialLat(null);
-    set_userInitialLong(null);
     set_worker_count(null);
     set_activeFabLeft(false);
     set_activeFabRight(false);
@@ -160,108 +145,56 @@ const WorkerSingle = ({route, navigation}) => {
 
       var baseurl = 'https://api.ajur.app/api/single-worker';
 
-      Geolocation.getCurrentPosition(
-        position => {
-          var userInitialLat = JSON.stringify(position.coords.latitude);
-          var userInitialLong = JSON.stringify(position.coords.longitude);
-
-          set_userInitialLat(userInitialLat);
-          set_userInitialLong(userInitialLong);
-          setHasLocationPermission(true); // Location permission granted
-
-          axios({
-            method: 'get',
-            url: baseurl,
-            params: {
-              worker_id: itemId,
-              lat: userInitialLat,
-              long: userInitialLong,
-            },
-          })
-            .then(function (response) {
-              if (response.data.status == 200) {
-                if (response.data.images.length == 0) {
-                  set_nopicture('true');
-                }
-
-                set_relateds(response.data.relateds);
-                set_realstate(response.data.realstate);
-                set_pictures(response.data.images);
-                set_videos(response.data.videos);
-                console.log('the virtual tour is ');
-                console.log(response.data.virtual_tours);
-
-                set_virtual_tours(response.data.virtual_tours);
-                set_properties(response.data.properties);
-                set_details(response.data.details);
-                set_lat(response.data.details.lat);
-                set_long(response.data.details.long);
-                set_loading('false');
-              } else if (response.data.status == 300) {
-                ToastAndroid.showWithGravityAndOffset(
-                  'فایل پاک شده است',
-                  ToastAndroid.LONG,
-                  ToastAndroid.CENTER,
-                  25,
-                  50,
-                );
-              } else {
-                ToastAndroid.showWithGravityAndOffset(
-                  'مشکلی پیش آمده ، لطفا مجددا امتحان کنید',
-                  ToastAndroid.LONG,
-                  ToastAndroid.CENTER,
-                  25,
-                  50,
-                );
-              }
-            })
-            .catch(function (error) {
-              console.log(error + 'in catch axios');
-              set_loading(false);
-
-              setErrorModalVisible(true);
-            });
+      axios({
+        method: 'get',
+        url: baseurl,
+        params: {
+          worker_id: itemId,
         },
-        error => {
-          // Handle location permission denied or error
-          console.log('Location error:', error);
-          setHasLocationPermission(false);
-          
-          // Continue loading data without location
-          axios({
-            method: 'get',
-            url: baseurl,
-            params: {
-              worker_id: itemId,
-              // Don't send lat/long when permission is denied
-            },
-          })
-            .then(function (response) {
-              if (response.data.status == 200) {
-                if (response.data.images.length == 0) {
-                  set_nopicture('true');
-                }
+      })
+        .then(function (response) {
+          if (response.data.status == 200) {
+            if (response.data.images.length == 0) {
+              set_nopicture('true');
+            }
 
-                set_relateds(response.data.relateds);
-                set_realstate(response.data.realstate);
-                set_pictures(response.data.images);
-                set_videos(response.data.videos);
-                set_virtual_tours(response.data.virtual_tours);
-                set_properties(response.data.properties);
-                set_details(response.data.details);
-                set_lat(response.data.details.lat);
-                set_long(response.data.details.long);
-                set_loading('false');
-              }
-            })
-            .catch(function (error) {
-              console.log(error + 'in catch axios');
-              set_loading(false);
-              setErrorModalVisible(true);
-            });
-        },
-        {enableHighAccuracy: false, timeout: 200000, maximumAge: 100000},
-      );
+            set_relateds(response.data.relateds);
+            set_realstate(response.data.realstate);
+            set_pictures(response.data.images);
+            set_videos(response.data.videos);
+            console.log('the virtual tour is ');
+            console.log(response.data.virtual_tours);
+
+            set_virtual_tours(response.data.virtual_tours);
+            set_properties(response.data.properties);
+            set_details(response.data.details);
+            set_lat(response.data.details.lat);
+            set_long(response.data.details.long);
+            set_loading('false');
+          } else if (response.data.status == 300) {
+            ToastAndroid.showWithGravityAndOffset(
+              'فایل پاک شده است',
+              ToastAndroid.LONG,
+              ToastAndroid.CENTER,
+              25,
+              50,
+            );
+          } else {
+            ToastAndroid.showWithGravityAndOffset(
+              'مشکلی پیش آمده ، لطفا مجددا امتحان کنید',
+              ToastAndroid.LONG,
+              ToastAndroid.CENTER,
+              25,
+              50,
+            );
+          }
+        })
+        .catch(function (error) {
+          console.log(error + 'in catch axios');
+          set_loading(false);
+
+          setErrorModalVisible(true);
+        });
 
       const productToBeSaved = itemId;
       AsyncStorage.getItem('products').then(existingProducts => {
@@ -293,9 +226,8 @@ const WorkerSingle = ({route, navigation}) => {
 
   useFocusEffect(
     React.useCallback(() => {
-      // Scroll to top whenever the screen is focused
       scrollRef.current?.scrollTo({y: 0, animated: true});
-    }, []), // Empty dependency array ensures this runs only when the screen is focused
+    }, []),
   );
 
   const fetchWorkerAgain = () => {
@@ -307,100 +239,28 @@ const WorkerSingle = ({route, navigation}) => {
     return !isNaN(coord) && isFinite(coord) && Math.abs(coord) <= 90;
   };
 
-  // Native share functionality
-
   const handleShare = async () => {
     try {
-      // Construct the share content
       const propertyUrl = `https://ajur.app/worker/${itemId}`;
-      // const shareMessage = `ملک ${details.name || ''} در ${details.category_name || ''}\n\n${
-      //   details.description || ''
-      // }\n\nلینک ملک: ${propertyUrl}`;
 
       const shareOptions = {
         title: 'اشتراک گذاری ملک',
-        message: details.description || '', // Only share the description // Include URL in the message text
-        url: propertyUrl, // Also include as separate URL parameter
+        message: details.description || '',
+        url: propertyUrl,
       };
 
-      // Platform-specific handling
       if (Platform.OS === 'android') {
-        // On Android, we need to put URL in the message
         await Share.share({
           title: shareOptions.title,
           message: `${shareOptions.message}\n\n${shareOptions.url}`,
         });
       } else {
-        // On iOS, we can use both message and url fields
         await Share.share(shareOptions);
       }
     } catch (error) {
       console.error('Error sharing:', error);
       ToastAndroid.show('خطا در اشتراک گذاری', ToastAndroid.SHORT);
     }
-  };
-
-  const requestLocationPermission = () => {
-    Geolocation.requestAuthorization(
-      () => {
-        // Permission granted, reload data
-        setHasLocationPermission(true);
-        loadData();
-      },
-      (error) => {
-        // Permission denied
-        console.log('Location permission denied:', error);
-        ToastAndroid.show('دسترسی به موقعیت مکانی رد شد', ToastAndroid.SHORT);
-      }
-    );
-  };
-
-  const openLocationSettings = () => {
-    if (Platform.OS === 'android') {
-      Linking.openSettings();
-    } else {
-      Linking.openURL('app-settings:');
-    }
-  };
-
-  const renderLocationSection = () => {
-    if (!hasLocationPermission) {
-      return (
-        <View style={styles.locationPermissionContainer}>
-          <Icon name="location-outline" size={24} color="#ff3b30" />
-          <View style={styles.locationPermissionTextContainer}>
-            <Text style={styles.locationPermissionTitle}>
-              دسترسی به موقعیت مکانی
-            </Text>
-            <Text style={styles.locationPermissionDescription}>
-              برای مشاهده فاصله این ملک از موقعیت شما، لطفاً دسترسی موقعیت مکانی را فعال کنید
-            </Text>
-          </View>
-          <Button 
-            style={styles.locationPermissionButton}
-            onPress={requestLocationPermission}
-            size="sm"
-          >
-            فعال‌سازی موقعیت
-          </Button>
-        </View>
-      );
-    }
-
-    if (details.distance) {
-      return (
-        <View style={styles.distanceContainer}>
-          <Text style={styles.distanceLabel}>
-            فاصله هوایی این ملک از موقعیت کنونی شما:
-          </Text>
-          <Text style={styles.distanceValue}>
-            {details.distance} km
-          </Text>
-        </View>
-      );
-    }
-
-    return null; // Don't show anything if no distance data but permission is granted
   };
 
   const renderShareButton = () => (
@@ -502,7 +362,6 @@ const WorkerSingle = ({route, navigation}) => {
           <Icon name="md-bookmark" />
         </Button>
       );
-      // return null;
     }
   };
 
@@ -554,13 +413,6 @@ const WorkerSingle = ({route, navigation}) => {
           <Text style={styles.title}>موارد مشابه</Text>
         </View>
         <View>
-          {/* <ScrollView
-            horizontal={true}
-            showsHorizontalScrollIndicator={true}
-            pagingEnabled={false}>
-            {renderRelatedItems()}
-          </ScrollView> */}
-
           {renderRelatedItems()}
         </View>
       </View>
@@ -601,7 +453,7 @@ const WorkerSingle = ({route, navigation}) => {
                   uri: picture.url,
                   priority: FastImage.priority.high,
                   cache: FastImage.cacheControl.immutable,
-                  headers: {'Cache-Control': 'max-age=31536000'}, // 1 year cache
+                  headers: {'Cache-Control': 'max-age=31536000'},
                 }}
                 style={styles.image}
                 resizeMode={FastImage.resizeMode.cover}
@@ -611,7 +463,6 @@ const WorkerSingle = ({route, navigation}) => {
                 onError={() => setIsLoading(false)}
               />
 
-              {/* Loading indicator overlay */}
               {isLoading && (
                 <ActivityIndicator
                   style={styles.loadingIndicator}
@@ -623,7 +474,6 @@ const WorkerSingle = ({route, navigation}) => {
             </View>
           </TouchableWithoutFeedback>
 
-          {/* Image controls overlay */}
           <View style={styles.controlsOverlay}>
             <TouchableOpacity
               onPress={() => clickSingleImage(picture)}
@@ -723,15 +573,15 @@ const WorkerSingle = ({route, navigation}) => {
             </View>
           </View>
 
+{/*
           <View
             style={{
-              flexDirection: 'row-reverse', // Keeps alignment for RTL languages
+              flexDirection: 'row-reverse',
               justifyContent: 'flex-start',
               alignItems: 'center',
               borderRadius: 10,
               margin: 10,
             }}>
-            {/* Location Pin Icon */}
             <Icon
               name="location-sharp"
               size={20}
@@ -739,27 +589,23 @@ const WorkerSingle = ({route, navigation}) => {
               style={{marginLeft: 5}}
             />
 
-            {/* Location Text */}
             <Text style={{fontSize: 14, fontWeight: '300', color: '#333'}}>
               {details.formatted}
             </Text>
           </View>
 
-          {/* Replace the old distance section with the new conditional render */}
-          {renderLocationSection()}
-
+        
           <View>
             <View style={{backgroundColor: '#303030', minHeight: 300}}>
               {Number(lat) ? (
                 <MapView
                   mapType="hybrid"
-                  scrollEnabled={scrollEnabled} // Disable scrolling (panning)
-                  zoomEnabled={scrollEnabled} // Disable zooming
-                  rotateEnabled={scrollEnabled} // Disable rotation
+                  scrollEnabled={scrollEnabled}
+                  zoomEnabled={scrollEnabled}
+                  rotateEnabled={scrollEnabled}
                   pitchEnabled={scrollEnabled}
-                  onTouchStart={handleMapTouch} //
+                  onTouchStart={handleMapTouch}
                   provider={PROVIDER_GOOGLE}
-                  showsUserLocation={hasLocationPermission} // Only show user location if permission granted
                   style={styles.map}
                   initialRegion={{
                     latitude: Number(lat),
@@ -775,7 +621,6 @@ const WorkerSingle = ({route, navigation}) => {
                     }}
                     centerOffset={{x: -42, y: -60}}
                     anchor={{x: 0.84, y: 1}}
-                    // image={markerImages[this.props.worker.avatar]}
                     pinColor="red">
                     <View style={{padding: 10}}>
                       <Image
@@ -796,9 +641,9 @@ const WorkerSingle = ({route, navigation}) => {
                   }}>
                   <Text
                     style={{
-                      textAlign: 'center', // Ensures text wraps properly
-                      fontFamily: 'iransans', // If using custom fonts
-                      color: '#555', // Darker gray for better readability
+                      textAlign: 'center',
+                      fontFamily: 'iransans',
+                      color: '#555',
                     }}>
                     متاسفانه نقشه برای این فایل با مشکل مواجه است
                   </Text>
@@ -826,6 +671,7 @@ const WorkerSingle = ({route, navigation}) => {
               </TouchableOpacity>
             </View>
           </View>
+           */}
 
           <WorkerDetails
             details={details}
@@ -843,12 +689,11 @@ const WorkerSingle = ({route, navigation}) => {
                 color: '#444',
                 fontSize: 17,
                 textAlign: 'justify',
-                writingDirection: 'rtl', // Ensures proper RTL text flow
-                textAlignVertical: 'top', // Optional, useful inside containers
+                writingDirection: 'rtl',
+                textAlignVertical: 'top',
                 fontFamily: 'iransans',
                 textAlign: 'right',
               }}>
-              {/* {details.formatted ? details.formatted : details.description } */}
               {details.description}
             </Text>
           </View>
@@ -1021,9 +866,6 @@ const styles = StyleSheet.create({
   },
   marker: {
     backgroundColor: 'red',
-    // marginLeft: 46,
-    // marginTop: 33,
-    // fontWeight: 'bold',
   },
   slide: {
     justifyContent: 'center',
@@ -1217,7 +1059,6 @@ const styles = StyleSheet.create({
 
   reportIcon: {
     color: 'black',
-    // color:'silver',
     fontSize: 24,
     textAlign: 'right',
     padding: 10,
@@ -1246,7 +1087,7 @@ const styles = StyleSheet.create({
     width: Dimensions.get('window').width,
     height: 300,
     position: 'relative',
-    backgroundColor: '#000', // Prevents white flash
+    backgroundColor: '#000',
   },
   touchableArea: {
     flex: 1,
@@ -1288,60 +1129,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     fontSize: 14,
     fontWeight: '500',
-  },
-
-  // New styles for location permission section
-  locationPermissionContainer: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    backgroundColor: '#fff3cd', // Light yellow background for attention
-    padding: 12,
-    borderRadius: 8,
-    margin: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: '#ffc107',
-  },
-  locationPermissionTextContainer: {
-    flex: 1,
-    marginHorizontal: 10,
-  },
-  locationPermissionTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#856404',
-    textAlign: 'right',
-    marginBottom: 4,
-  },
-  locationPermissionDescription: {
-    fontSize: 12,
-    color: '#856404',
-    textAlign: 'right',
-    lineHeight: 18,
-  },
-  locationPermissionButton: {
-    backgroundColor: '#ffc107',
-    paddingHorizontal: 12,
-  },
-
-  // Updated distance container styles
-  distanceContainer: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#f0f0f0',
-    padding: 10,
-    borderRadius: 10,
-    marginVertical: 10,
-  },
-  distanceLabel: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  distanceValue: {
-    fontSize: 15,
-    color: 'orange',
-    fontWeight: 'bold',
   },
 });
 

@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   list: {
-    margin: 15
+    margin: 0
   },
   spinnerView: {
     flex: 1,

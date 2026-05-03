@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   ScrollView,
@@ -7,6 +7,8 @@ import {
   StyleSheet,
   Dimensions,
   Text,
+  Platform,
+  PermissionsAndroid,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -19,412 +21,307 @@ import FooterContact from '../../parts/FooterContact';
 import CustomHeader from '../../parts/CustomHeader';
 import AgentErrorModal from '../parts/AgentErrorModal';
 
-const Single = ({route, navigation}) => {
-  const {id} = route.params;
+const { width } = Dimensions.get('window');
+
+const Single = ({ route, navigation }) => {
+  const { id } = route.params;
+
   const [refreshing, set_refreshing] = useState(false);
   const [data, set_data] = useState([]);
   const [workers, set_workers] = useState([]);
-  const [realstate, set_realstate] = useState([]);
+  const [realstate, set_realstate] = useState({});
   const [subcategories, set_subcategories] = useState([]);
   const [selectedcat, set_selectedcat] = useState('all');
   const [isLoaded, set_isLoaded] = useState(true);
   const [nopost, set_nopost] = useState(false);
-  const [offset, set_offset] = useState(0);
-  const [userInitialLat, set_userInitialLat] = useState(null);
-  const [userInitialLong, set_userInitialLong] = useState(null);
   const [loading, set_loading] = useState(true);
-
+  const [userLat, set_userLat] = useState(null);
+  const [userLong, set_userLong] = useState(null);
   const [errorModalVisible, setErrorModalVisible] = useState(false);
 
-  const loadData = () => {
-     console.log('log from Single real estate component useEffect');
-    async function requestPermissions() {
-      if (Platform.OS === 'ios') {
-        Geolocation.requestAuthorization();
-        Geolocation.setRNConfiguration({
-          skipPermissionRequests: false,
-          authorizationLevel: 'whenInUse',
-        });
-      }
-
-      if (Platform.OS === 'android') {
-        await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+  // Request location permission (Android only)
+  const requestLocationPermission = async () => {
+    if (Platform.OS === 'android') {
+      try {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
         );
+        return granted === PermissionsAndroid.RESULTS.GRANTED;
+      } catch (err) {
+        console.warn('Permission error:', err);
+        return false;
       }
     }
+    return true; // iOS handles via Info.plist + Geolocation.requestAuthorization if needed
+  };
 
-    // end of getting access to PermissionsAndroid
+  // Get current position with fallback
+  const getCurrentLocation = async () => {
+    const hasPermission = await requestLocationPermission();
+    if (!hasPermission) {
+      console.log('Location permission denied');
+      return null;
+    }
 
-    Geolocation.getCurrentPosition(
-      position => {
-        var userInitialLat = JSON.stringify(position.coords.latitude);
-        var userInitialLong = JSON.stringify(position.coords.longitude);
+    return new Promise((resolve) => {
+      Geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          console.log('Location obtained:', latitude, longitude);
+          resolve({ lat: latitude, long: longitude });
+        },
+        (error) => {
+          console.log('Geolocation error (continuing without location):', error.message);
+          resolve(null); // Continue without location
+        },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 }
+      );
+    });
+  };
 
-        var selectedcat = selectedcat;
+  // Main data loader
+  const loadData = async () => {
+    set_loading(true);
+    set_isLoaded(true);
 
-        set_userInitialLat(userInitialLat);
+    const location = await getCurrentLocation();
 
-        set_userInitialLong(userInitialLong);
+    const params = {
+      title: 'title',
+      realstate_id: id,
+      collect: 'all',
+      selectedcat: selectedcat === 'all' ? '' : selectedcat,
+    };
 
-        axios({
-          method: 'get',
-          url: 'https://api.ajur.app/api/realstate-front-workers',
-          params: {
-            title: 'title',
-            lat: userInitialLat,
-            long: userInitialLong,
-            selectedcat: selectedcat,
-            realstate_id: id,
-            collect: 'all',
-          },
-        }).then(function (response) {
-          console.log(response.data);
+    // Only add lat/long if available
+    if (location) {
+      params.lat = location.lat;
+      params.long = location.long;
+      set_userLat(location.lat);
+      set_userLong(location.long);
+    }
 
-          const sortedWorkers = response.data.workers.sort((a, b) => {
-    return new Date(b.created_at) - new Date(a.created_at); // or replace 'created_at' with the correct date field
-  });
-          set_data(sortedWorkers);
-          set_workers(response.data.workers);
-          set_realstate(response.data.realstate);
-          set_subcategories(response.data.subcategories);
-          set_isLoaded(false);
-          set_loading(false);
+    try {
+      const response = await axios.get('https://api.ajur.app/api/realstate-front-workers', { params });
 
-          if (response.data.workers.length > 0) {
-            set_nopost(false);
-          } else {
-            set_nopost(true);
-          }
-        });
-      },
-      error => alert(JSON.stringify(error)),
-      {enableHighAccuracy: false, timeout: 20000, maximumAge: 10000},
-    );
-  }
+      const sortedWorkers = (response.data.workers || []).sort((a, b) => {
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+
+      set_workers(sortedWorkers);
+      set_data(sortedWorkers);
+      set_realstate(response.data.realstate || {});
+      set_subcategories(response.data.subcategories || []);
+
+      set_nopost(sortedWorkers.length === 0);
+    } catch (error) {
+      console.error('API Error:', error);
+      set_nopost(true);
+    } finally {
+      set_isLoaded(false);
+      set_loading(false);
+    }
+  };
 
   useEffect(() => {
-   loadData()
+    loadData();
   }, []);
 
-  const renderRealstateHeader = () => {
-    return (
-      <View key={realstate.id} animation="fadeInDown" >
-        <RealEstateCard realstate={realstate} />
-        <View style={styles.scrollViewDescriptionWrapper}>
-          <Text style={styles.scrollViewAddDescription}>
-            {realstate.description}{' '}
-          </Text>
-        </View>
-      </View>
-    );
-  };
-
-  const renderItem = (data, i) => <WorkerCard data={data} />;
-
-  const renderAllButton = () => {
-    return(
-      <TouchableOpacity  onPress={() => onPressingSingleCat({cat:'all'})}>
-        <Text
-          style={{
-            margin: 10,
-            padding: 10,
-            borderColor: '#888',
-            borderWidth: 1,
-            borderColor: 'orange',
-            borderRadius: 5,
-            backgroundColor: workers.length == data.length ? 'orange' : 'white',
-          }}>
-           ({workers.length}) {'همه'}
-        </Text>
-      </TouchableOpacity>
-    )
-  }
-
-  const renderCategories = () => {
-    return subcategories.map(cat => (
-      <TouchableOpacity key={cat.id} onPress={() => onPressingSingleCat({cat})}>
-        <Text
-          style={{
-            margin: 10,
-            padding: 10,
-            borderColor: '#888',
-            borderWidth: 1,
-            borderColor: 'orange',
-            borderRadius: 5,
-            backgroundColor: selectedcat == cat.id ? 'orange' : 'white',
-          }}>
-          {cat.name} ({cat.counts})
-        </Text>
-      </TouchableOpacity>
-    ));
-  };
-
+  // Filter workers when category changes
   useEffect(() => {
-   
-   
-    
+    if (!workers.length) return;
+
     set_isLoaded(true);
 
-    
+    const filtered = selectedcat === 'all'
+      ? workers
+      : workers.filter(worker => worker.category_id == selectedcat);
 
-    // const old_workers = [...all_workers];
-    const filtering_the_workers = workers.filter((worker) => {
-      if (selectedcat === "all") return worker;
-
-      if (selectedcat) {
-        
-        if (worker.category_id != selectedcat) return false;
-      }
-
-
-      
-      return worker;
-    });
-
+    set_data(filtered);
     set_isLoaded(false);
+  }, [selectedcat, workers]);
 
-    set_data(filtering_the_workers);
-  }, [selectedcat]);
-
-  const onPressingSingleCat = ({cat}) => {
-    set_selectedcat(cat.id);
-    set_data([]);
-    return ;
-
-    set_isLoaded(true);
-
-    Geolocation.getCurrentPosition(
-      position => {
-        var userInitialLat = JSON.stringify(position.coords.latitude);
-        var userInitialLong = JSON.stringify(position.coords.longitude);
-
-        set_userInitialLat(userInitialLat);
-
-        set_userInitialLong(userInitialLong);
-
-        axios({
-          method: 'get',
-          url: 'https://api.ajur.app/api/realstate-front-workers',
-          params: {
-            title: 'title',
-            lat: userInitialLat,
-            long: userInitialLong,
-            selectedcat: selectedcat,
-            realstate_id: realstate.id,
-            collect: 'all',
-          },
-        }).then(function (response) {
-          set_data(response.data.workers);
-
-          set_subcategories(response.data.subcategories);
-          set_isLoaded(false);
-        });
-      },
-      error => alert(JSON.stringify(error)),
-      {enableHighAccuracy: false, timeout: 20000, maximumAge: 10000},
-    );
+  const onPressingSingleCat = (cat) => {
+    set_selectedcat(cat.id || 'all');
   };
+
+  const renderRealstateHeader = () => (
+    <View key={realstate.id}>
+      <RealEstateCard realstate={realstate} />
+      <View style={styles.scrollViewDescriptionWrapper}>
+        <Text style={styles.scrollViewAddDescription}>
+          {realstate.description || ''}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const renderItem = (item, i) => <WorkerCard key={i} data={item} />;
+
+  const renderAllButton = () => (
+    <TouchableOpacity onPress={() => onPressingSingleCat({ id: 'all' })}>
+      <Text style={[
+        styles.categoryButton,
+        selectedcat === 'all' && styles.selectedCategoryButton
+      ]}>
+        ({workers.length}) همه
+      </Text>
+    </TouchableOpacity>
+  );
+
+  const renderCategories = () => subcategories.map(cat => (
+    <TouchableOpacity key={cat.id} onPress={() => onPressingSingleCat(cat)}>
+      <Text style={[
+        styles.categoryButton,
+        selectedcat == cat.id && styles.selectedCategoryButton
+      ]}>
+        {cat.name} ({cat.counts})
+      </Text>
+    </TouchableOpacity>
+  ));
 
   const renderCategorySliders = () => {
-    if (nopost == false) {
+    if (nopost) {
       return (
-        <View style={{height: 70}}>
-          <ScrollView
-            horizontal={true}
-            showsHorizontalScrollIndicator={true}
-            pagingEnabled={false}>
-              {renderAllButton()}
-            {renderCategories()}
-            
-          </ScrollView>
-        </View>
-      );
-    } else {
-      return (
-        <View
-          style={{
-            textAlign: 'center',
-            marginTop: 20,
-            alignItems: 'center',
-            padding: 20,
-            justifyContent: 'flex-end',
-          }}>
+        <View style={styles.noPostContainer}>
           <ImageBackground
             source={require('../assets/images/low-poly-1.png')}
-            style={{height: 200, width: 200}}></ImageBackground>
-          <Text style={{fontFamily: 'IRAN Sans', textAlign: 'center'}}>
-            آگهی آنلاینی برای این مشاور املاک وجود ندارد ، لطفا با شماره های
-            موجود تماس بگیرید
+            style={styles.noPostImage}
+            resizeMode="contain"
+          />
+          <Text style={styles.noPostText}>
+            آگهی آنلاینی برای این مشاور املاک وجود ندارد ، لطفا با شماره های موجود تماس بگیرید
           </Text>
         </View>
       );
     }
-  };
-  const onScroll = () => {
 
-  }
+    return (
+      <View style={styles.categoryScrollContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {renderAllButton()}
+          {renderCategories()}
+        </ScrollView>
+      </View>
+    );
+  };
 
   const renderGrid = () => {
-    if(isLoaded == false){
+    if (isLoaded) {
       return (
-        <View>
-          <Grid
-            onScroll={event => onScroll(event)}
-            style={styles.list}
-            renderItem={renderItem}
-            data={data}
-            itemsPerRow={1}
-            itemHasChanged={(d1, d2) => d1 !== d2}
-          />
-      </View>
-      )
-    }else{
-      return (
-    <View style={styles.spinnerView} >
-      <Spinner style={styles.spinner}    isVisible={true} size={50} type='Circle' color='orange'/>
-    </View>
-  )
+        <View style={styles.spinnerView}>
+          <Spinner isVisible={true} size={50} type="Circle" color="orange" />
+        </View>
+      );
     }
 
+    return (
+      <Grid
+        style={styles.list}
+        renderItem={renderItem}
+        data={data}
+        itemsPerRow={1}
+        itemHasChanged={(d1, d2) => d1.id !== d2.id}
+      />
+    );
   };
+
+  if (loading) {
+    return (
+      <View style={styles.spinnerView}>
+        <Spinner isVisible={true} size={60} type="Circle" color="#A91b13" />
+      </View>
+    );
+  }
+
   return (
+    <View style={{ flex: 1 }}>
+      <ScrollView>
+        <CustomHeader title={`${realstate.name || ''} ${realstate.family || ''}`} />
+        {renderRealstateHeader()}
+        {renderCategorySliders()}
+        {renderGrid()}
+      </ScrollView>
 
-    loading ? 
-    
-        // <Spinner style={styles.spinner}   size="large" />
-        <View style={styles.spinnerView}>
-          <Spinner
-            style={styles.spinner}
-            isVisible={true}
-            size={30}
-            type="Circle"
-            color="#A91b13"
-          />
-        </View>
-      :
+      <View style={styles.FooterWrapper}>
+        <FooterContact realstate={realstate} />
+      </View>
 
-    <View>
-    <ScrollView>
-      <CustomHeader title={realstate.name+ ' ' +realstate.family} />
-      {renderRealstateHeader()}
-      {renderCategorySliders()}
-      {renderGrid()}
-
-<AgentErrorModal
-              visible={errorModalVisible}
-              onGoBack={() => navigation.goBack()}
-              onRefresh={() => {
-                setErrorModalVisible(false);
-                loadData();
-              }}
-            />
-    </ScrollView>
-    <View style={styles.FooterWrapper}>
-
-      <FooterContact  realstate={realstate} />
-
+      <AgentErrorModal
+        visible={errorModalVisible}
+        onGoBack={() => navigation.goBack()}
+        onRefresh={() => {
+          setErrorModalVisible(false);
+          loadData();
+        }}
+      />
     </View>
-  </View>
-
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#fff',
-    overflow: 'hidden',
-  },
-  item: {
-    flex: 1,
-    height: 135,
-    paddingBottom: 3,
-    marginLeft: 1,
-    marginRight: 1,
-    marginTop: 12,
-
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    borderBottomColor: '#f2f2f2',
-    borderStyle: 'solid',
-    borderBottomWidth: 1,
-  },
   list: {
     flex: 1,
-    marginBottom:100
+    marginBottom: 100,
   },
-
   spinnerView: {
     flex: 1,
     height: 430,
     justifyContent: 'center',
     alignItems: 'center',
   },
-
-  spinner: {},
-
-  ads: {
-    backgroundColor: '#444',
-    height: Dimensions.get('window').height / 4,
-    width: Dimensions.get('window').width,
+  categoryScrollContainer: {
+    height: 70,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
-
-  adsImage: {
-    height: Dimensions.get('window').height / 5,
-    width: Dimensions.get('window').width,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 10,
-  },
-
-  realstateheader: {
-    backgroundColor: 'rgba(0, 0, 0, 0)',
-    height: Dimensions.get('window').height / 15,
-  },
-
-  realstateIcon: {
-    marginTop: 20,
-    borderWidth: 2,
-    borderColor: 'gray',
-  },
-
-  scrollViewTitleWrapper: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  categoryButton: {
     margin: 10,
-  },
-
-  scrollViewDescriptionWrapper: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingRight: 10,
-    backgroundColor: '#444',
-  },
-
-  realstateDistanceButton: {
-    padding: 5,
-    borderRadius: 5,
-    color: '#f9f9f9',
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: 'orange',
+    borderRadius: 8,
+    backgroundColor: 'white',
+    textAlign: 'center',
     fontSize: 14,
   },
-
-  scrollViewAddTitle: {
-    color: '#f4f4f4',
-    fontFamily: 'IRAN Sans',
-    padding: 5,
+  selectedCategoryButton: {
+    backgroundColor: 'orange',
+    color: 'white',
   },
-
+  noPostContainer: {
+    alignItems: 'center',
+    padding: 30,
+    marginTop: 20,
+  },
+  noPostImage: {
+    height: 200,
+    width: 200,
+  },
+  noPostText: {
+    fontFamily: 'IRAN Sans',
+    textAlign: 'center',
+    color: '#666',
+    marginTop: 20,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  scrollViewDescriptionWrapper: {
+    padding: 15,
+    backgroundColor: '#444',
+  },
   scrollViewAddDescription: {
     color: '#f4f4f4',
     fontFamily: 'IRAN Sans',
-    padding: 5,
+    fontSize: 14,
+    textAlign: 'right',
   },
-
   FooterWrapper: {
-    position:'absolute',
-
+    position: 'absolute',
     bottom: 0,
-    width:Dimensions.get('window').width
-  }
+    width: '100%',
+  },
 });
 
 export default Single;

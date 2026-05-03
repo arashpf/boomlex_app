@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Container, Header, Left, Body, Right, Button, Icon, Title, Text,Thumbnail,ListItem,Toast } from 'native-base';
 import { Actions } from 'react-native-router-flux';
-import Geolocation from '@react-native-community/geolocation';
+
 
 
 import AsyncStorage from '@react-native-async-storage/async-storage';

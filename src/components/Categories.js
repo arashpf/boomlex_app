@@ -17,7 +17,7 @@ import Spinner from 'react-native-spinkit';
 import axios from 'axios';
 
 // import { Actions } from 'react-native-router-flux';
-import Geolocation from 'react-native-geolocation-service';
+
 
 // const iconsImages = {
 //     gps: require('./assets/icons/touch-in.png'),
@@ -141,94 +141,46 @@ renderRealstateStars(realstate){
   }
 
 
-  onPressingSingleBasecategory( cat ) {
-
-
-
-    Geolocation.getCurrentPosition(
-        (position) => {
-
-          var userInitialLat = JSON.stringify(position.coords.latitude);
-          var userInitialLong = JSON.stringify(position.coords.longitude);
-
-          choosedcat = cat.cat;
-
-
-
-            this.setState({userInitialLat});
-
-
-
-            this.setState({userInitialLong});
-
-
-
-
-
-              ///////////
-
-              if(choosedcat.has_child != 0){
-                var title = 'ل';
-                var self = this;
-                self.setState({  Basecategories:[] , loading:true,selectedCat:choosedcat});
-
-                axios({
-                          method:'get',
-                          // url:'http://localhost/iracharweb/public/api/search-category',
-                          url:'https://api.ajur.app/api/category-childs',
-
-                          params: {
-                            id: choosedcat.id,
-                            title: 'title',
-                            lat : userInitialLat,
-                            long : userInitialLong,
-                          },
-                        })
-
-                      .then(function (response) {
-                        console.log('the realstate fetch here is ');
-                        console.log(response.data.realstates);
-                          self.setState({  Basecategories:response.data.categories ,realstates:response.data.realstates , loading:'false'});
-
-                        })
-
-
-
-
-              }else{
-
-                // Actions.Main({choosedcat});
-              }
-              //////////
-
-
-
+  onPressingSingleBasecategory(cat) {
+    const userInitialLat = '35.6892'; // Tehran fallback
+    const userInitialLong = '51.3890';
+  
+    const choosedcat = cat.cat;
+  
+    this.setState({ userInitialLat, userInitialLong });
+  
+    if (choosedcat.has_child != 0) {
+      const self = this;
+      self.setState({ Basecategories: [], loading: true, selectedCat: choosedcat });
+  
+      axios({
+        method: 'get',
+        url: 'https://api.ajur.app/api/category-childs',
+        params: {
+          id: choosedcat.id,
+          title: 'title',
+          lat: userInitialLat,
+          long: userInitialLong,
         },
-         (error) => alert(JSON.stringify(error)),
-        {enableHighAccuracy: false, timeout: 20000, maximumAge: 10000}
-      );
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-     // Actions.Landing({choosedcat});
-
-
+      })
+      .then(function (response) {
+        console.log('the realstate fetch here is ');
+        console.log(response.data.realstates);
+        self.setState({
+          Basecategories: response.data.categories,
+          realstates: response.data.realstates,
+          loading: 'false'
+        });
+      })
+      .catch(function (error) {
+        console.log(error);
+        self.setState({ loading: 'false' });
+      });
+    } else {
+      // Actions.Main({choosedcat});
+    }
   }
+
   renderCategoryItem({cat}){
     console.log(cat);
 

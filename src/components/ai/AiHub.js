@@ -233,7 +233,7 @@ export default function AIAssistantHub({navigation}) {
           <View style={[styles.featuresGrid, {marginTop: 12}]}>
             {/* Regional File Bank Feature */}
 
-           <TouchableOpacity 
+           {/* <TouchableOpacity 
               style={styles.featureCard}
               onPress={() => onPressNoteBook()}
             >
@@ -243,7 +243,7 @@ export default function AIAssistantHub({navigation}) {
                 </View>
                 <Text style={styles.featureTitle}>دفترچه تلفن</Text>
               </View>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             {/* <TouchableOpacity 
               style={styles.featureCard}
               onPress={() => onPressFileBank()}
@@ -257,7 +257,7 @@ export default function AIAssistantHub({navigation}) {
             </TouchableOpacity> */}
 
             {/* Education Feature */}
-            <TouchableOpacity 
+            {/* <TouchableOpacity 
               style={styles.featureCard}
               onPress={() => onPressInstruction()}
             >
@@ -267,7 +267,7 @@ export default function AIAssistantHub({navigation}) {
                 </View>
                 <Text style={styles.featureTitle}>آموزش</Text>
               </View>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
           <View style={[styles.featuresGrid, {marginTop: 12}]}>
@@ -342,7 +342,7 @@ export default function AIAssistantHub({navigation}) {
         </View>
 
         {/* Magazine Posts Component */}
-        <MagazinePosts navigation={navigation} />
+        {/* <MagazinePosts navigation={navigation} /> */}
       </ScrollView>
        <NewWorkerFab
       navigation={navigation} // Add this line

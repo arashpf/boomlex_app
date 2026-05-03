@@ -12,7 +12,7 @@ import {
   TouchableWithoutFeedback,
   ToastAndroid,
   Share,
-  ActivityIndicator
+  ActivityIndicator,
 } from 'react-native';
 import {
   NativeBaseProvider,
@@ -63,7 +63,7 @@ import MapView, {
   PROVIDER_GOOGLE,
 } from 'react-native-maps';
 import Video from '../parts/Video';
-import { background } from 'native-base/lib/typescript/theme/styled-system';
+import {background} from 'native-base/lib/typescript/theme/styled-system';
 
 const {width, height} = Dimensions.get('window');
 const ASPECT_RATIO = width / height;
@@ -122,7 +122,8 @@ const WorkerSingle = ({route, navigation}) => {
   const [activeFabLeft, set_activeFabLeft] = useState(false);
   const [activeFabRight, set_activeFabRight] = useState(false);
   const [scrollEnabled, setScrollEnabled] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasLocationPermission, setHasLocationPermission] = useState(true); // Add this state
 
   const loadData = () => {
     set_name(null);
@@ -166,6 +167,7 @@ const WorkerSingle = ({route, navigation}) => {
 
           set_userInitialLat(userInitialLat);
           set_userInitialLong(userInitialLong);
+          setHasLocationPermission(true); // Location permission granted
 
           axios({
             method: 'get',
@@ -188,8 +190,7 @@ const WorkerSingle = ({route, navigation}) => {
                 set_videos(response.data.videos);
                 console.log('the virtual tour is ');
                 console.log(response.data.virtual_tours);
-                
-                
+
                 set_virtual_tours(response.data.virtual_tours);
                 set_properties(response.data.properties);
                 set_details(response.data.details);
@@ -215,13 +216,50 @@ const WorkerSingle = ({route, navigation}) => {
               }
             })
             .catch(function (error) {
-              console.log(error+'in catch axios');
+              console.log(error + 'in catch axios');
               set_loading(false);
-             
+
               setErrorModalVisible(true);
             });
         },
-        error => alert(JSON.stringify(error)),
+        error => {
+          // Handle location permission denied or error
+          console.log('Location error:', error);
+          setHasLocationPermission(false);
+          
+          // Continue loading data without location
+          axios({
+            method: 'get',
+            url: baseurl,
+            params: {
+              worker_id: itemId,
+              // Don't send lat/long when permission is denied
+            },
+          })
+            .then(function (response) {
+              if (response.data.status == 200) {
+                if (response.data.images.length == 0) {
+                  set_nopicture('true');
+                }
+
+                set_relateds(response.data.relateds);
+                set_realstate(response.data.realstate);
+                set_pictures(response.data.images);
+                set_videos(response.data.videos);
+                set_virtual_tours(response.data.virtual_tours);
+                set_properties(response.data.properties);
+                set_details(response.data.details);
+                set_lat(response.data.details.lat);
+                set_long(response.data.details.long);
+                set_loading('false');
+              }
+            })
+            .catch(function (error) {
+              console.log(error + 'in catch axios');
+              set_loading(false);
+              setErrorModalVisible(true);
+            });
+        },
         {enableHighAccuracy: false, timeout: 200000, maximumAge: 100000},
       );
 
@@ -265,6 +303,10 @@ const WorkerSingle = ({route, navigation}) => {
     alert('fetch worker again');
   };
 
+  const isValidCoordinate = coord => {
+    return !isNaN(coord) && isFinite(coord) && Math.abs(coord) <= 90;
+  };
+
   // Native share functionality
 
   const handleShare = async () => {
@@ -297,22 +339,69 @@ const WorkerSingle = ({route, navigation}) => {
       ToastAndroid.show('خطا در اشتراک گذاری', ToastAndroid.SHORT);
     }
   };
-  // const handleShare = async () => {
 
-  //   // console.log(`https://ajur.app/worker/${itemId}`);
+  const requestLocationPermission = () => {
+    Geolocation.requestAuthorization(
+      () => {
+        // Permission granted, reload data
+        setHasLocationPermission(true);
+        loadData();
+      },
+      (error) => {
+        // Permission denied
+        console.log('Location permission denied:', error);
+        ToastAndroid.show('دسترسی به موقعیت مکانی رد شد', ToastAndroid.SHORT);
+      }
+    );
+  };
 
-  //   try {
-  //     const shareOptions = {
-  //       title: 'اشتراک گذاری ملک',
-  //       message: `ملک ${details.name || ''} در ${details.category_name || ''}\n\n${details.description || ''}`,
-  //       url: `https://ajur.app/worker/${itemId}`,
-  //     };
+  const openLocationSettings = () => {
+    if (Platform.OS === 'android') {
+      Linking.openSettings();
+    } else {
+      Linking.openURL('app-settings:');
+    }
+  };
 
-  //     await Share.share(shareOptions);
-  //   } catch (error) {
-  //     console.error('Error sharing:', error);
-  //   }
-  // };
+  const renderLocationSection = () => {
+    if (!hasLocationPermission) {
+      return (
+        <View style={styles.locationPermissionContainer}>
+          <Icon name="location-outline" size={24} color="#ff3b30" />
+          <View style={styles.locationPermissionTextContainer}>
+            <Text style={styles.locationPermissionTitle}>
+              دسترسی به موقعیت مکانی
+            </Text>
+            <Text style={styles.locationPermissionDescription}>
+              برای مشاهده فاصله این ملک از موقعیت شما، لطفاً دسترسی موقعیت مکانی را فعال کنید
+            </Text>
+          </View>
+          <Button 
+            style={styles.locationPermissionButton}
+            onPress={requestLocationPermission}
+            size="sm"
+          >
+            فعال‌سازی موقعیت
+          </Button>
+        </View>
+      );
+    }
+
+    if (details.distance) {
+      return (
+        <View style={styles.distanceContainer}>
+          <Text style={styles.distanceLabel}>
+            فاصله هوایی این ملک از موقعیت کنونی شما:
+          </Text>
+          <Text style={styles.distanceValue}>
+            {details.distance} km
+          </Text>
+        </View>
+      );
+    }
+
+    return null; // Don't show anything if no distance data but permission is granted
+  };
 
   const renderShareButton = () => (
     <IconButton
@@ -497,84 +586,77 @@ const WorkerSingle = ({route, navigation}) => {
     return;
   };
 
- 
-
   const renderPics = () => {
     if (nopicture == 'true') {
       return <></>;
     } else {
       return pictures.map((picture, index) => (
-  <View key={`${picture.id}-${index}`} style={styles.slideContainer}>
-    <TouchableWithoutFeedback 
-      onPress={() => clickSingleImage(picture)}
-      style={styles.touchableArea}
-    >
-      <View style={styles.imageContainer}>
-        <FastImage
-          source={{
-            uri: picture.url,
-            priority: FastImage.priority.high,
-            cache: FastImage.cacheControl.immutable,
-            headers: { 'Cache-Control': 'max-age=31536000' } // 1 year cache
-          }}
-          style={styles.image}
-          resizeMode={FastImage.resizeMode.cover}
-          fadeDuration={200}
-          onLoadStart={() => setIsLoading(true)}
-            onLoadEnd={() => setIsLoading(false)}
-            onError={() => setIsLoading(false)}
-        />
-        
-        {/* Loading indicator overlay */}
-        {isLoading && (
-            <ActivityIndicator 
-              style={styles.loadingIndicator}
-              size="large"
-              color="#FFFFFF"
-              animating={true}
-            />
-          )}
-      </View>
-    </TouchableWithoutFeedback>
+        <View key={`${picture.id}-${index}`} style={styles.slideContainer}>
+          <TouchableWithoutFeedback
+            onPress={() => clickSingleImage(picture)}
+            style={styles.touchableArea}>
+            <View style={styles.imageContainer}>
+              <FastImage
+                source={{
+                  uri: picture.url,
+                  priority: FastImage.priority.high,
+                  cache: FastImage.cacheControl.immutable,
+                  headers: {'Cache-Control': 'max-age=31536000'}, // 1 year cache
+                }}
+                style={styles.image}
+                resizeMode={FastImage.resizeMode.cover}
+                fadeDuration={200}
+                onLoadStart={() => setIsLoading(true)}
+                onLoadEnd={() => setIsLoading(false)}
+                onError={() => setIsLoading(false)}
+              />
 
-    {/* Image controls overlay */}
-    <View style={styles.controlsOverlay}>
-      <TouchableOpacity 
-        onPress={() => clickSingleImage(picture)}
-        style={styles.zoomButton}
-        activeOpacity={0.7}
-      >
-        <Icon 
-          name="md-scan-outline" 
-          size={24} 
-          color="#FFFFFF"
-        />
-      </TouchableOpacity>
-      
-      <Text style={styles.imageCounter}>
-        {index + 1}/{pictures.length}
-      </Text>
-    </View>
-  </View>
-));
+              {/* Loading indicator overlay */}
+              {isLoading && (
+                <ActivityIndicator
+                  style={styles.loadingIndicator}
+                  size="large"
+                  color="#FFFFFF"
+                  animating={true}
+                />
+              )}
+            </View>
+          </TouchableWithoutFeedback>
+
+          {/* Image controls overlay */}
+          <View style={styles.controlsOverlay}>
+            <TouchableOpacity
+              onPress={() => clickSingleImage(picture)}
+              style={styles.zoomButton}
+              activeOpacity={0.7}>
+              <Icon name="md-scan-outline" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            <Text style={styles.imageCounter}>
+              {index + 1}/{pictures.length}
+            </Text>
+          </View>
+        </View>
+      ));
     }
   };
-
-  
-
-
-  
 
   const goToLocation = () => {
     if (Platform.OS === 'android') {
       var lat = details.lat;
       var long = details.long;
-      url = 'geo:' + lat + ',' + long;
+
+      if(!lat || !long){
+        alert('مسیر یابی برای این ملک در دسترس نیست')
+        return;
+      }
+
+      var url = 'geo:' + lat + ',' + long;
       Linking.openURL(url);
     } else if (Platform.OS === 'ios') {
       var lat = details.lat;
       var long = details.long;
-      url = 'https://maps.apple.com/?ll=' + lat + ',' + long;
+      var url = 'https://maps.apple.com/?ll=' + lat + ',' + long;
       console.log('this is ioooooos');
       console.log(url);
       Linking.openURL(url);
@@ -616,16 +698,13 @@ const WorkerSingle = ({route, navigation}) => {
     } else {
       return (
         <View style={{width: Dimensions.get('window').width}}>
-         
-          <WorkerMedia 
+          <WorkerMedia
             images={pictures}
             videos={videos}
             virtual_tours={virtual_tours}
             loading={loading === 'true'}
-            worker_id  = {itemId}
+            worker_id={itemId}
           />
-          
-        
 
           <View>
             <View>
@@ -666,103 +745,84 @@ const WorkerSingle = ({route, navigation}) => {
             </Text>
           </View>
 
-          <View
-            style={{
-              flexDirection: 'row-reverse',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              backgroundColor: '#f0f0f0', // Light background for contrast
-              padding: 10,
-              borderRadius: 10,
-              marginVertical: 10,
-              // elevation: 2, // Shadow for Android
-              // shadowColor: '#000', // Shadow for iOS
-              // shadowOffset: {width: 0, height: 2},
-              // shadowOpacity: 0.2,
-              // shadowRadius: 4,
-            }}>
-            <Text style={{fontSize: 15, fontWeight: 'bold', color: '#333'}}>
-              فاصله هوایی این ملک از موقعیت کنونی شما:
-            </Text>
-            <Text style={{fontSize: 15, color: 'orange', fontWeight: 'bold'}}>
-              {details.distance} km
-            </Text>
-          </View>
+          {/* Replace the old distance section with the new conditional render */}
+          {renderLocationSection()}
 
           <View>
             <View style={{backgroundColor: '#303030', minHeight: 300}}>
-              <MapView
-                mapType="hybrid"
-                scrollEnabled={scrollEnabled} // Disable scrolling (panning)
-                zoomEnabled={scrollEnabled} // Disable zooming
-                rotateEnabled={scrollEnabled} // Disable rotation
-                pitchEnabled={scrollEnabled}
-                onTouchStart={handleMapTouch} //
-                // ref={mapView => {
-                //   _mapView = mapView;
-                // }}
-                provider={PROVIDER_GOOGLE}
-                showsUserLocation={true}
-                style={styles.map}
-                initialRegion={{
-                  latitude: Number(lat),
-                  longitude: Number(long),
-                  latitudeDelta: LATITUDE_DELTA,
-                  longitudeDelta: LONGITUDE_DELTA,
-                }}
+              {Number(lat) ? (
+                <MapView
+                  mapType="hybrid"
+                  scrollEnabled={scrollEnabled} // Disable scrolling (panning)
+                  zoomEnabled={scrollEnabled} // Disable zooming
+                  rotateEnabled={scrollEnabled} // Disable rotation
+                  pitchEnabled={scrollEnabled}
+                  onTouchStart={handleMapTouch} //
+                  provider={PROVIDER_GOOGLE}
+                  showsUserLocation={hasLocationPermission} // Only show user location if permission granted
+                  style={styles.map}
+                  initialRegion={{
+                    latitude: Number(lat),
+                    longitude: Number(long),
+                    latitudeDelta: LATITUDE_DELTA,
+                    longitudeDelta: LONGITUDE_DELTA,
+                  }}>
+                  <Marker
+                    onPress={() => goToLocation()}
+                    coordinate={{
+                      latitude: parseFloat(lat),
+                      longitude: parseFloat(long),
+                    }}
+                    centerOffset={{x: -42, y: -60}}
+                    anchor={{x: 0.84, y: 1}}
+                    // image={markerImages[this.props.worker.avatar]}
+                    pinColor="red">
+                    <View style={{padding: 10}}>
+                      <Image
+                        style={{width: 40, height: 40, padding: 10}}
+                        source={markerImages['gps']}
+                      />
+                    </View>
+                  </Marker>
+                </MapView>
+              ) : (
+                <View
+                  style={{
+                    flex: 1,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    minHeight: 300,
+                    backgroundColor: '#f0f0f0',
+                  }}>
+                  <Text
+                    style={{
+                      textAlign: 'center', // Ensures text wraps properly
+                      fontFamily: 'iransans', // If using custom fonts
+                      color: '#555', // Darker gray for better readability
+                    }}>
+                    متاسفانه نقشه برای این فایل با مشکل مواجه است
+                  </Text>
+                </View>
+              )}
 
-                // region={{
-                //   latitude: Number(this.state.userLat),
-                //   longitude: Number(this.state.userLong),
-                //   latitudeDelta: LATITUDE_DELTA,
-                //   longitudeDelta: LONGITUDE_DELTA,
-                // }}
-              >
-                <Marker
-                  onPress={() => goToLocation()}
-                  coordinate={{
-                    latitude: parseFloat(lat),
-                    longitude: parseFloat(long),
-                  }}
-                  centerOffset={{x: -42, y: -60}}
-                  anchor={{x: 0.84, y: 1}}
-                  // image={markerImages[this.props.worker.avatar]}
-                  pinColor="red">
-                  <View style={{padding: 10}}>
-                    <Image
-                      style={{width: 40, height: 40, padding: 10}}
-                      source={markerImages['gps']}
-                    />
-                  </View>
-                </Marker>
-
-                {/* Polyline (Path) */}
-                {/* <Polyline
-          // coordinates={coordinates} 
-
-          
-          coordinates={[
-            { latitude: parseFloat(lat), longitude:parseFloat(long) }, // Example: Tehran (Start Point)
-            { latitude: parseFloat(userInitialLat), longitude: parseFloat(userInitialLong) }  // Example: Destination
-          ]}
-          strokeColor="#007bff" // Blue line
-          strokeWidth={4}
-          // lineDashPattern={[5, 5]} // Dotted line style
-        /> */}
-              </MapView>
               <TouchableOpacity
                 onPress={() => goToLocation()}
                 style={{
-                  backgroundColor: 'rgb(250,2500,250)',
+                  backgroundColor: 'rgb(250,250,250)',
                   position: 'absolute',
                   bottom: 10,
-                  height: 25,
+                  height: 35,
                   width: 100,
-                  borderRadius: 3,
-
+                  borderRadius: 5,
+                  justifyContent: 'center',
                   alignItems: 'center',
+                  elevation: 2,
+                  shadowColor: '#000',
+                  shadowOffset: {width: 0, height: 1},
+                  shadowOpacity: 0.2,
+                  shadowRadius: 1,
                 }}>
-                <Text style={{fontFamily: 'iransans'}}>مسیریابی</Text>
+                <Text style={{fontFamily: 'iransans', color: '#333', fontWeight: '500'}}>مسیریابی</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -937,7 +997,7 @@ const styles = StyleSheet.create({
   map: {
     ...StyleSheet.absoluteFillObject,
   },
-   container: {
+  container: {
     backgroundColor: '#fff',
     overflow: 'hidden',
   },
@@ -957,7 +1017,7 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
-    marginBottom:100
+    marginBottom: 100,
   },
   marker: {
     backgroundColor: 'red',
@@ -1142,7 +1202,6 @@ const styles = StyleSheet.create({
 
   FooterWrapper: {
     position: 'absolute',
-    
 
     bottom: 0,
     width: Dimensions.get('window').width,
@@ -1183,7 +1242,7 @@ const styles = StyleSheet.create({
     color: 'white',
   },
 
-   slideContainer: {
+  slideContainer: {
     width: Dimensions.get('window').width,
     height: 300,
     position: 'relative',
@@ -1229,6 +1288,60 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     fontSize: 14,
     fontWeight: '500',
+  },
+
+  // New styles for location permission section
+  locationPermissionContainer: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    backgroundColor: '#fff3cd', // Light yellow background for attention
+    padding: 12,
+    borderRadius: 8,
+    margin: 10,
+    borderLeftWidth: 4,
+    borderLeftColor: '#ffc107',
+  },
+  locationPermissionTextContainer: {
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  locationPermissionTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#856404',
+    textAlign: 'right',
+    marginBottom: 4,
+  },
+  locationPermissionDescription: {
+    fontSize: 12,
+    color: '#856404',
+    textAlign: 'right',
+    lineHeight: 18,
+  },
+  locationPermissionButton: {
+    backgroundColor: '#ffc107',
+    paddingHorizontal: 12,
+  },
+
+  // Updated distance container styles
+  distanceContainer: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#f0f0f0',
+    padding: 10,
+    borderRadius: 10,
+    marginVertical: 10,
+  },
+  distanceLabel: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  distanceValue: {
+    fontSize: 15,
+    color: 'orange',
+    fontWeight: 'bold',
   },
 });
 

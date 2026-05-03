@@ -73,6 +73,11 @@ const NewWorker3 = ({route, navigation}) => {
     const [btn_status, set_btn_status] = useState(false);
     const [validationError, setValidationError] = useState('');
 
+    // New states for geocoding feedback
+    const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
+    const [geocodeError, setGeocodeError] = useState(false);
+    const [cityAutoSelected, setCityAutoSelected] = useState(false);
+
     const { workerId, exLat, exLng } = route.params; 
 
     useEffect(() => {
@@ -106,7 +111,6 @@ const NewWorker3 = ({route, navigation}) => {
             );
         });
 
-        // Load available cities and neighborhoods
         loadAvailableLocations();
     }, []);
 
@@ -139,7 +143,6 @@ const NewWorker3 = ({route, navigation}) => {
         }
     }, [userInitialLat, userInitialLong]);
 
-    // Filter cities based on search query
     useEffect(() => {
         if (citySearchQuery.trim() === '') {
             setFilteredCities(availableCities);
@@ -151,21 +154,18 @@ const NewWorker3 = ({route, navigation}) => {
         }
     }, [citySearchQuery, availableCities]);
 
-    // Filter neighborhoods when city changes
     useEffect(() => {
         if (addressCity && availableNeighborhoods.length > 0) {
             const filtered = availableNeighborhoods.filter(nb => 
                 nb.city_name === addressCity
             );
             
-            // If no neighborhoods found for the city, add "همه مناطق" option
             if (filtered.length === 0) {
                 set_filteredNeighborhoods([{ id: 'all-areas', name: 'همه مناطق', city_name: addressCity }]);
             } else {
                 set_filteredNeighborhoods(filtered);
             }
             
-            // Reset neighborhood selection when city changes
             set_addressNeighbourhood('');
         } else {
             set_filteredNeighborhoods([]);
@@ -175,21 +175,24 @@ const NewWorker3 = ({route, navigation}) => {
 
     const handleMapPress = async (event) => {
         const { latitude, longitude } = event.nativeEvent.coordinate;
+
         set_finalLat(latitude);
         set_finalLong(longitude);
         setIsSelected(true);
-        
+        setGeocodeError(false);
+        setIsReverseGeocoding(true);
+        setCityAutoSelected(false);
+        setShowConfirmation(true);
+
         await reverseGeocode(latitude, longitude);
+        setIsReverseGeocoding(false);
     };
 
     const reverseGeocode = async (lat, lng) => {
         try {
-            // Add delay to avoid rate limiting
             await new Promise(resolve => setTimeout(resolve, 1000));
             
             const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&accept-language=fa`;
-            
-            console.log('Reverse geocoding URL:', url);
             
             const response = await fetch(url, {
                 method: 'GET',
@@ -199,65 +202,52 @@ const NewWorker3 = ({route, navigation}) => {
                 },
             });
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const contentType = response.headers.get('content-type');
-            if (!contentType || !contentType.includes('application/json')) {
-                const text = await response.text();
-                console.log('Non-JSON response:', text.substring(0, 200));
-                throw new Error('Received non-JSON response');
-            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const data = await response.json();
             
-            if (data) {
-                const displayName = data.display_name || `موقعیت: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            if (data && data.display_name) {
+                const displayName = data.display_name;
                 setSelectedPlaceName(displayName);
                 set_addressFormatted(displayName);
-                
+
                 if (data.address) {
                     const addr = data.address;
                     const city = addr.city || addr.town || addr.village || addr.municipality || "";
                     const neighborhood = addr.neighbourhood || addr.suburb || addr.hamlet || "";
                     const state = addr.state || addr.province || "";
-                    
-                    // FIXED: Only auto-select city if it exists in available cities
+
                     if (city) {
                         const foundCity = availableCities.find(availableCity => 
                             availableCity.title && availableCity.title.includes(city)
                         );
-                        
+
                         if (foundCity) {
                             set_addressCity(foundCity.title);
-                            console.log('Auto-selected city:', foundCity.title);
+                            setCityAutoSelected(true);
+                            setCitySearchQuery('');
                         } else {
-                            // Don't auto-select if city is not in available cities
-                            console.log('City not found in available cities:', city);
-                            set_addressCity(""); // Reset to empty
+                            set_addressCity("");
                         }
                     } else {
                         set_addressCity("");
                     }
-                    
+
                     set_addressNeighbourhood(neighborhood);
                     set_addressState(state);
                     set_addressMunicipality_zone(addr.county || "");
                     set_addressRegion(displayName);
                 }
-                
-                setShowConfirmation(true);
-                console.log('Reverse geocoding successful:', displayName);
+
+                setGeocodeError(false);
             }
         } catch (error) {
             console.error('Reverse geocoding error:', error.message);
+            setGeocodeError(true);
             const fallbackName = `موقعیت: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
             setSelectedPlaceName(fallbackName);
             set_addressFormatted(fallbackName);
-            setShowConfirmation(true);
-            
-            showToast('اطلاعات موقعیت به صورت محدود بارگذاری شد', 'warning');
+            showToast('خطا در دریافت اطلاعات موقعیت. دوباره امتحان کنید', 'error');
         }
     };
 
@@ -281,14 +271,7 @@ const NewWorker3 = ({route, navigation}) => {
                 },
             });
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const contentType = response.headers.get('content-type');
-            if (!contentType || !contentType.includes('application/json')) {
-                throw new Error('Received non-JSON response');
-            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const data = await response.json();
             
@@ -314,27 +297,18 @@ const NewWorker3 = ({route, navigation}) => {
 
     const handleConfirmation = () => {
         setShowConfirmation(false);
-        setCurrentStep(2); // Move to form step
+        setCurrentStep(2);
     };
 
     const validateForm = () => {
-        if (!isSelected) {
-            return 'لطفا ابتدا روی نقشه موقعیت را مشخص کنید';
-        }
-        
-        if (!addressCity) {
-            return 'شهر را انتخاب کنید';
-        } else if (!addressNeighbourhood) {
-            return 'محله را انتخاب کنید';
-        } else if (!addressFormatted) {
-            return 'لطفا آدرس را پر کنید';
-        }
-        
+        if (!isSelected) return 'لطفا ابتدا روی نقشه موقعیت را مشخص کنید';
+        if (!addressCity) return 'شهر را انتخاب کنید';
+        if (!addressNeighbourhood) return 'محله را انتخاب کنید';
+        if (!addressFormatted) return 'لطفا آدرس را پر کنید';
         return null;
     };
 
     const newWorkerFinal = async () => {
-        // Validate form first
         const error = validateForm();
         if (error) {
             setValidationError(error);
@@ -411,6 +385,9 @@ const NewWorker3 = ({route, navigation}) => {
         setSelectedPlaceName(place.display_name);
         set_addressFormatted(place.display_name);
         setShowConfirmation(true);
+        setIsReverseGeocoding(true);
+        setGeocodeError(false);
+        reverseGeocode(place.lat, place.lon).then(() => setIsReverseGeocoding(false));
     };
 
     const closeModal = () => {
@@ -439,7 +416,7 @@ const NewWorker3 = ({route, navigation}) => {
 
         return returnedPlaces.map(place => (
             <TouchableOpacity 
-                key={place.place_id || place.lat + place.lon} 
+                key={place.lat + place.lon} 
                 onPress={() => onPressingSinglePlace(place)}
                 style={styles.placeItem}
             >
@@ -454,7 +431,6 @@ const NewWorker3 = ({route, navigation}) => {
         <View style={styles.formField}>
             <Text style={styles.label}>شهر *</Text>
             
-            {/* Enhanced City Search Input */}
             <View style={styles.enhancedSearchContainer}>
                 <View style={styles.searchInputWrapper}>
                     <Icon name="search" size={22} color="#4CAF50" style={styles.enhancedSearchIcon} />
@@ -477,7 +453,6 @@ const NewWorker3 = ({route, navigation}) => {
                 </View>
             </View>
             
-            {/* Selected City Display */}
             {addressCity && (
                 <View style={styles.selectedCityContainer}>
                     <View style={styles.selectedCityInfo}>
@@ -490,54 +465,69 @@ const NewWorker3 = ({route, navigation}) => {
                     </View>
                 </View>
             )}
-            
-            {/* Cities FlatList */}
-            <View style={styles.enhancedListContainer}>
-                <FlatList
-                    data={filteredCities}
-                    keyExtractor={(item) => item.id.toString()}
-                    renderItem={({ item }) => (
-                        <TouchableOpacity
-                            style={[
-                                styles.enhancedListItem,
-                                addressCity === item.title && styles.selectedEnhancedItem
-                            ]}
-                            onPress={() => {
-                                set_addressCity(item.title);
-                                setCitySearchQuery(''); // Clear search after selection
-                            }}
-                        >
-                            <View style={styles.cityItemContent}>
-                                <Icon 
-                                    name="location-outline" 
-                                    size={18} 
-                                    color={addressCity === item.title ? "#4CAF50" : "#666"} 
-                                    style={styles.cityItemIcon} 
-                                />
-                                <Text style={[
-                                    styles.enhancedListItemText,
-                                    addressCity === item.title && styles.selectedItemText
-                                ]}>
-                                    {item.title}
-                                </Text>
-                            </View>
-                            {addressCity === item.title && (
-                                <View style={styles.selectionIndicator}>
-                                    <Icon name="checkmark-circle" size={22} color="#4CAF50" />
+
+            {!cityAutoSelected ? (
+                <View style={styles.enhancedListContainer}>
+                    <FlatList
+                        data={filteredCities}
+                        keyExtractor={(item) => item.id.toString()}
+                        renderItem={({ item }) => (
+                            <TouchableOpacity
+                                style={[
+                                    styles.enhancedListItem,
+                                    addressCity === item.title && styles.selectedEnhancedItem
+                                ]}
+                                onPress={() => {
+                                    set_addressCity(item.title);
+                                    setCitySearchQuery('');
+                                    setCityAutoSelected(false);
+                                }}
+                            >
+                                <View style={styles.cityItemContent}>
+                                    <Icon 
+                                        name="location-outline" 
+                                        size={18} 
+                                        color={addressCity === item.title ? "#4CAF50" : "#666"} 
+                                        style={styles.cityItemIcon} 
+                                    />
+                                    <Text style={[
+                                        styles.enhancedListItemText,
+                                        addressCity === item.title && styles.selectedItemText
+                                    ]}>
+                                        {item.title}
+                                    </Text>
                                 </View>
-                            )}
-                        </TouchableOpacity>
-                    )}
-                    showsVerticalScrollIndicator={true}
-                    nestedScrollEnabled={true}
-                    ListEmptyComponent={
-                        <View style={styles.emptyListContainer}>
-                            <Icon name="search-outline" size={40} color="#ccc" />
-                            <Text style={styles.emptyListText}>شهری یافت نشد</Text>
-                        </View>
-                    }
-                />
-            </View>
+                                {addressCity === item.title && (
+                                    <View style={styles.selectionIndicator}>
+                                        <Icon name="checkmark-circle" size={22} color="#4CAF50" />
+                                    </View>
+                                )}
+                            </TouchableOpacity>
+                        )}
+                        showsVerticalScrollIndicator={true}
+                        nestedScrollEnabled={true}
+                        ListEmptyComponent={
+                            <View style={styles.emptyListContainer}>
+                                <Icon name="search-outline" size={40} color="#ccc" />
+                                <Text style={styles.emptyListText}>شهری یافت نشد</Text>
+                            </View>
+                        }
+                    />
+                </View>
+            ) : (
+                <View style={styles.autoSelectedCityCollapsed}>
+                    <Icon name="checkmark-done-circle" size={24} color="#4CAF50" />
+                    <Text style={styles.autoSelectedCityText}>
+                        شهر "{addressCity}" به صورت خودکار انتخاب شد
+                    </Text>
+                    <TouchableOpacity onPress={() => {
+                        setCityAutoSelected(false);
+                        set_addressCity('');
+                    }}>
+                        <Text style={styles.changeCityText}>تغییر شهر</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
         </View>
     );
 
@@ -545,7 +535,6 @@ const NewWorker3 = ({route, navigation}) => {
         <View style={styles.formField}>
             <Text style={styles.label}>محله *</Text>
             
-            {/* Selected Neighborhood Display */}
             {addressNeighbourhood && (
                 <View style={styles.selectedNeighborhoodContainer}>
                     <View style={styles.selectedNeighborhoodInfo}>
@@ -559,7 +548,6 @@ const NewWorker3 = ({route, navigation}) => {
                 </View>
             )}
             
-            {/* Neighborhood selection only shown when city is selected */}
             {addressCity ? (
                 <View style={styles.enhancedListContainer}>
                     <FlatList
@@ -630,23 +618,56 @@ const NewWorker3 = ({route, navigation}) => {
             <View style={styles.confirmationContainer}>
                 <View style={styles.confirmationBox}>
                     <Text style={styles.confirmationTitle}>موقعیت انتخاب شده</Text>
-                    <Text style={styles.confirmationAddress} numberOfLines={3}>
-                        {selectedPlaceName}
-                    </Text>
-                    <View style={styles.confirmationButtons}>
-                        <TouchableOpacity 
-                            style={[styles.confirmationButton, styles.cancelButton]}
-                            onPress={() => setShowConfirmation(false)}
-                        >
-                            <Text style={styles.cancelButtonText}>تغییر موقعیت</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity 
-                            style={[styles.confirmationButton, styles.confirmButton]}
-                            onPress={handleConfirmation}
-                        >
-                            <Text style={styles.confirmButtonText}>تأیید موقعیت</Text>
-                        </TouchableOpacity>
-                    </View>
+
+                    {isReverseGeocoding ? (
+                        <View style={styles.geocodeLoading}>
+                            <ActivityIndicator size="large" color="#4CAF50" />
+                            <Text style={styles.geocodeLoadingText}>در حال دریافت اطلاعات موقعیت...</Text>
+                        </View>
+                    ) : geocodeError ? (
+                        <View style={styles.geocodeError}>
+                            <Icon name="alert-circle" size={30} color="#D32F2F" />
+                            <Text style={styles.geocodeErrorText}>
+                                دریافت اطلاعات موقعیت با خطا مواجه شد. دوباره روی نقشه ضربه بزنید.
+                            </Text>
+                        </View>
+                    ) : (
+                        <>
+                            <Text style={styles.confirmationAddress} numberOfLines={3}>
+                                {selectedPlaceName}
+                            </Text>
+                            {cityAutoSelected && (
+                                <View style={styles.autoSelectInfo}>
+                                    <Icon name="checkmark-circle" size={20} color="#4CAF50" />
+                                    <Text style={styles.autoSelectText}>
+                                        شهر "{addressCity}" به صورت خودکار انتخاب شد
+                                    </Text>
+                                </View>
+                            )}
+                        </>
+                    )}
+
+                    {!isReverseGeocoding && (
+                        <View style={styles.confirmationButtons}>
+                            <TouchableOpacity 
+                                style={[styles.confirmationButton, styles.cancelButton]}
+                                onPress={() => {
+                                    setShowConfirmation(false);
+                                    setGeocodeError(false);
+                                    setCityAutoSelected(false);
+                                }}
+                            >
+                                <Text style={styles.cancelButtonText}>تغییر موقعیت</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity 
+                                style={[styles.confirmationButton, styles.confirmButton]}
+                                onPress={handleConfirmation}
+                                disabled={geocodeError}
+                            >
+                                <Text style={styles.confirmButtonText}>تأیید موقعیت</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
                 </View>
             </View>
         );
@@ -667,7 +688,6 @@ const NewWorker3 = ({route, navigation}) => {
                     </TouchableOpacity>
                 </View>
                 
-                {/* FIXED: Use ScrollView instead of View for scrollable content */}
                 <ScrollView 
                     ref={scrollViewRef}
                     style={styles.formScrollContent}
@@ -679,11 +699,9 @@ const NewWorker3 = ({route, navigation}) => {
                     {renderNeighborhoodSelection()}
                     {renderAddressForm()}
                     
-                    {/* Add some padding at the bottom for the fixed button */}
                     <View style={styles.bottomPadding} />
                 </ScrollView>
                 
-                {/* Validation Error Message */}
                 {validationError ? (
                     <View style={styles.validationErrorContainer}>
                         <Icon name="warning" size={20} color="#D32F2F" />
@@ -691,7 +709,6 @@ const NewWorker3 = ({route, navigation}) => {
                     </View>
                 ) : null}
                 
-                {/* Fixed Submit Button at Bottom */}
                 <View style={styles.fixedSubmitContainer}>
                     <TouchableOpacity 
                         style={[
@@ -740,7 +757,7 @@ const NewWorker3 = ({route, navigation}) => {
                     longitudeDelta: LONGITUDE_DELTA,
                 }}
                 onPress={handleMapPress}
-                onRegionChangeComplete={async (region) => {
+                onRegionChangeComplete={(region) => {
                     const zoom = Math.round(Math.log(360 / region.longitudeDelta) / Math.LN2);
                     set_circleTop('40%');
                     set_circleRadius(0.05);
@@ -766,7 +783,6 @@ const NewWorker3 = ({route, navigation}) => {
             <View style={{height: '100%', width: '100%'}}>
                 {renderMap()}
 
-                {/* Search Button */}
                 <TouchableOpacity 
                     style={styles.searchButton}
                     onPress={() => set_isModalVisible(true)}
@@ -775,7 +791,6 @@ const NewWorker3 = ({route, navigation}) => {
                     <Text style={styles.searchButtonText}>جستجوی مکان</Text>
                 </TouchableOpacity>
 
-                {/* Search Modal */}
                 <Modal
                     isVisible={isModalVisible}
                     style={styles.modal}
@@ -806,10 +821,8 @@ const NewWorker3 = ({route, navigation}) => {
                     </View>
                 </Modal>
 
-                {/* Confirmation Alert */}
                 {renderConfirmationAlert()}
 
-                {/* Step 1 Instructions */}
                 {currentStep === 1 && !showConfirmation && (
                     <View style={styles.instructionsContainer}>
                         <Text style={styles.instructionsText}>
@@ -819,461 +832,98 @@ const NewWorker3 = ({route, navigation}) => {
                 )}
             </View>
 
-            {/* Form Step Modal */}
             {renderFormStep()}
         </View>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    map: {
-        ...StyleSheet.absoluteFillObject,
-    },
-    loadingContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    loadingText: {
-        marginTop: 10,
-        fontSize: 16,
-        color: '#666',
-    },
-    noResultsContainer: {
-        padding: 20,
-        alignItems: 'center',
-    },
-    noResultsText: {
-        fontSize: 16,
-        color: '#666',
-        textAlign: 'center',
-    },
+    container: { flex: 1 },
+    map: { ...StyleSheet.absoluteFillObject },
+    loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+    loadingText: { marginTop: 10, fontSize: 16, color: '#666' },
+    noResultsContainer: { padding: 20, alignItems: 'center' },
+    noResultsText: { fontSize: 16, color: '#666', textAlign: 'center' },
     searchButton: {
-        position: 'absolute',
-        top: 40,
-        left: 20,
-        right: 20,
-        flexDirection: 'row',
-        backgroundColor: 'rgba(20,20,20,0.8)',
-        padding: 12,
-        borderRadius: 25,
-        alignItems: 'center',
-        justifyContent: 'center',
-        elevation: 5,
-    },
-    searchButtonText: {
-        color: 'white',
-        marginLeft: 8,
-        fontSize: 16,
-    },
-    modal: {
-        margin: 0,
-        justifyContent: 'flex-start',
-        marginTop: 50,
-    },
-    modalContent: {
-        backgroundColor: 'white',
-        marginHorizontal: 20,
-        borderRadius: 10,
-        maxHeight: height * 0.9,
-    },
-    searchInputContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        padding: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#eee',
-    },
-    searchIcon: {
-        marginLeft: 10,
-    },
-    searchInput: {
-        flex: 1,
-        fontSize: 16,
-        textAlign: 'right',
-    },
-    placesContainer: {
-        maxHeight: height * 0.6,
-    },
-    placeItem: {
-        padding: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#eee',
-    },
-    placeTitle: {
-        fontSize: 14,
-        textAlign: 'right',
-        lineHeight: 20,
-    },
-    confirmationContainer: {
-        position: 'absolute',
-        top: 100,
-        left: 20,
-        right: 20,
-        zIndex: 1000,
-    },
-    confirmationBox: {
-        backgroundColor: 'white',
-        padding: 20,
-        borderRadius: 10,
-        elevation: 5,
-        borderWidth: 2,
-        borderColor: '#4CAF50',
-    },
-    confirmationTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#2E7D32',
-        textAlign: 'center',
-        marginBottom: 10,
-    },
-    confirmationAddress: {
-        fontSize: 14,
-        color: '#666',
-        textAlign: 'center',
-        marginBottom: 15,
-        lineHeight: 20,
-    },
-    confirmationButtons: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-    },
-    confirmationButton: {
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        borderRadius: 5,
-        minWidth: 120,
-        alignItems: 'center',
-    },
-    cancelButton: {
-        backgroundColor: '#f5f5f5',
-        borderWidth: 1,
-        borderColor: '#ddd',
-    },
-    confirmButton: {
-        backgroundColor: '#4CAF50',
-    },
-    cancelButtonText: {
-        color: '#333',
-        fontWeight: 'bold',
-    },
-    confirmButtonText: {
-        color: 'white',
-        fontWeight: 'bold',
-    },
-    instructionsContainer: {
-        position: 'absolute',
-        bottom: 30,
-        left: 20,
-        right: 20,
-        backgroundColor: 'rgba(255,255,255,0.9)',
-        padding: 15,
-        borderRadius: 10,
-        alignItems: 'center',
-    },
-    instructionsText: {
-        fontSize: 14,
-        color: '#666',
-        textAlign: 'center',
-    },
-    formModal: {
-        margin: 0,
-        justifyContent: 'flex-end',
-    },
-    formContainer: {
-        backgroundColor: 'white',
-        borderTopLeftRadius: 20,
-        borderTopRightRadius: 20,
-        maxHeight: height * 0.9,
-        flex: 1,
-    },
-    formHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 20,
-        borderBottomWidth: 1,
-        borderBottomColor: '#eee',
-    },
-    formTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        textAlign: 'center',
-        flex: 1,
-    },
-    // FIXED: Scrollable form content
-    formScrollContent: {
-        flex: 1,
-    },
-    formScrollContentContainer: {
-        padding: 20,
-        paddingBottom: 120, // Extra padding for fixed button
-    },
-    formField: {
-        marginBottom: 20,
-        paddingBottom: 15,
-    },
-    label: {
-        fontSize: 16,
-        fontWeight: 'bold',
-        marginBottom: 12,
-        textAlign: 'right',
-        color: '#333',
-    },
-    // Enhanced Search Styles
-    enhancedSearchContainer: {
-        marginBottom: 15,
-    },
-    searchInputWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#f8f9fa',
-        borderRadius: 12,
-        paddingHorizontal: 15,
-        paddingVertical: 12,
-        borderWidth: 2,
-        borderColor: '#e9ecef',
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-    },
-    enhancedSearchIcon: {
-        marginLeft: 10,
-    },
-    enhancedSearchInput: {
-        flex: 1,
-        fontSize: 16,
-        textAlign: 'right',
-        color: '#333',
-    },
-    clearSearchButton: {
-        padding: 4,
-    },
-    // Selected City Styles
-    selectedCityContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: '#e8f5e8',
-        padding: 12,
-        borderRadius: 10,
-        marginBottom: 15,
-        borderWidth: 1,
-        borderColor: '#4CAF50',
-    },
-    selectedCityInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    cityIcon: {
-        marginLeft: 8,
-    },
-    selectedCityText: {
-        fontSize: 14,
-        color: '#2E7D32',
-        fontWeight: '600',
-        marginLeft: 6,
-    },
-    selectedCityName: {
-        fontSize: 14,
-        color: '#2E7D32',
-        fontWeight: 'bold',
-    },
-    selectedCityBadge: {
-        // Style for the checkmark badge
-    },
-    // Enhanced List Styles
-    enhancedListContainer: {
-        maxHeight: 200,
-        borderWidth: 1,
-        borderColor: '#e0e0e0',
-        borderRadius: 12,
-        backgroundColor: 'white',
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-    },
-    enhancedListItem: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#f5f5f5',
-    },
-    selectedEnhancedItem: {
-        backgroundColor: '#e8f5e8',
-        borderLeftWidth: 4,
-        borderLeftColor: '#4CAF50',
-    },
-    cityItemContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    cityItemIcon: {
-        marginLeft: 10,
-    },
-    enhancedListItemText: {
-        fontSize: 15,
-        textAlign: 'right',
-        flex: 1,
-        color: '#333',
-    },
-    selectedItemText: {
-        color: '#2E7D32',
-        fontWeight: '600',
-    },
-    selectionIndicator: {
-        // Style for selection indicator
-    },
-    emptyListContainer: {
-        padding: 30,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    emptyListText: {
-        marginTop: 10,
-        fontSize: 14,
-        color: '#999',
-        textAlign: 'center',
-    },
-    // Neighborhood Styles
-    selectedNeighborhoodContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: '#e3f2fd',
-        padding: 12,
-        borderRadius: 10,
-        marginBottom: 15,
-        borderWidth: 1,
-        borderColor: '#2196F3',
-    },
-    selectedNeighborhoodInfo: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    neighborhoodIcon: {
-        marginLeft: 8,
-    },
-    selectedNeighborhoodText: {
-        fontSize: 14,
-        color: '#1565C0',
-        fontWeight: '600',
-        marginLeft: 6,
-    },
-    selectedNeighborhoodName: {
-        fontSize: 14,
-        color: '#1565C0',
-        fontWeight: 'bold',
-    },
-    selectedNeighborhoodBadge: {
-        // Style for neighborhood badge
-    },
-    placeholderContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-        backgroundColor: '#fff3e0',
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: '#FF9800',
-    },
-    placeholderText: {
-        marginRight: 8,
-        color: '#E65100',
-        fontSize: 14,
-        fontWeight: '500',
-    },
-    addressInput: {
-        borderWidth: 1,
-        borderColor: '#ddd',
-        borderRadius: 12,
-        padding: 15,
-        textAlign: 'right',
-        fontSize: 14,
-        backgroundColor: '#f9f9f9',
-        minHeight: 100,
-        textAlignVertical: 'top',
-        color:'#333'
-    },
-    // Validation Error Styles
-    validationErrorContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: '#FFEBEE',
-        padding: 12,
-        marginHorizontal: 20,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: '#FFCDD2',
-    },
-    validationErrorText: {
-        color: '#D32F2F',
-        fontSize: 14,
-        fontWeight: '500',
-        marginRight: 8,
-        textAlign: 'center',
-    },
-    // Fixed Submit Button Styles
-    fixedSubmitContainer: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: 'white',
-        padding: 20,
-        borderTopWidth: 1,
-        borderTopColor: '#eee',
-        elevation: 8,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-    },
-    enhancedSubmitButton: {
-        backgroundColor: '#4CAF50',
-        padding: 18,
-        borderRadius: 12,
-        alignItems: 'center',
-        elevation: 4,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.2,
-        shadowRadius: 4,
-    },
-    submitButtonDisabled: {
-        backgroundColor: '#ccc',
-        elevation: 0,
-    },
-    submitButtonContent: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    sendIcon: {
-        marginRight: 8,
-    },
-    enhancedSubmitButtonText: {
-        color: 'white',
-        fontSize: 16,
-        fontWeight: 'bold',
-    },
-    bottomPadding: {
-        height: 20,
-    },
+        position: 'absolute', top: 40, left: 20, right: 20,
+        flexDirection: 'row', backgroundColor: 'rgba(20,20,20,0.8)',
+        padding: 12, borderRadius: 25, alignItems: 'center', justifyContent: 'center', elevation: 5
+    },
+    searchButtonText: { color: 'white', marginLeft: 8, fontSize: 16 },
+    modal: { margin: 0, justifyContent: 'flex-start', marginTop: 50 },
+    modalContent: { backgroundColor: 'white', marginHorizontal: 20, borderRadius: 10, maxHeight: height * 0.9 },
+    searchInputContainer: { flexDirection: 'row', alignItems: 'center', padding: 15, borderBottomWidth: 1, borderBottomColor: '#eee' },
+    searchIcon: { marginLeft: 10 },
+    searchInput: { flex: 1, fontSize: 16, textAlign: 'right' },
+    placesContainer: { maxHeight: height * 0.6 },
+    placeItem: { padding: 15, borderBottomWidth: 1, borderBottomColor: '#eee' },
+    placeTitle: { fontSize: 14, textAlign: 'right', lineHeight: 20 },
+    confirmationContainer: { position: 'absolute', top: 100, left: 20, right: 20, zIndex: 1000 },
+    confirmationBox: { backgroundColor: 'white', padding: 20, borderRadius: 10, elevation: 5, borderWidth: 2, borderColor: '#4CAF50' },
+    confirmationTitle: { fontSize: 18, fontWeight: 'bold', color: '#2E7D32', textAlign: 'center', marginBottom: 10 },
+    confirmationAddress: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 15, lineHeight: 20 },
+    confirmationButtons: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 15 },
+    confirmationButton: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 5, minWidth: 120, alignItems: 'center' },
+    cancelButton: { backgroundColor: '#f5f5f5', borderWidth: 1, borderColor: '#ddd' },
+    confirmButton: { backgroundColor: '#4CAF50' },
+    cancelButtonText: { color: '#333', fontWeight: 'bold' },
+    confirmButtonText: { color: 'white', fontWeight: 'bold' },
+    geocodeLoading: { paddingVertical: 20, alignItems: 'center' },
+    geocodeLoadingText: { marginTop: 10, fontSize: 14, color: '#666' },
+    geocodeError: { paddingVertical: 15, alignItems: 'center' },
+    geocodeErrorText: { marginTop: 8, fontSize: 14, color: '#D32F2F', textAlign: 'center', lineHeight: 20 },
+    autoSelectInfo: { flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingHorizontal: 10 },
+    autoSelectText: { marginLeft: 8, fontSize: 13, color: '#2E7D32', fontWeight: '600' },
+    instructionsContainer: { position: 'absolute', bottom: 30, left: 20, right: 20, backgroundColor: 'rgba(255,255,255,0.9)', padding: 15, borderRadius: 10, alignItems: 'center' },
+    instructionsText: { fontSize: 14, color: '#666', textAlign: 'center' },
+    formModal: { margin: 0, justifyContent: 'flex-end' },
+    formContainer: { backgroundColor: 'white', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: height * 0.9, flex: 1 },
+    formHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: '#eee' },
+    formTitle: { fontSize: 18, fontWeight: 'bold', textAlign: 'center', flex: 1 },
+    formScrollContent: { flex: 1 },
+    formScrollContentContainer: { padding: 20, paddingBottom: 120 },
+    formField: { marginBottom: 20, paddingBottom: 15 },
+    label: { fontSize: 16, fontWeight: 'bold', marginBottom: 12, textAlign: 'right', color: '#333' },
+    enhancedSearchContainer: { marginBottom: 15 },
+    searchInputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f8f9fa', borderRadius: 12, paddingHorizontal: 15, paddingVertical: 12, borderWidth: 2, borderColor: '#e9ecef', elevation: 2 },
+    enhancedSearchIcon: { marginLeft: 10 },
+    enhancedSearchInput: { flex: 1, fontSize: 16, textAlign: 'right', color: '#333' },
+    clearSearchButton: { padding: 4 },
+    selectedCityContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#e8f5e8', padding: 12, borderRadius: 10, marginBottom: 15, borderWidth: 1, borderColor: '#4CAF50' },
+    selectedCityInfo: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+    cityIcon: { marginLeft: 8 },
+    selectedCityText: { fontSize: 14, color: '#2E7D32', fontWeight: '600', marginLeft: 6 },
+    selectedCityName: { fontSize: 14, color: '#2E7D32', fontWeight: 'bold' },
+    enhancedListContainer: { maxHeight: 200, borderWidth: 1, borderColor: '#e0e0e0', borderRadius: 12, backgroundColor: 'white', elevation: 2 },
+    enhancedListItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 15, borderBottomWidth: 1, borderBottomColor: '#f5f5f5' },
+    selectedEnhancedItem: { backgroundColor: '#e8f5e8', borderLeftWidth: 4, borderLeftColor: '#4CAF50' },
+    cityItemContent: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+    cityItemIcon: { marginLeft: 10 },
+    enhancedListItemText: { fontSize: 15, textAlign: 'right', flex: 1, color: '#333' },
+    selectedItemText: { color: '#2E7D32', fontWeight: '600' },
+    selectionIndicator: {},
+    emptyListContainer: { padding: 30, alignItems: 'center', justifyContent: 'center' },
+    emptyListText: { marginTop: 10, fontSize: 14, color: '#999', textAlign: 'center' },
+    selectedNeighborhoodContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#e3f2fd', padding: 12, borderRadius: 10, marginBottom: 15, borderWidth: 1, borderColor: '#2196F3' },
+    selectedNeighborhoodInfo: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+    neighborhoodIcon: { marginLeft: 8 },
+    selectedNeighborhoodText: { fontSize: 14, color: '#1565C0', fontWeight: '600', marginLeft: 6 },
+    selectedNeighborhoodName: { fontSize: 14, color: '#1565C0', fontWeight: 'bold' },
+    placeholderContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: '#fff3e0', borderRadius: 10, borderWidth: 1, borderColor: '#FF9800' },
+    placeholderText: { marginRight: 8, color: '#E65100', fontSize: 14, fontWeight: '500' },
+    addressInput: { borderWidth: 1, borderColor: '#ddd', borderRadius: 12, padding: 15, textAlign: 'right', fontSize: 14, backgroundColor: '#f9f9f9', minHeight: 100, textAlignVertical: 'top', color:'#333' },
+    validationErrorContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFEBEE', padding: 12, marginHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: '#FFCDD2' },
+    validationErrorText: { color: '#D32F2F', fontSize: 14, fontWeight: '500', marginRight: 8, textAlign: 'center' },
+    fixedSubmitContainer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'white', padding: 20, borderTopWidth: 1, borderTopColor: '#eee', elevation: 8 },
+    enhancedSubmitButton: { backgroundColor: '#4CAF50', padding: 18, borderRadius: 12, alignItems: 'center', elevation: 4 },
+    submitButtonDisabled: { backgroundColor: '#ccc', elevation: 0 },
+    submitButtonContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+    sendIcon: { marginRight: 8 },
+    enhancedSubmitButtonText: { color: 'white', fontSize: 16, fontWeight: 'bold' },
+    bottomPadding: { height: 20 },
+    autoSelectedCityCollapsed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#e8f5e8', padding: 15, borderRadius: 10, borderWidth: 1, borderColor: '#4CAF50', marginTop: 10 },
+    autoSelectedCityText: { marginLeft: 8, fontSize: 14, color: '#2E7D32', fontWeight: '600' },
+    changeCityText: { marginLeft: 15, color: '#1976D2', fontWeight: '600', textDecorationLine: 'underline' },
 });
 
 export default NewWorker3;

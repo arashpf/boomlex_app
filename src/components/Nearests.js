@@ -11,7 +11,6 @@ import {
   Image,
 } from 'react-native';
 import {Container,VStack,Divider, Box,Button,Avatar,Icon} from 'native-base';
-import Geolocation from 'react-native-geolocation-service';
 import Grid from 'react-native-grid-component';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
@@ -38,106 +37,44 @@ const Nearests = ({route, navigation}) => {
 
 
   useEffect(() => {
-    //get access to PermissionsAndroid
-
-    
     onPressingSingleCat({cat});
-    return ;
-
-   
-    
-
-    async function requestPermissions() {
-      if (Platform.OS === 'ios') {
-        Geolocation.requestAuthorization();
-        Geolocation.setRNConfiguration({
-          skipPermissionRequests: false,
-          authorizationLevel: 'whenInUse',
-        });
-      }
-
-      if (Platform.OS === 'android') {
-        await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-        );
-      }
-    }
-
-    // end of getting access to PermissionsAndroid
-
-    Geolocation.getCurrentPosition(
-      position => {
-        var userInitialLat = JSON.stringify(position.coords.latitude);
-        var userInitialLong = JSON.stringify(position.coords.longitude);
-
-        var selectedcat = selectedcat;
-
-        set_userInitialLat(userInitialLat);
-        set_userInitialLong(userInitialLong);
-
-        axios({
-          method: 'get',
-          url: 'https://api.ajur.app/api/worker-nearest',
-          params: {
-            title: 'title',
-            lat: userInitialLat,
-            long: userInitialLong,
-            selectedcat: cat.id,
-          },
-        }).then(function (response) {
-          console.log('response from worker-nearest-00-0=0=0-=0');
-          console.log(response.data);
-          set_data(response.data.workers);
-          set_subcategories(response.data.subcategories);
-          set_isLoaded(false);
-        });
-      },
-      error => alert(JSON.stringify(error)),
-      {enableHighAccuracy: false, timeout: 20000, maximumAge: 10000},
-    );
   }, [cat]);
 
   const onPressingSingleCat = ({cat}) => {
+    const userInitialLat = '35.6892';
+    const userInitialLong = '51.3890';
 
-    
     console.log(cat.name);
     set_selectedcat(cat.id);
     set_selectedcatname(cat.name);
     set_data([]);
     set_isLoaded(true);
+    set_userInitialLat(userInitialLat);
+    set_userInitialLong(userInitialLong);
 
-    Geolocation.getCurrentPosition(
-      position => {
-        var userInitialLat = JSON.stringify(position.coords.latitude);
-        var userInitialLong = JSON.stringify(position.coords.longitude);
-
-        var selectedcat = selectedcat;
-
-        set_userInitialLat(userInitialLat);
-        set_userInitialLong(userInitialLong);
-
-        axios({
-          method: 'get',
-          url: 'https://api.ajur.app/api/worker-nearest',
-          params: {
-            title: 'title',
-            lat: userInitialLat,
-            long: userInitialLong,
-            selectedcat: cat.id,
-          },
-        }).then(function (response) {
-          console.log('the realstates catched is : ==================');
-          console.log(response.data.realstates);
-
-          set_data(response.data.workers);
-          set_subcategories(response.data.subcategories);
-          set_realstates(response.data.realstates);
-          set_isLoaded(false);
-        });
+    axios({
+      method: 'get',
+      url: 'https://api.ajur.app/api/worker-nearest',
+      params: {
+        title: 'title',
+        lat: userInitialLat,
+        long: userInitialLong,
+        selectedcat: cat.id,
       },
-      error => alert(JSON.stringify(error)),
-      {enableHighAccuracy: false, timeout: 20000, maximumAge: 10000},
-    );
+    })
+    .then(function (response) {
+      console.log('the realstates catched is : ==================');
+      console.log(response.data.realstates);
+
+      set_data(response.data.workers);
+      set_subcategories(response.data.subcategories);
+      set_realstates(response.data.realstates);
+      set_isLoaded(false);
+    })
+    .catch(function (error) {
+      console.log(error);
+      set_isLoaded(false);
+    });
   };
 
 

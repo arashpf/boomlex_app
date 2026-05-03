@@ -9,6 +9,7 @@ import { filterApi } from './services/filterApi';
 const FilterComponent = forwardRef(({ 
   onFilteredDataChange,
   availableCategories = [],
+  availableNeighborhoods = [], // ADD THIS - neighborhoods data from parent
   initialCategory = null,
   userLocation = null,
   forceCategory = null,
@@ -32,16 +33,94 @@ const FilterComponent = forwardRef(({
   const [activeFieldFilters, setActiveFieldFilters] = useState([]);
 
   // Function to compile ALL current filters
+  // const compileAllFilters = () => {
+  //   const baseFilters = getApiFilters ? getApiFilters() : {};
+    
+  //   console.log('🔍 Compiling filters - Selected neighborhoods:', selectedNeighborhoods?.length || 0);
+    
+  //   // Build complete filters object
+  //   const allFilters = {
+  //     ...baseFilters,
+  //     category_id: selectedCategory?.id || null,
+  //     city_id: selectedCity?.id || null,
+  //   };
+    
+  //   // Add features if any
+  //   if (selectedFeatures && selectedFeatures.length > 0) {
+  //     allFilters.features = selectedFeatures.map(f => f.value).join(',');
+  //   }
+    
+  //   // Add neighborhoods specifically (ensure it's included)
+  //   if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+  //     const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
+  //     if (neighborhoodIds.length > 0) {
+  //       allFilters.neighborhood_ids = neighborhoodIds;
+  //       console.log('📍 Adding neighborhoods to filters:', neighborhoodIds);
+  //     }
+  //   }
+    
+  //   // Add normal/range fields
+  //   Object.entries(fieldValues).forEach(([fieldName, value]) => {
+  //     if (typeof value === 'object') {
+  //       // Range field with min/max
+  //       if (value.min && value.min !== '' && value.min !== '0') {
+  //         allFilters[`${fieldName}_min`] = value.min;
+  //       }
+  //       if (value.max && value.max !== '' && value.max !== '0') {
+  //         allFilters[`${fieldName}_max`] = value.max;
+  //       }
+  //     } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
+  //       // Single value field
+  //       allFilters[fieldName] = value;
+  //     }
+  //   });
+    
+  //   // Add range filters from useServerFilterLogic
+  //   if (rangeFilters) {
+  //     Object.entries(rangeFilters).forEach(([filterName, filterValue]) => {
+  //       if (filterValue && (filterValue.low !== '' || filterValue.high !== '')) {
+  //         if (filterValue.low !== '') {
+  //           allFilters[`${filterName}_min`] = filterValue.low;
+  //         }
+  //         if (filterValue.high !== '') {
+  //           allFilters[`${filterName}_max`] = filterValue.high;
+  //         }
+  //       }
+  //     });
+  //   }
+    
+  //   // Add sort
+  //   if (sortBy && sortBy !== 'newest') {
+  //     allFilters.sort_by = sortBy;
+  //   }
+    
+  //   // Clean empty values
+  //   Object.keys(allFilters).forEach(key => {
+  //     if (allFilters[key] === null || 
+  //         allFilters[key] === undefined || 
+  //         allFilters[key] === '' ||
+  //         (Array.isArray(allFilters[key]) && allFilters[key].length === 0)) {
+  //       delete allFilters[key];
+  //     }
+  //   });
+    
+  //   // Add location if available
+  //   if (userLocation?.lat && userLocation?.long) {
+  //     allFilters.lat = userLocation.lat;
+  //     allFilters.long = userLocation.long;
+  //   }
+    
+  //   return allFilters;
+  // };
+
+
   const compileAllFilters = () => {
     const baseFilters = getApiFilters ? getApiFilters() : {};
     
-    // Build complete filters object
     const allFilters = {
       ...baseFilters,
       category_id: selectedCategory?.id || null,
       city_id: selectedCity?.id || null,
-      page: 1,
-      per_page: 10
     };
     
     // Add features if any
@@ -49,10 +128,19 @@ const FilterComponent = forwardRef(({
       allFilters.features = selectedFeatures.map(f => f.value).join(',');
     }
     
+    // CRITICAL FIX: Send neighborhoods as comma-separated string with parameter name 'neighborhoods'
+    if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+      const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
+      if (neighborhoodIds.length > 0) {
+        // Use 'neighborhoods' (singular, no underscore) as comma-separated string
+        allFilters.neighborhoods = neighborhoodIds.join(',');
+        console.log('📍 Adding neighborhoods to API:', allFilters.neighborhoods);
+      }
+    }
+    
     // Add normal/range fields
     Object.entries(fieldValues).forEach(([fieldName, value]) => {
       if (typeof value === 'object') {
-        // Range field with min/max
         if (value.min && value.min !== '' && value.min !== '0') {
           allFilters[`${fieldName}_min`] = value.min;
         }
@@ -60,7 +148,6 @@ const FilterComponent = forwardRef(({
           allFilters[`${fieldName}_max`] = value.max;
         }
       } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
-        // Single value field
         allFilters[fieldName] = value;
       }
     });
@@ -100,6 +187,7 @@ const FilterComponent = forwardRef(({
       allFilters.long = userLocation.long;
     }
     
+    console.log('📦 Final compiled filters:', allFilters);
     return allFilters;
   };
 
@@ -279,8 +367,7 @@ const FilterComponent = forwardRef(({
   const handleServerFilterChange = async (filters, page = 1) => {
     try {
       setIsLoading(true);
-
-      // Combine all filters
+  
       const allFilters = {
         lat: userLocation?.lat,
         long: userLocation?.long,
@@ -288,21 +375,27 @@ const FilterComponent = forwardRef(({
         per_page: 10,
         ...filters,
       };
-
-      // Add category if selected
+  
       if (selectedCategory?.id) {
         allFilters.category_id = selectedCategory.id;
       }
-
-      // Add city if selected
+  
       if (selectedCity?.id) {
         allFilters.city_id = selectedCity.id;
       }
-
+  
+      // CRITICAL FIX: Send neighborhoods as comma-separated string
+      if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+        const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
+        if (neighborhoodIds.length > 0) {
+          allFilters.neighborhoods = neighborhoodIds.join(',');
+          console.log('📍 In handleServerFilterChange - Adding neighborhoods:', allFilters.neighborhoods);
+        }
+      }
+  
       // Add field values for server-side filtering
       Object.entries(fieldValues).forEach(([fieldName, value]) => {
         if (typeof value === 'object') {
-          // For range fields (normal fields with min/max)
           if (value.min && value.min !== '' && value.min !== '0') {
             allFilters[`${fieldName}_min`] = value.min;
           }
@@ -310,11 +403,10 @@ const FilterComponent = forwardRef(({
             allFilters[`${fieldName}_max`] = value.max;
           }
         } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
-          // For predefine fields (dropdown) or single values
           allFilters[fieldName] = value;
         }
       });
-
+  
       console.log('📤 ارسال فیلترها به سرور:', allFilters);
 
       // Make API call
@@ -488,6 +580,17 @@ const FilterComponent = forwardRef(({
     }
   }, [fieldValues]);
 
+  // When neighborhoods change, apply filters (add this new useEffect)
+  useEffect(() => {
+    if (userLocation?.lat && userLocation?.long && selectedNeighborhoods) {
+      console.log('🏘️ Neighborhoods changed:', selectedNeighborhoods.length);
+      
+      let filters = getApiFilters();
+      filters = addCityToFilters(filters);
+      handleServerFilterChange(filters, 1);
+    }
+  }, [selectedNeighborhoods]);
+
   // Apply filters after closing modal
   const handleApplyFilters = () => {
     console.log('🟢 اعمال فیلترها و بستن مودال');
@@ -571,6 +674,7 @@ const FilterComponent = forwardRef(({
         rangeFilters={rangeFilters}
         sortBy={sortBy}
         availableCategories={availableCategories}
+        availableNeighborhoods={availableNeighborhoods} // ADD THIS - pass neighborhoods to modal
         onClose={handleModalClose}
         onSectionChange={setActiveFilterSection}
         onCategorySelect={handleCategorySelectWithNotification}

@@ -89,22 +89,22 @@ const styles = StyleSheet.create({
     minHeight: 40, // Fixed minimum height for icon area
   },
   image: {
-    width: 35,
-    height: 35,
+    width: 32,
+    height: 32,
   },
   titleContainer: {
-    height: 45, // Fixed height for title area
+    height: 35, // Fixed height for title area
     justifyContent: 'center',
     alignItems: 'center',
     width: '150%',
   },
   title: {
-    fontSize: 14,
+    fontSize: 13,
     textAlign: 'center',
     color: '#444',
     fontWeight: '500',
     fontFamily: 'iransans',
-    lineHeight: 16,
+    lineHeight: 14,
   },
 });
 

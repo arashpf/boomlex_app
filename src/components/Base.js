@@ -17,7 +17,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import WorkerCard from './cards/WorkerCard';
 import RealEstateCard from './cards/RealEstateCard';
 import BaseErrorModal from '../components/modals/BaseErrorModal';
-import Geolocation from 'react-native-geolocation-service';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
@@ -33,8 +33,7 @@ const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 
 const Base = ({navigation}) => {
   const [loading, set_loading] = useState(true);
-  const [userInitialLat, set_userInitialLat] = useState(null);
-  const [userInitialLong, set_userInitialLong] = useState(null);
+
   const [title1, set_title1] = useState('');
   const [title2, set_title2] = useState('');
   const [title3, set_title3] = useState('');
@@ -73,38 +72,31 @@ const Base = ({navigation}) => {
     </View>
   );
 
-  const loadData = () => {
-    Geolocation.getCurrentPosition(
-      position => {
-        const userInitialLat = JSON.stringify(position.coords.latitude);
-        const userInitialLong = JSON.stringify(position.coords.longitude);
-
-        axios({
-          method: 'get',
-          url: 'https://api.ajur.app/api/base',
-          params: { lat: userInitialLat, long: userInitialLong },
-        })
-          .then(response => {
-            set_title1(response.data.title1);
-            set_title2(response.data.title2);
-            set_title3(response.data.title3);
-            set_collection1(response.data.collection1);
-            set_collection2(response.data.collection2);
-            set_collection3(response.data.collection3);
-            set_realstates(response.data.realstates);
-            set_bluetickrealstates(response.data.bluetickrealstates);
-            set_loading(false);
-          })
-          .catch(error => {
-            console.log(error);
-            set_loading(false);
-            setErrorModalVisible(true);
-          });
-      },
-      error => alert(JSON.stringify(error)),
-      { enableHighAccuracy: false, timeout: 20000 }
-    );
+  const loadData = async () => {
+    try {
+      const response = await axios({
+        method: 'get',
+        url: 'https://api.ajur.app/api/base',
+        params: { lat: '35.6892', long: '51.3890' }, // Tehran fallback coordinates
+      });
+  
+      set_title1(response.data.title1);
+      set_title2(response.data.title2);
+      set_title3(response.data.title3);
+      set_collection1(response.data.collection1);
+      set_collection2(response.data.collection2);
+      set_collection3(response.data.collection3);
+      set_realstates(response.data.realstates);
+      set_bluetickrealstates(response.data.bluetickrealstates);
+      set_loading(false);
+    } catch (error) {
+      console.log(error);
+      set_loading(false);
+      setErrorModalVisible(true);
+    }
   };
+  
+
 
   useEffect(() => {
     const interval = setInterval(() => {

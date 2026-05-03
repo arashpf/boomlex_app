@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import FilterSlider from './components/FilterSlider';
@@ -6,7 +6,7 @@ import FilterModal from './components/FilterModal';
 import { useServerFilterLogic } from './hooks/useServerFilterLogic';
 import { filterApi } from './services/filterApi';
 
-const FilterComponent = ({ 
+const FilterComponent = forwardRef(({ 
   onFilteredDataChange,
   availableCategories = [],
   initialCategory = null,
@@ -17,7 +17,7 @@ const FilterComponent = ({
   loadingFields = false,
   onCategoryChange = null,
   selectedCity = null,
-}) => {
+}, ref) => {
   const [isLoading, setIsLoading] = useState(false);
   const [serverData, setServerData] = useState([]);
   const [pagination, setPagination] = useState({
@@ -30,6 +30,110 @@ const FilterComponent = ({
   // State for field values (tick, normal, predefine)
   const [fieldValues, setFieldValues] = useState({});
   const [activeFieldFilters, setActiveFieldFilters] = useState([]);
+
+  // Function to compile ALL current filters
+  const compileAllFilters = () => {
+    const baseFilters = getApiFilters ? getApiFilters() : {};
+    
+    // Build complete filters object
+    const allFilters = {
+      ...baseFilters,
+      category_id: selectedCategory?.id || null,
+      city_id: selectedCity?.id || null,
+      page: 1,
+      per_page: 10
+    };
+    
+    // Add features if any
+    if (selectedFeatures && selectedFeatures.length > 0) {
+      allFilters.features = selectedFeatures.map(f => f.value).join(',');
+    }
+    
+    // Add normal/range fields
+    Object.entries(fieldValues).forEach(([fieldName, value]) => {
+      if (typeof value === 'object') {
+        // Range field with min/max
+        if (value.min && value.min !== '' && value.min !== '0') {
+          allFilters[`${fieldName}_min`] = value.min;
+        }
+        if (value.max && value.max !== '' && value.max !== '0') {
+          allFilters[`${fieldName}_max`] = value.max;
+        }
+      } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
+        // Single value field
+        allFilters[fieldName] = value;
+      }
+    });
+    
+    // Add range filters from useServerFilterLogic
+    if (rangeFilters) {
+      Object.entries(rangeFilters).forEach(([filterName, filterValue]) => {
+        if (filterValue && (filterValue.low !== '' || filterValue.high !== '')) {
+          if (filterValue.low !== '') {
+            allFilters[`${filterName}_min`] = filterValue.low;
+          }
+          if (filterValue.high !== '') {
+            allFilters[`${filterName}_max`] = filterValue.high;
+          }
+        }
+      });
+    }
+    
+    // Add sort
+    if (sortBy && sortBy !== 'newest') {
+      allFilters.sort_by = sortBy;
+    }
+    
+    // Clean empty values
+    Object.keys(allFilters).forEach(key => {
+      if (allFilters[key] === null || 
+          allFilters[key] === undefined || 
+          allFilters[key] === '' ||
+          (Array.isArray(allFilters[key]) && allFilters[key].length === 0)) {
+        delete allFilters[key];
+      }
+    });
+    
+    // Add location if available
+    if (userLocation?.lat && userLocation?.long) {
+      allFilters.lat = userLocation.lat;
+      allFilters.long = userLocation.long;
+    }
+    
+    return allFilters;
+  };
+
+  // Expose functions to parent via ref
+  useImperativeHandle(ref, () => ({
+    // Refresh data with current filters
+    refreshData: (page = 1) => {
+      console.log('🔄 FilterComponent refreshing data with current filters');
+      const currentFilters = compileAllFilters();
+      return handleServerFilterChange(currentFilters, page);
+    },
+    
+    // Get current filters for loadMore
+    getCurrentFilters: () => {
+      return compileAllFilters();
+    },
+    
+    // Get current pagination state
+    getPagination: () => {
+      return pagination;
+    },
+    
+    // Load more data
+    loadMoreData: () => {
+      if (pagination.has_next && !isLoading) {
+        const currentFilters = compileAllFilters();
+        return handleServerFilterChange(currentFilters, pagination.current_page + 1);
+      }
+      return Promise.resolve();
+    },
+    
+    // Check if has active filters
+    hasActiveFilters: hasActiveFilters
+  }));
 
   // Function to handle field value changes
   const handleFieldValueChange = (fieldSlug, value, fieldType, fieldName = '') => {
@@ -243,6 +347,7 @@ const FilterComponent = ({
       onFilteredDataChange?.(allData, newPagination);
 
       setIsLoading(false);
+      return { workers: workersData, pagination: newPagination };
     } catch (error) {
       console.error('Filter API error:', error);
       setIsLoading(false);
@@ -253,6 +358,7 @@ const FilterComponent = ({
         total_pages: 0,
         per_page: 10
       });
+      throw error;
     }
   };
 
@@ -397,15 +503,6 @@ const FilterComponent = ({
     handleApplyFilters();
   };
 
-  // Load more function
-  const loadMore = () => {
-    if (pagination.has_next && !isLoading) {
-      let filters = getApiFilters();
-      filters = addCityToFilters(filters);
-      handleServerFilterChange(filters, pagination.current_page + 1);
-    }
-  };
-
   // Reset all filters
   const handleReset = () => {
     console.log('♻️ بازنشانی همه فیلترها');
@@ -494,7 +591,7 @@ const FilterComponent = ({
       />
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   container: { position: 'relative' },

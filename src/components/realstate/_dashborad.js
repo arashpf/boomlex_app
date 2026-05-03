@@ -11,6 +11,7 @@ import {
   PermissionsAndroid,
   SafeAreaView,
   Share,
+  Alert,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -34,6 +35,7 @@ const Dashboard = ({ route, navigation }) => {
   const [userInitialLong, setUserInitialLong] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedItems, setSelectedItems] = useState([]);
+  const [hasLocationPermission, setHasLocationPermission] = useState(false); // Add this state
 
   const inputRef = useRef(null);
 
@@ -70,29 +72,53 @@ const Dashboard = ({ route, navigation }) => {
   // Load location and data
   useEffect(() => {
     const requestPermissions = async () => {
-      if (Platform.OS === 'ios') {
-        await Geolocation.requestAuthorization('whenInUse');
-      }
-      if (Platform.OS === 'android') {
-        await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-        );
+      try {
+        if (Platform.OS === 'ios') {
+          const status = await Geolocation.requestAuthorization('whenInUse');
+          setHasLocationPermission(status === 'granted');
+          return status === 'granted';
+        }
+        if (Platform.OS === 'android') {
+          const granted = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+          );
+          const hasPermission = granted === PermissionsAndroid.RESULTS.GRANTED;
+          setHasLocationPermission(hasPermission);
+          return hasPermission;
+        }
+        return false;
+      } catch (error) {
+        console.error('Permission error:', error);
+        setHasLocationPermission(false);
+        return false;
       }
     };
 
     const loadData = async () => {
-      await requestPermissions();
-      Geolocation.getCurrentPosition(
-        (position) => {
-          const lat = position.coords.latitude.toString();
-          const long = position.coords.longitude.toString();
-          setUserInitialLat(lat);
-          setUserInitialLong(long);
-          fetchData(lat, long, selectedCat);
-        },
-        (error) => console.error('Location error:', error),
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-      );
+      const hasPermission = await requestPermissions();
+      
+      if (hasPermission) {
+        // Try to get location
+        Geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude.toString();
+            const long = position.coords.longitude.toString();
+            setUserInitialLat(lat);
+            setUserInitialLong(long);
+            fetchData(lat, long, selectedCat);
+          },
+          (error) => {
+            console.error('Location error:', error);
+            // If location fails, fetch data without coordinates
+            setHasLocationPermission(false);
+            fetchData(null, null, selectedCat);
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+        );
+      } else {
+        // No permission, fetch data without coordinates
+        fetchData(null, null, selectedCat);
+      }
     };
 
     loadData();
@@ -101,17 +127,23 @@ const Dashboard = ({ route, navigation }) => {
   const fetchData = (lat, long, catId) => {
     setLoading(true);
     AsyncStorage.getItem('id_token').then((token) => {
+      const params = {
+        title: 'title',
+        selectedcat: catId,
+        token: token,
+        collect: 'all',
+      };
+
+      // Only add lat/long if we have location permission and coordinates
+      if (lat && long && hasLocationPermission) {
+        params.lat = lat;
+        params.long = long;
+      }
+
       axios({
         method: 'get',
         url: 'https://api.ajur.app/api/realstate-workers',
-        params: {
-          title: 'title',
-          lat: lat,
-          long: long,
-          selectedcat: catId,
-          token: token,
-          collect: 'all',
-        },
+        params: params,
       })
       .then((response) => {
         const workers = response.data.workers || [];
@@ -129,18 +161,64 @@ const Dashboard = ({ route, navigation }) => {
     });
   };
 
+  const requestLocationPermission = async () => {
+    try {
+      let granted = false;
+      
+      if (Platform.OS === 'ios') {
+        const status = await Geolocation.requestAuthorization('whenInUse');
+        granted = status === 'granted';
+      } else if (Platform.OS === 'android') {
+        granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+        ) === PermissionsAndroid.RESULTS.GRANTED;
+      }
+      
+      setHasLocationPermission(granted);
+      
+      if (granted) {
+        // Get current location and refresh data
+        Geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude.toString();
+            const long = position.coords.longitude.toString();
+            setUserInitialLat(lat);
+            setUserInitialLong(long);
+            fetchData(lat, long, selectedCat);
+          },
+          (error) => {
+            console.error('Location error after permission:', error);
+            Alert.alert('خطا', 'در دریافت موقعیت مکانی خطایی رخ داد');
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+        );
+      } else {
+        Alert.alert(
+          'دسترسی موقعیت مکانی',
+          'برای مشاهده فاصله دقیق ملک‌ها از موقعیت شما، نیاز به دسترسی موقعیت مکانی دارید.',
+          [
+            { text: 'باشه', style: 'cancel' },
+            { text: 'تنظیمات', onPress: () => {
+              if (Platform.OS === 'ios') {
+                // For iOS
+                Linking.openURL('app-settings:');
+              } else {
+                // For Android
+                Linking.openSettings();
+              }
+            }}
+          ]
+        );
+      }
+    } catch (error) {
+      console.error('Permission request error:', error);
+    }
+  };
+
   const handleDeleteSuccess = (deletedId) => {
-    // Option 1: Optimistic update - immediately remove from local state
     setAllData(prev => prev.filter(item => item.id !== deletedId));
     setFilteredData(prev => prev.filter(item => item.id !== deletedId));
-    
-    // Also remove from selected items if it was selected
     setSelectedItems(prev => prev.filter(id => id !== deletedId));
-    
-    // Option 2: Or you could refresh the entire list:
-    // if (userInitialLat && userInitialLong) {
-    //   fetchData(userInitialLat, userInitialLong, selectedCat);
-    // }
   };
 
   // Selection handlers
@@ -172,47 +250,39 @@ const Dashboard = ({ route, navigation }) => {
 
   // Footer actions
   const handleShareSelected = async () => {
-  try {
-    if (selectedItems.length === 0) {
-      Alert.alert('Error', 'Please select at least one item');
-      return;
-    }
-
-    setLoading(true);
-    
-    const token = await AsyncStorage.getItem('id_token');
-    
-    // Call your Laravel API endpoint
-    const response = await axios.post(
-      'https://api.ajur.app/api/share-selection',
-      { selectedIds: selectedItems,token: token },
-      { 
-        // headers: { 
-        //   'Authorization': `Bearer ${token}`,
-        //   'Content-Type': 'application/json'
-        // }
+    try {
+      if (selectedItems.length === 0) {
+        Alert.alert('خطا', 'لطفاً حداقل یک مورد را انتخاب کنید');
+        return;
       }
-    );
-    
-    const shortUrl = response.data.short_url;
-    
-    // Share the link
-    await Share.share({
-      message: `سلام ، لطفا به این فایل هایی که فرستادم نگاهی بندازید ${shortUrl}`,
-      url: shortUrl, // For iOS
-      title: 'فایل های به اشتراک گذاشته شده با شما' // For Android
-    });
 
-  } catch (error) {
-    console.error('Sharing error:', error);
-    Alert.alert(
-      'Error', 
-      error.response?.data?.message || 'Failed to create share link'
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+      setLoading(true);
+      
+      const token = await AsyncStorage.getItem('id_token');
+      
+      const response = await axios.post(
+        'https://api.ajur.app/api/share-selection',
+        { selectedIds: selectedItems, token: token },
+      );
+      
+      const shortUrl = response.data.short_url;
+      
+      await Share.share({
+        message: `سلام ، لطفا به این فایل هایی که فرستادم نگاهی بندازید ${shortUrl}`,
+        url: shortUrl,
+        title: 'فایل های به اشتراک گذاشته شده با شما'
+      });
+
+    } catch (error) {
+      console.error('Sharing error:', error);
+      Alert.alert(
+        'خطا', 
+        error.response?.data?.message || 'در ایجاد لینک اشتراک‌گذاری خطایی رخ داد'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAddToList = () => {
     navigation.navigate('AddToList', { selectedItems });
@@ -234,10 +304,36 @@ const Dashboard = ({ route, navigation }) => {
   const onPressCategory = (cat) => {
     setSelectedCat(cat.id);
     setLoading(true);
-    // clearSelection();
-    if (userInitialLat && userInitialLong) {
+    if (userInitialLat && userInitialLong && hasLocationPermission) {
       fetchData(userInitialLat, userInitialLong, cat.id);
+    } else {
+      fetchData(null, null, cat.id);
     }
+  };
+
+  // Render location permission banner
+  const renderLocationBanner = () => {
+    if (hasLocationPermission || loading) return null;
+
+    return (
+      <TouchableOpacity 
+        style={styles.locationBanner}
+        onPress={requestLocationPermission}
+      >
+        <View style={styles.locationBannerContent}>
+          <Icon name="location-outline" size={20} color="#fff" />
+          <View style={styles.locationBannerTextContainer}>
+            <Text style={styles.locationBannerTitle}>
+              فعال‌سازی موقعیت مکانی
+            </Text>
+            <Text style={styles.locationBannerDescription}>
+              برای مشاهده فاصله دقیق ملک‌ها از موقعیت شما
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size={20} color="#fff" />
+        </View>
+      </TouchableOpacity>
+    );
   };
 
   // Render methods
@@ -296,8 +392,9 @@ const Dashboard = ({ route, navigation }) => {
       );
     }
     return (
-      <View style={{ height: 50, marginTop: 60 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      <View style={{ marginTop: 60 }}>
+        {renderLocationBanner()}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesScrollView}>
           {renderCategories()}
         </ScrollView>
       </View>
@@ -328,7 +425,8 @@ const Dashboard = ({ route, navigation }) => {
             selectMode={selectMode}
             onPress={() => toggleSelection(item.id)}
             onLongPress={() => handleLongPress(item.id)}
-            onDeleteSuccess={handleDeleteSuccess} 
+            onDeleteSuccess={handleDeleteSuccess}
+            hasLocationPermission={hasLocationPermission} // Pass this prop if needed
           />
         )}
         initialNumToRender={10}
@@ -362,16 +460,6 @@ const Dashboard = ({ route, navigation }) => {
            <Text style={styles.footerButtonText}> اشتراک گزاری</Text>
         </TouchableOpacity>
         
-        {/* <TouchableOpacity 
-          style={styles.footerButton}
-          onPress={handleAddToList}
-        >
-          <Icon name="add" size={22} color="#007AFF" />
-          <Text style={styles.footerButtonText}>اضافه کردن به لیست</Text>
-        </TouchableOpacity> */}
-        
-        
-
         <View style={styles.footerButton}>
           <Text style={styles.footerCountText}>{selectedItems.length} انتخاب شده</Text>
         </View>
@@ -490,13 +578,44 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     color: '#007AFF',
     marginLeft: 7,
-    
     fontSize: 14,
   },
   footerCountText: {
     fontFamily: 'iransans',
     color: '#333',
     fontSize: 14,
+  },
+  // Location banner styles
+  locationBanner: {
+    backgroundColor: '#b92a31',
+    marginHorizontal: 15,
+    marginBottom: 10,
+    borderRadius: 8,
+    padding: 12,
+  },
+  locationBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  locationBannerTextContainer: {
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  locationBannerTitle: {
+    color: '#fff',
+    fontFamily: 'iransans',
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 2,
+  },
+  locationBannerDescription: {
+    color: 'rgba(255,255,255,0.8)',
+    fontFamily: 'iransans',
+    fontSize: 12,
+  },
+  categoriesScrollView: {
+    height: 50,
   },
 });
 

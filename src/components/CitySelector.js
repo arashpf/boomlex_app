@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,8 @@ import {
   ActivityIndicator,
   TextInput,
   FlatList,
-  Alert
+  Alert,
+  Animated
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
@@ -20,7 +21,33 @@ const CitySelector = ({handleCitySelect}) => {
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showHint, setShowHint] = useState(true);
+  
+  // Animation value for bounce effect
+  const bounceAnim = useRef(new Animated.Value(0)).current;
 
+  // Start bounce animation when hint is visible
+  useEffect(() => {
+    if (!currentCity && showHint) {
+      const bounceAnimation = Animated.loop(
+        Animated.sequence([
+          Animated.timing(bounceAnim, {
+            toValue: -8,
+            duration: 400,
+            useNativeDriver: true,
+          }),
+          Animated.timing(bounceAnim, {
+            toValue: 0,
+            duration: 400,
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      bounceAnimation.start();
+      
+      return () => bounceAnimation.stop();
+    }
+  }, [currentCity, showHint]);
   
   // Fetch cities when modal opens or search query changes
   useEffect(() => {
@@ -86,20 +113,53 @@ const CitySelector = ({handleCitySelect}) => {
     setShowModal(false);
   };
 
+  const handleDismissHint = () => {
+   
+    setShowHint(false);
+  };
+
   return (
     <>
-      <Pressable 
-        style={styles.cityButton} 
-        onPress={() => setShowModal(true)}
-        testID="citySelectorButton"
-      >
-        <View style={styles.cityButtonContent}>
-          <Icon name="location-outline" size={16} color="#444" />
-          <Text style={styles.cityText} numberOfLines={1}>
-            {currentCity?.title || 'انتخاب شهر'}
-          </Text>
-        </View>
-      </Pressable>
+      <View style={styles.selectorWrapper}>
+        <Pressable 
+          style={styles.cityButton} 
+          onPress={() => setShowModal(true)}
+          testID="citySelectorButton"
+        >
+          <View style={styles.cityButtonContent}>
+            <Icon name="location-outline" size={16} color="#444" />
+            <Text style={styles.cityText} numberOfLines={1}>
+              {currentCity?.title || 'انتخاب شهر'}
+            </Text>
+          </View>
+        </Pressable>
+
+        {/* Hint Box */}
+        {!currentCity && showHint && (
+          <Animated.View 
+            style={[
+              styles.hintBox,
+              { transform: [{ translateY: bounceAnim }] }
+            ]}
+          >
+            {/* <Pressable 
+              style={styles.hintCloseButton}
+              onPress={handleDismissHint}
+            >
+              <Icon name="close" size={16} color="#64748b" />
+            </Pressable> */}
+            
+            <Text style={styles.hintText}>
+              شهر خود را انتخاب کنید تا آگهی های آن را ببینید
+            </Text>
+            
+            {/* Arrow pointing to button */}
+            <View style={styles.arrowContainer}>
+              <Icon name="arrow-up" size={24} color="#a92b31" />
+            </View>
+          </Animated.View>
+        )}
+      </View>
 
       <Modal
         visible={showModal}
@@ -162,6 +222,9 @@ const CitySelector = ({handleCitySelect}) => {
 };
 
 const styles = StyleSheet.create({
+  selectorWrapper: {
+    position: 'relative',
+  },
   cityButton: {
     marginLeft: 8,
     paddingVertical: 8,
@@ -185,6 +248,48 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     includeFontPadding: false,
     textAlignVertical: 'center',
+  },
+  hintBox: {
+    position: 'absolute',
+    top: 60,
+    left: 0,
+    backgroundColor: 'white',
+    // borderWidth: 1,
+    // borderColor: '#3b82f6',
+    borderRadius: 12,
+    padding: 3,
+    paddingTop: 8,
+    width: 400,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    zIndex: 1000,
+  },
+  hintCloseButton: {
+    position: 'absolute',
+    top: 4,
+    right: 15,
+    padding: 4,
+    zIndex: 1,
+  },
+  hintText: {
+    fontSize: 13,
+    color: 'gray',
+    textAlign: 'center',
+    fontFamily: 'iransans',
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  arrowContainer: {
+    position: 'absolute',
+    top: -15,
+    left: 40,
+    padding: 4,
+    backgroundColor:'white',
+    borderRadius:10,
+    zIndex: 1,
   },
   modalOverlay: {
     flex: 1,

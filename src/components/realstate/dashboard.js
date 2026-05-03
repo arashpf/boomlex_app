@@ -8,7 +8,6 @@ import {
   Text,
   FlatList,
   Platform,
-  PermissionsAndroid,
   SafeAreaView,
   Share,
   Alert,
@@ -16,7 +15,6 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
-import Geolocation from 'react-native-geolocation-service';
 import DashboardHeader from './parts/DashboardHeader';
 import WorkerRealEstateCard from '../cards/WorkerRealEstateCard';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -31,11 +29,8 @@ const Dashboard = ({ route, navigation }) => {
   const [selectedCat, setSelectedCat] = useState(0);
   const [loading, setLoading] = useState(true);
   const [noPost, setNoPost] = useState(false);
-  const [userInitialLat, setUserInitialLat] = useState(null);
-  const [userInitialLong, setUserInitialLong] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedItems, setSelectedItems] = useState([]);
-  const [hasLocationPermission, setHasLocationPermission] = useState(false); // Add this state
 
   const inputRef = useRef(null);
 
@@ -69,62 +64,12 @@ const Dashboard = ({ route, navigation }) => {
     saveSelectedItems();
   }, [selectedItems]);
 
-  // Load location and data
+  // Load data
   useEffect(() => {
-    const requestPermissions = async () => {
-      try {
-        if (Platform.OS === 'ios') {
-          const status = await Geolocation.requestAuthorization('whenInUse');
-          setHasLocationPermission(status === 'granted');
-          return status === 'granted';
-        }
-        if (Platform.OS === 'android') {
-          const granted = await PermissionsAndroid.request(
-            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-          );
-          const hasPermission = granted === PermissionsAndroid.RESULTS.GRANTED;
-          setHasLocationPermission(hasPermission);
-          return hasPermission;
-        }
-        return false;
-      } catch (error) {
-        console.error('Permission error:', error);
-        setHasLocationPermission(false);
-        return false;
-      }
-    };
-
-    const loadData = async () => {
-      const hasPermission = await requestPermissions();
-      
-      if (hasPermission) {
-        // Try to get location
-        Geolocation.getCurrentPosition(
-          (position) => {
-            const lat = position.coords.latitude.toString();
-            const long = position.coords.longitude.toString();
-            setUserInitialLat(lat);
-            setUserInitialLong(long);
-            fetchData(lat, long, selectedCat);
-          },
-          (error) => {
-            console.error('Location error:', error);
-            // If location fails, fetch data without coordinates
-            setHasLocationPermission(false);
-            fetchData(null, null, selectedCat);
-          },
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-        );
-      } else {
-        // No permission, fetch data without coordinates
-        fetchData(null, null, selectedCat);
-      }
-    };
-
-    loadData();
+    fetchData(selectedCat);
   }, [selectedCat]);
 
-  const fetchData = (lat, long, catId) => {
+  const fetchData = (catId) => {
     setLoading(true);
     AsyncStorage.getItem('id_token').then((token) => {
       const params = {
@@ -133,12 +78,6 @@ const Dashboard = ({ route, navigation }) => {
         token: token,
         collect: 'all',
       };
-
-      // Only add lat/long if we have location permission and coordinates
-      if (lat && long && hasLocationPermission) {
-        params.lat = lat;
-        params.long = long;
-      }
 
       axios({
         method: 'get',
@@ -159,60 +98,6 @@ const Dashboard = ({ route, navigation }) => {
         setLoading(false);
       });
     });
-  };
-
-  const requestLocationPermission = async () => {
-    try {
-      let granted = false;
-      
-      if (Platform.OS === 'ios') {
-        const status = await Geolocation.requestAuthorization('whenInUse');
-        granted = status === 'granted';
-      } else if (Platform.OS === 'android') {
-        granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-        ) === PermissionsAndroid.RESULTS.GRANTED;
-      }
-      
-      setHasLocationPermission(granted);
-      
-      if (granted) {
-        // Get current location and refresh data
-        Geolocation.getCurrentPosition(
-          (position) => {
-            const lat = position.coords.latitude.toString();
-            const long = position.coords.longitude.toString();
-            setUserInitialLat(lat);
-            setUserInitialLong(long);
-            fetchData(lat, long, selectedCat);
-          },
-          (error) => {
-            console.error('Location error after permission:', error);
-            Alert.alert('خطا', 'در دریافت موقعیت مکانی خطایی رخ داد');
-          },
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-        );
-      } else {
-        Alert.alert(
-          'دسترسی موقعیت مکانی',
-          'برای مشاهده فاصله دقیق ملک‌ها از موقعیت شما، نیاز به دسترسی موقعیت مکانی دارید.',
-          [
-            { text: 'باشه', style: 'cancel' },
-            { text: 'تنظیمات', onPress: () => {
-              if (Platform.OS === 'ios') {
-                // For iOS
-                Linking.openURL('app-settings:');
-              } else {
-                // For Android
-                Linking.openSettings();
-              }
-            }}
-          ]
-        );
-      }
-    } catch (error) {
-      console.error('Permission request error:', error);
-    }
   };
 
   const handleDeleteSuccess = (deletedId) => {
@@ -304,36 +189,7 @@ const Dashboard = ({ route, navigation }) => {
   const onPressCategory = (cat) => {
     setSelectedCat(cat.id);
     setLoading(true);
-    if (userInitialLat && userInitialLong && hasLocationPermission) {
-      fetchData(userInitialLat, userInitialLong, cat.id);
-    } else {
-      fetchData(null, null, cat.id);
-    }
-  };
-
-  // Render location permission banner
-  const renderLocationBanner = () => {
-    if (hasLocationPermission || loading) return null;
-
-    return (
-      <TouchableOpacity 
-        style={styles.locationBanner}
-        onPress={requestLocationPermission}
-      >
-        <View style={styles.locationBannerContent}>
-          <Icon name="location-outline" size={20} color="#fff" />
-          <View style={styles.locationBannerTextContainer}>
-            <Text style={styles.locationBannerTitle}>
-              فعال‌سازی موقعیت مکانی
-            </Text>
-            <Text style={styles.locationBannerDescription}>
-              برای مشاهده فاصله دقیق ملک‌ها از موقعیت شما
-            </Text>
-          </View>
-          <Icon name="chevron-forward" size={20} color="#fff" />
-        </View>
-      </TouchableOpacity>
-    );
+    fetchData(cat.id);
   };
 
   // Render methods
@@ -393,7 +249,6 @@ const Dashboard = ({ route, navigation }) => {
     }
     return (
       <View style={{ marginTop: 60 }}>
-        {renderLocationBanner()}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesScrollView}>
           {renderCategories()}
         </ScrollView>
@@ -426,7 +281,6 @@ const Dashboard = ({ route, navigation }) => {
             onPress={() => toggleSelection(item.id)}
             onLongPress={() => handleLongPress(item.id)}
             onDeleteSuccess={handleDeleteSuccess}
-            hasLocationPermission={hasLocationPermission} // Pass this prop if needed
           />
         )}
         initialNumToRender={10}
@@ -584,35 +438,6 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     color: '#333',
     fontSize: 14,
-  },
-  // Location banner styles
-  locationBanner: {
-    backgroundColor: '#b92a31',
-    marginHorizontal: 15,
-    marginBottom: 10,
-    borderRadius: 8,
-    padding: 12,
-  },
-  locationBannerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  locationBannerTextContainer: {
-    flex: 1,
-    marginHorizontal: 10,
-  },
-  locationBannerTitle: {
-    color: '#fff',
-    fontFamily: 'iransans',
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 2,
-  },
-  locationBannerDescription: {
-    color: 'rgba(255,255,255,0.8)',
-    fontFamily: 'iransans',
-    fontSize: 12,
   },
   categoriesScrollView: {
     height: 50,

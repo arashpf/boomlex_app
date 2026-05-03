@@ -8,13 +8,11 @@ import {
   Dimensions,
   Text,
   Platform,
-  PermissionsAndroid,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
 import Grid from 'react-native-grid-component';
-import Geolocation from 'react-native-geolocation-service';
 import WorkerCard from '../../cards/WorkerCard';
 import RealEstateCard from '../../cards/RealEstateCard';
 import FooterContact from '../../parts/FooterContact';
@@ -35,56 +33,12 @@ const Single = ({ route, navigation }) => {
   const [isLoaded, set_isLoaded] = useState(true);
   const [nopost, set_nopost] = useState(false);
   const [loading, set_loading] = useState(true);
-  const [userLat, set_userLat] = useState(null);
-  const [userLong, set_userLong] = useState(null);
   const [errorModalVisible, setErrorModalVisible] = useState(false);
-
-  // Request location permission (Android only)
-  const requestLocationPermission = async () => {
-    if (Platform.OS === 'android') {
-      try {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-        );
-        return granted === PermissionsAndroid.RESULTS.GRANTED;
-      } catch (err) {
-        console.warn('Permission error:', err);
-        return false;
-      }
-    }
-    return true; // iOS handles via Info.plist + Geolocation.requestAuthorization if needed
-  };
-
-  // Get current position with fallback
-  const getCurrentLocation = async () => {
-    const hasPermission = await requestLocationPermission();
-    if (!hasPermission) {
-      console.log('Location permission denied');
-      return null;
-    }
-
-    return new Promise((resolve) => {
-      Geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          console.log('Location obtained:', latitude, longitude);
-          resolve({ lat: latitude, long: longitude });
-        },
-        (error) => {
-          console.log('Geolocation error (continuing without location):', error.message);
-          resolve(null); // Continue without location
-        },
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 }
-      );
-    });
-  };
 
   // Main data loader
   const loadData = async () => {
     set_loading(true);
     set_isLoaded(true);
-
-    const location = await getCurrentLocation();
 
     const params = {
       title: 'title',
@@ -92,14 +46,6 @@ const Single = ({ route, navigation }) => {
       collect: 'all',
       selectedcat: selectedcat === 'all' ? '' : selectedcat,
     };
-
-    // Only add lat/long if available
-    if (location) {
-      params.lat = location.lat;
-      params.long = location.long;
-      set_userLat(location.lat);
-      set_userLong(location.long);
-    }
 
     try {
       const response = await axios.get('https://api.ajur.app/api/realstate-front-workers', { params });

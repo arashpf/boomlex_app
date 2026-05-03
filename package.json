@@ -88,6 +88,7 @@
     "babel-jest": "^26.6.3",
     "eslint": "^7.32.0",
     "jest": "^26.6.3",
+    "metro-file-map": "^0.76.8",
     "metro-react-native-babel-preset": "0.72.3",
     "patch-package": "^8.0.0",
     "react-test-renderer": "18.1.0"
