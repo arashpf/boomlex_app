@@ -621,7 +621,7 @@ android {
 
 dependencies {
 
-    implementation 'ir.cafebazaar.poolakey:poolakey:2.1.0'
+    
 
     implementation fileTree(dir: "libs", include: ["*.jar"])
 
