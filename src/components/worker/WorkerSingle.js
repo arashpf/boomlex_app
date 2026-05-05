@@ -781,7 +781,8 @@ const WorkerSingle = ({route, navigation}) => {
             </NativeBaseProvider>
           </ScrollView>
           <View style={styles.FooterWrapper}>
-            <FooterContact realstate={realstate} />
+            <FooterContact realstate={realstate} details={details} />
+            
             <WorkerErrorModal
               visible={errorModalVisible}
               onGoBack={() => navigation.goBack()}

@@ -1,28 +1,97 @@
 import React, { useEffect } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Alert } from 'react-native'; // Add Alert import
 import { NativeBaseProvider, Box, HStack, Center, Pressable } from 'native-base';
 import Icon from 'react-native-vector-icons/Ionicons';
+import axios from 'axios'; // Add axios import
 
 const FooterContact = (props) => {
   const realstate = props.realstate;
+  const details = props.details;
 
   useEffect(() => {
     console.log('The realstate in FooterContact is:', realstate);
+    console.log('The details in FooterContact is:', details);
+    console.log('Phone number:', realstate?.phone);
+    console.log('Worker ID:', realstate?.id);
   }, []);
 
-  const onPressingCall = () => {
+
+  // const onPressingCall = () => {
+
+     
+  //   try {
+  //     await axios.post("https://api.ajur.app/api/track/worker-call", {
+  //       worker_id: details.id,
+  //     });
+  //   } catch (error) {
+  //     alert("Worker call tracking failed:", error);
+  //   }
+  //   const phoneNumber = `tel:${realstate.phone}`;
+  //   Linking.openURL(phoneNumber);
+  // };
+
+  const onPressingCall = async () => {
+
+    
+    try {
+      await axios.post("https://api.ajur.app/api/track/worker-call", {
+        worker_id: details.id,
+      });
+    } catch (error) {
+      console.error("Worker call tracking failed:", error);
+      alert("خطا در ثبت تماس");
+    }
     const phoneNumber = `tel:${realstate.phone}`;
     Linking.openURL(phoneNumber);
   };
 
+  // const onPressingCall = async () => {
+  //   // Debug alerts
+  //   alert("Realstate object: " + JSON.stringify(realstate));
+  //   alert("Phone number: " + realstate?.phone);
+  //   alert("Worker ID: " + realstate?.id);
+    
+  //   if (!realstate) {
+  //     alert("No realstate data");
+  //     return;
+  //   }
+    
+  //   if (!realstate.phone) {
+  //     alert("No phone number");
+  //     return;
+  //   }
+    
+  //   alert("Attempting to call: " + realstate.phone);
+    
+  //   try {
+  //     const phoneNumber = `tel:${realstate.phone}`;
+  //     const canOpen = await Linking.canOpenURL(phoneNumber);
+  //     alert("Can open phone? " + canOpen);
+      
+  //     if (canOpen) {
+  //       await Linking.openURL(phoneNumber);
+  //     } else {
+  //       alert("Cannot open phone dialer");
+  //     }
+  //   } catch (error) {
+  //     alert("Error: " + error.message);
+  //   }
+  // };
+
   const onPressingSms = () => {
+    if (!realstate) return;
     const smsNumber = `sms:${realstate.phone}`;
     Linking.openURL(smsNumber);
   };
 
   const onPressingWhatsApp = () => {
-    const phone = `+98${realstate.phone}`;
-    const url = `https://wa.me/${phone}`;
+    if (!realstate) return;
+    // Clean phone number for WhatsApp
+    let phone = realstate.phone.toString().replace(/\D/g, '');
+    if (phone.startsWith('0')) {
+      phone = phone.substring(1);
+    }
+    const url = `https://wa.me/98${phone}`;
     Linking.openURL(url);
   };
 

@@ -215,6 +215,9 @@ const NewWorker3 = ({route, navigation}) => {
             showToast('خطا در ارتباط با سرور', 'error');
         } finally {
             set_btn_status(false);
+            
+
+            navigation.navigate('SingleUpgrade', { worker_id: workerId });
         }
     };
 

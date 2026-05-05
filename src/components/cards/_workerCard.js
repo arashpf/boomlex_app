@@ -77,22 +77,61 @@ const WorkerCard = memo((props) => {
   };
 
   // Render price information
-  const renderPrice = () => {
-    const priceItem = properties.find(item => item.name === 'قیمت');
-    const pricePerM2 = properties.find(item => item.name === 'قیمت هر متر');
+  // const renderPrice = () => {
+  //   const priceItem = properties.find(item => item.name === 'قیمت');
+  //   const pricePerM2 = properties.find(item => item.name === 'قیمت هر متر');
     
-    if (!priceItem || !pricePerM2) return null;
+  //   if (!priceItem || !pricePerM2) return null;
 
+  //   return (
+  //     <Text style={styles.price}>
+  //       <Text style={styles.bold}>
+  //         {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان |{' '}
+  //       </Text>
+  //       <Text>متری </Text>
+  //       {String(pricePerM2.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
+  //     </Text>
+  //   );
+  // };
+
+  const renderPrice = () => {
+  const priceItem =
+    properties.find(item => item.name === 'قیمت') ||
+    properties.find(item => item.name === 'پول پیش');
+
+  const pricePerM2 =
+    properties.find(item => item.name === 'قیمت هر متر') ||
+    properties.find(item => item.name === 'اجاره ماهیانه');
+
+  if (!priceItem) return null;
+
+  // اگر حالت رهن کامل باشه
+  if (priceItem.name === 'پول پیش' && (!pricePerM2 || Number(pricePerM2.value) === 0)) {
     return (
       <Text style={styles.price}>
         <Text style={styles.bold}>
-          {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان |{' '}
-        </Text>
-        <Text>متری </Text>
-        {String(pricePerM2.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
+          {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
+        </Text>{' '}
+        رهن کامل
       </Text>
     );
-  };
+  }
+
+  // حالت معمولی خرید یا رهن + اجاره
+  if (!pricePerM2) return null;
+
+  return (
+    <Text style={styles.price}>
+      <Text style={styles.bold}>
+        {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان |{' '}
+      </Text>
+      <Text>
+        {priceItem.name === 'قیمت' ? 'متری ' : 'اجاره '}
+      </Text>
+      {String(pricePerM2.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
+    </Text>
+  );
+};
 
   // Render quick hint badges
   const renderQuickHint = (pr) => {
@@ -252,6 +291,7 @@ const styles = StyleSheet.create({
   shadowOffset: { width: 0, height: 1 },
   shadowOpacity: 0.08,  // Very subtle
   shadowRadius: 10,  // Wide blur
+  marginHorizontal:20
 },
 
   

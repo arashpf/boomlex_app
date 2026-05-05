@@ -5,19 +5,23 @@ import {
   StyleSheet,
   TouchableOpacity,
   Platform,
+  Dimensions,
 } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useNavigation} from '@react-navigation/native';
 import moment from 'moment';
-import 'moment/locale/fa'; //
+import 'moment/locale/fa';
+
+const {width} = Dimensions.get('window');
 
 const WorkerCard = memo((props) => {
   const worker = props.data;
   const navigation = useNavigation();
   const [properties, setProperties] = useState([]);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   // Parse worker properties
   useEffect(() => {
@@ -65,159 +69,146 @@ const WorkerCard = memo((props) => {
 
   // Navigate to single worker view
   const onCardPress = () => {
-    // navigation.navigate('WorkerSingle', {
-    //   itemId: worker.id,
-    // });
-
     navigation.push('WorkerSingle', {
       itemId: worker.id,
     });
-
-    
   };
 
-  // Render price information
-  // const renderPrice = () => {
-  //   const priceItem = properties.find(item => item.name === 'قیمت');
-  //   const pricePerM2 = properties.find(item => item.name === 'قیمت هر متر');
-    
-  //   if (!priceItem || !pricePerM2) return null;
-
-  //   return (
-  //     <Text style={styles.price}>
-  //       <Text style={styles.bold}>
-  //         {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان |{' '}
-  //       </Text>
-  //       <Text>متری </Text>
-  //       {String(pricePerM2.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
-  //     </Text>
-  //   );
-  // };
-
   const renderPrice = () => {
-  const priceItem =
-    properties.find(item => item.name === 'قیمت') ||
-    properties.find(item => item.name === 'پول پیش');
+    const priceItem =
+      properties.find(item => item.name === 'قیمت') ||
+      properties.find(item => item.name === 'پول پیش');
 
-  const pricePerM2 =
-    properties.find(item => item.name === 'قیمت هر متر') ||
-    properties.find(item => item.name === 'اجاره ماهیانه');
+    const pricePerM2 =
+      properties.find(item => item.name === 'قیمت هر متر') ||
+      properties.find(item => item.name === 'اجاره ماهیانه');
 
-  if (!priceItem) return null;
+    if (!priceItem) return null;
 
-  // اگر حالت رهن کامل باشه
-  if (priceItem.name === 'پول پیش' && (!pricePerM2 || Number(pricePerM2.value) === 0)) {
+    if (priceItem.name === 'پول پیش' && (!pricePerM2 || Number(pricePerM2.value) === 0)) {
+      return (
+        <Text style={styles.price}>
+          <Text style={styles.bold}>
+            {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
+          </Text>{' '}
+          <Text style={styles.rentFull}>رهن کامل</Text>
+        </Text>
+      );
+    }
+
+    if (!pricePerM2) return null;
+
     return (
       <Text style={styles.price}>
         <Text style={styles.bold}>
-          {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
-        </Text>{' '}
-        رهن کامل
+          {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان |{' '}
+        </Text>
+        <Text style={styles.priceLabel}>
+          {priceItem.name === 'قیمت' ? 'متری ' : 'اجاره '}
+        </Text>
+        <Text style={styles.bold}>
+          {String(pricePerM2.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
+        </Text>
       </Text>
     );
-  }
+  };
 
-  // حالت معمولی خرید یا رهن + اجاره
-  if (!pricePerM2) return null;
-
-  return (
-    <Text style={styles.price}>
-      <Text style={styles.bold}>
-        {String(priceItem.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان |{' '}
-      </Text>
-      <Text>
-        {priceItem.name === 'قیمت' ? 'متری ' : 'اجاره '}
-      </Text>
-      {String(pricePerM2.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} تومان
-    </Text>
-  );
-};
-
-  // Render quick hint badges
   const renderQuickHint = (pr) => {
     if (pr.value == 1) {
       return (
         <View style={styles.quickHint}>
           <Text style={styles.quickHintText}>{pr.name}</Text>
-          <Icon name="check" size={13} color="white" style={styles.checkIcon} />
+          <Icon name="check" size={12} color="white" style={styles.checkIcon} />
         </View>
       );
     }
     return null;
   };
 
-  const renderDistanceTime = () => {
-  // Set moment to Persian locale
-  moment.locale('fa');
-  
-  return (
-    <View style={styles.distanceTime}>
-      {/* Ensure all text is wrapped in Text components */}
-      {worker.distance ? (
-        <Text style={styles.distanceText}>
-          در فاصله {worker.distance} کیلومتری
-        </Text>
-      ) : null}
-      
-      <View style={styles.timeContainer}>
-        <Text style={styles.timeText}>
-          {moment(worker.updated_at).fromNow()}
-        </Text>
-        <Icon name="access-time" size={14} color="#444" style={styles.timeIcon} />
+  // Render urgent ribbon (fixed position)
+  const renderUrgentRibbon = () => {
+    if (!worker.is_urgent) return null;
+    
+    return (
+      <View style={styles.urgentRibbon}>
+        <Text style={styles.urgentRibbonText}>فوری</Text>
       </View>
-    </View>
-  );
-};
+    );
+  };
 
-//   const renderDistanceTime = () => {
-//   // Set moment locale to Persian
-//   moment.locale('fa');
-  
-//   return (
-//     <View style={styles.distanceTime}>
-//       {worker.distance && (
-//         <Text style={styles.distanceText}>
-//           در فاصله {worker.distance} کیلومتری
-//         </Text>
-//       )}
-//       <View style={styles.timeContainer}>
-//         <Text style={styles.timeText}>
-//           {moment(worker.updated_at).fromNow()}
-//         </Text>
-//         <Icon name="access-time" size={14} color="#fff" style={styles.timeIcon} />
-//       </View>
-//     </View>
-//   );
-// };
+  // Render video/image icons
+  const renderMediaIcons = () => {
+    return (
+      <View style={styles.mediaIconsContainer}>
+        {worker.video_count > 0 && (
+          <View style={styles.mediaIcon}>
+            <Icon name="videocam" size={14} color="#333" />
+          </View>
+        )}
+        {worker.image_count > 0 && (
+          <View style={styles.mediaIcon}>
+            <Text style={styles.mediaIconText}>{worker.image_count}</Text>
+            <Icon name="collections" size={14} color="#333" />
+          </View>
+        )}
+      </View>
+    );
+  };
 
-  // Render distance and time information
-  // const renderDistanceTime = () => {
-  //   return (
-  //     <View style={styles.distanceTime}>
-  //       {worker.distance && (
-  //         <Text style={styles.distanceText}>
-  //           در فاصله {worker.distance} کیلومتری
-  //         </Text>
-  //       )}
-  //       <View style={styles.timeContainer}>
-  //         <Text style={styles.timeText}>
-  //           {moment(worker.updated_at).fromNow()}
-  //         </Text>
-  //         <Icon name="access-time" size={14} color="#fff" style={styles.timeIcon} />
-  //       </View>
-  //     </View>
-  //   );
-  // };
+  // Render neighborhood ribbon (bottom of image)
+  const renderNeighborhoodRibbon = () => {
+    if (!worker.neighbourhood) return null;
+    
+    return (
+      <View style={styles.neighborhoodRibbon}>
+        <Text style={styles.neighborhoodText}>
+          {worker.neighbourhood} {worker.city || ''}
+        </Text>
+      </View>
+    );
+  };
+
+  // Get quick hints that should be displayed
+  const getQuickHints = () => {
+    return properties.filter(pr => pr.special === '1' && pr.kind === 2 && pr.value == 1);
+  };
+
+  const quickHints = getQuickHints();
+  const hasQuickHints = quickHints.length > 0;
 
   return (
     <TouchableOpacity 
       activeOpacity={0.9}
-      style={styles.card}
+      style={[
+        styles.card,
+        worker.is_special && styles.specialCard,
+      ]}
       onPress={onCardPress}
     >
-      {/* Header Area */}
-      <View style={styles.header}>
+      {/* Image Section */}
+      <View style={styles.imageContainer}>
+        {/* Urgent Ribbon */}
+        {renderUrgentRibbon()}
         
+        {/* Image Skeleton */}
+        {!imageLoaded && (
+          <View style={styles.imageSkeleton} />
+        )}
+        
+        <FastImage
+          source={{uri: worker.thumb}}
+          style={[styles.image, !imageLoaded && styles.imageHidden]}
+          resizeMode={FastImage.resizeMode.cover}
+          onLoad={() => setImageLoaded(true)}
+          fallback={Platform.OS === 'android'}
+        />
+        
+        {/* Media Icons (top right) */}
+        <View style={styles.topRightContainer}>
+          {renderMediaIcons()}
+        </View>
+        
+        {/* Heart Button (bottom right on image) */}
         <TouchableOpacity 
           onPress={toggleFavorite} 
           style={styles.heartButton}
@@ -225,182 +216,297 @@ const WorkerCard = memo((props) => {
         >
           <Icon
             name={isFavorite ? 'favorite' : 'favorite-border'}
-            size={24}
+            size={22}
             color={isFavorite ? '#b92a31' : '#fff'}
           />
         </TouchableOpacity>
-        <Text style={styles.workerName}>{worker.name}</Text>
+        
+        {/* Neighborhood Ribbon (bottom left on image) */}
+        {renderNeighborhoodRibbon()}
       </View>
 
-      {/* Image */}
-      <FastImage
-        source={{uri: worker.thumb}}
-        style={styles.image}
-        resizeMode={FastImage.resizeMode.cover}
-        fallback={Platform.OS === 'android'}
-      />
+      {/* Content Section */}
+      <View style={[
+        styles.contentContainer,
+        worker.is_special && styles.specialContent,
+        worker.is_urgent && !worker.is_special && styles.urgentContent,
+      ]}>
+        {/* Title Row */}
+        <View style={styles.titleRow}>
+        {worker.is_special && (
+            <View style={styles.adBadge}>
+              <Text style={styles.adBadgeText}>آگهی</Text>
+            </View>
+          )}
+          <Text style={styles.workerName}>{worker.name}</Text>
+         
+        </View>
 
-      {/* Info Overlay */}
-      <View style={styles.infoOverlay}>
-        {worker.neighbourhood && (
-          <Text style={styles.neighbourhood}>{worker.neighbourhood}</Text>
-        )}
-        {renderDistanceTime()}
-      </View>
+        {/* Price Section */}
+        <View style={styles.priceWrapper}>
+          {renderPrice()}
+        </View>
 
-      {/* Quick Hints */}
-      <View style={styles.quickHintsContainer}>
-        {properties
-          .filter(pr => pr.special === '1' && pr.kind === 2)
-          .map((pr, index) => (
-            <View key={`hint-${index}`}>
+        {/* Properties Row */}
+        <View style={styles.propertiesWrapper}>
+          {properties.map((pr, index) => {
+            if (pr.name === 'قیمت') return null;
+            if (pr.name === 'پول پیش') return null;
+            if (pr.name === 'اجاره ماهیانه') return null;
+            if (pr.name === 'قیمت هر متر') return null;
+            if (pr.kind === 1 && pr.special === '1') {
+              return (
+                <Text key={index} style={styles.propertyText}>
+                   {pr.name} {String(pr.value).replace(/(.)(?=(\d{3})+$)/g, '$1,')} |
+                </Text>
+              );
+            }
+            return null;
+          })}
+        </View>
+
+        {/* Quick Hints */}
+        <View style={[styles.quickHintsWrapper, !hasQuickHints && styles.noHints]}>
+          {quickHints.map((pr, index) => (
+            <View key={index}>
               {renderQuickHint(pr)}
             </View>
           ))}
-      </View>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-        {renderPrice()}
+        </View>
       </View>
     </TouchableOpacity>
   );
 });
 
 const styles = StyleSheet.create({
-  // card: {
-  //   backgroundColor: '#fff',
-  //   borderRadius: 12,
-  //   overflow: 'hidden',
-  //   marginBottom: 16,
-  //   elevation: 3,
-  //   shadowColor: '#000',
-  //   shadowOffset: { width: 0, height: 2 },
-  //   shadowOpacity: 0.1,
-  //   shadowRadius: 4,
-  // },
-
   card: {
-  backgroundColor: '#fff',
-  borderRadius: 12,
-  overflow: 'hidden',
-  marginBottom: 16,
-  // Shadow
-  elevation: 3,
-  shadowColor: '#000',
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 0.08,  // Very subtle
-  shadowRadius: 10,  // Wide blur
-  marginHorizontal:20
-},
-
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 16,
+    marginHorizontal: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
   
-  header: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
-    zIndex: 2,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  specialCard: {
+    backgroundColor: '#fff',
   },
-  workerName: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    color: '#fff',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    fontSize: 12,
-    fontFamily: 'iransans',
+  
+  // Image Section
+  imageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 160,
   },
-  heartButton: {
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: 20,
-    padding: 4,
-  },
+  
   image: {
     width: '100%',
-    height: 180,
+    height: '100%',
   },
-  infoOverlay: {
+  
+  imageHidden: {
+    display: 'none',
+  },
+  
+  imageSkeleton: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#e0e0e0',
+    borderRadius: 10,
+  },
+  
+  // Urgent Ribbon - Simple and clean
+  urgentRibbon: {
     position: 'absolute',
-    bottom: 60,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  neighbourhood: {
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    color: '#222',
-    paddingHorizontal: 8,
+    top: 12,
+    left: -30,
+    backgroundColor: '#a92b31',
     paddingVertical: 4,
-    borderRadius: 4,
-    fontSize: 14,
-    fontFamily: 'iransans',
+    paddingHorizontal: 40,
+    transform: [{ rotate: '-45deg' }],
+    zIndex: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  distanceTime: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  distanceText: {
-    marginRight: 8,
+  urgentRibbonText: {
+    color: '#fff',
     fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
-  timeContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  timeText: {
-    fontSize: 12,
-  },
-  timeIcon: {
-    marginLeft: 4,
-  },
-  quickHintsContainer: {
+  
+  // Top Right Icons
+  topRightContainer: {
     position: 'absolute',
-    top: 100,
-    left: 12,
-    right: 12,
+    top: 8,
+    right: 8,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    zIndex: 10,
   },
-  quickHint: {
-    backgroundColor: 'green',
-    borderRadius: 4,
+  mediaIconsContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    marginRight: 4,
+  },
+  mediaIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 2,
+  },
+  mediaIconText: {
+    fontSize: 11,
+    color: '#333',
+    marginRight: 2,
+  },
+  
+  // Heart Button
+  heartButton: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 20,
+    padding: 6,
+    zIndex: 10,
+  },
+  
+  // Neighborhood Ribbon
+  neighborhoodRibbon: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    zIndex: 10,
+  },
+  neighborhoodText: {
+    fontSize: 12,
+    color: '#222',
+  },
+  
+  // Content Section
+  contentContainer: {
+    padding: 12,
+    backgroundColor: '#fff',
+  },
+  
+  specialContent: {
+      backgroundColor: '#F4A460',
+     
+  },
+  
+  urgentContent: {
+    backgroundColor: '#dfdfdf',
+  },
+  
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
+  
+  workerName: {
+    fontSize: 14,
+    // fontWeight: '500',
+    color: '#111',
+    textAlign: 'right',
+  },
+  
+  adBadge: {
+    backgroundColor: '#a92b31',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginRight: 6,
+  },
+  adBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  
+  priceWrapper: {
+    marginBottom: 6,
+  },
+  
+  price: {
+    fontSize: 14,
+    color: '#111',
+    textAlign: 'right',
+  },
+  
+  bold: {
+    fontWeight: 'bold',
+    fontSize: 15,
+  },
+  
+  priceLabel: {
+    fontSize: 13,
+    color: '#444',
+  },
+  
+  rentFull: {
+    fontSize: 13,
+    color: '#444',
+  },
+  
+  propertiesWrapper: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    flexWrap: 'wrap',
+    marginBottom: 6,
+  },
+  
+  propertyText: {
+    fontSize: 12,
+    color: '#333',
+    textAlign: 'right',
+    marginLeft: 4,
+  },
+  
+  quickHintsWrapper: {
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+    flexWrap: 'wrap',
+    minHeight: 28,
+  },
+  
+  noHints: {
+    minHeight: 8,
+  },
+  
+  quickHint: {
+    backgroundColor: '#b9272e',
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginRight: 6,
     marginBottom: 4,
     flexDirection: 'row',
     alignItems: 'center',
   },
+  
   quickHintText: {
     color: 'white',
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'center',
   },
+  
   checkIcon: {
-    marginLeft: 2,
-  },
-  footer: {
-    padding: 12,
-  },
-  price: {
-    fontSize: 15,
-    color: '#111',
-    textAlign: 'right',
-    fontFamily: 'iransans',
-  },
-  bold: {
-    fontWeight: 'bold',
+    marginLeft: 3,
   },
 });
 

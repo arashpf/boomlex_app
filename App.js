@@ -44,6 +44,8 @@ import Report from './src/components/worker/report';
 import SingleEdit from './src/components/worker/edit/Single';
 import SingleChart from './src/components/worker/charts/index';
 
+import SingleUpgrade from './src/components/worker/upgrade/index';
+
 // realestate tabs components
 
 import MainDashboard from './src/components/navigations/MainDashboard';
@@ -972,6 +974,14 @@ const linking = {
               component={SingleChart}
               options={{title: 'SingleChart'}}
             />
+
+
+            <Stack.Screen
+              name="SingleUpgrade"
+              component={SingleUpgrade}
+              options={{title: 'SingleUpgrade'}}
+            />
+
 
 
 

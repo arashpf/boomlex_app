@@ -34,7 +34,6 @@ import SearchBars from '../components/search/SearchBars';
 import NewWorkerFab from '../components/fabs/NewWorkerFab';
 import FilterComponent from './filter/FilterComponent';
 
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
@@ -72,6 +71,7 @@ const Search = ({navigation, route}) => {
 
   const [filteredWorkers, setFilteredWorkers] = useState([]);
   const [initialWorkers, setInitialWorkers] = useState([]);
+  const [specialItem, setSpecialItem] = useState(null); // Single special item instead of array
   const [pagination, setPagination] = useState({
     current_page: 1,
     total_pages: 0,
@@ -90,6 +90,20 @@ const Search = ({navigation, route}) => {
 
   // FilterComponent ref
   const filterComponentRef = useRef(null);
+
+  // Function to get random special item from workers
+  const getRandomSpecialItem = (workers) => {
+    if (!workers || workers.length === 0) return null;
+    
+    // Filter workers that are special
+    const specialWorkers = workers.filter(worker => worker.is_special === true);
+    
+    if (specialWorkers.length === 0) return null;
+    
+    // Get random index
+    const randomIndex = Math.floor(Math.random() * specialWorkers.length);
+    return specialWorkers[randomIndex];
+  };
 
   // Handle incoming search params
   useEffect(() => {
@@ -295,6 +309,10 @@ const Search = ({navigation, route}) => {
 
           setFilteredWorkers(transformedWorkers);
           setPagination(result.pagination);
+          
+          // Update special item from refreshed data
+          const newSpecialItem = getRandomSpecialItem(transformedWorkers);
+          setSpecialItem(newSpecialItem);
         }
       } else {
         // Otherwise, do normal refresh without category filters
@@ -333,6 +351,9 @@ const Search = ({navigation, route}) => {
 
         if (!selectedCategory?.id) {
           setInitialWorkers(transformedWorkers);
+          // Update special item from initial workers
+          const newSpecialItem = getRandomSpecialItem(transformedWorkers);
+          setSpecialItem(newSpecialItem);
         }
 
         setPagination({
@@ -536,19 +557,21 @@ const Search = ({navigation, route}) => {
       // Transform workers if needed for your WorkerCard component
       const transformedWorkers = workers.map(worker => ({
         ...worker,
-        // Ensure these fields exist for backward compatibility
         specialname1: worker.specialname1 || '',
         specialvalue1: worker.specialvalue1 || '',
         specialname2: worker.specialname2 || '',
         specialvalue2: worker.specialvalue2 || '',
         specialname3: worker.specialname3 || '',
         specialvalue3: worker.specialvalue3 || '',
-        // Add json_properties if not present
         json_properties: worker.json_properties || []
       }));
 
       setInitialWorkers(transformedWorkers);
       setFilteredWorkers(transformedWorkers);
+      
+      // Set random special item from the loaded workers
+      const randomSpecial = getRandomSpecialItem(transformedWorkers);
+      setSpecialItem(randomSpecial);
       
       // Set pagination from API response
       setPagination({
@@ -562,72 +585,24 @@ const Search = ({navigation, route}) => {
     } catch (err) {
       setFilteredWorkers([]);
       setInitialWorkers([]);
+      setSpecialItem(null);
       ToastAndroid.show('خطا در دریافت آگهی‌ها', ToastAndroid.SHORT);
     } finally {
       setLoadingWorkers(false);
     }
   };
 
-  // const loadData = async () => {
-  //   try {
-  //     await getCityFromStorage();
-      
-
-  //     const fb = await getFallbackLocation();
-  //     const lat = fb.lat;
-  //     const long = fb.long;
-
-  //     set_userInitialLat(lat);
-  //     set_userInitialLong(long);
-
-  //     const baseRes = await axios.get('https://api.ajur.app/api/base', {
-  //       params: {lat, long},
-  //       timeout: 7000,
-  //     });
-  //     set_title1(baseRes.data.title1);
-  //     set_title2(baseRes.data.title2);
-  //     set_title3(baseRes.data.title3);
-  //     set_collection1(baseRes.data.collection1);
-  //     set_collection2(baseRes.data.collection2);
-  //     set_collection3(baseRes.data.collection3);
-  //     set_realstates(baseRes.data.realstates);
-  //     set_main_cats(baseRes.data.main_cats);
-  //     set_sub_cats(baseRes.data.sub_cats);
-
-  //     set_neighborhoods(baseRes.data.the_neighborhoods);
-
-      
-
-  //     await loadInitialWorkers(lat, long);
-  //     set_loading(false);
-  //   } catch (err) {
-  //     set_loading(false);
-  //     setErrorModalVisible(true);
-  //   }
-  // };
-
-
   const loadData = async () => {
     try {
-
-
-
       // Get selected city from storage
-    let city = selectedCity;
-    if (!city) {
-      const cityString = await AsyncStorage.getItem('selectedCity');
-      if (cityString) {
-        city = JSON.parse(cityString);
-        setSelectedCity(city);
+      let city = selectedCity;
+      if (!city) {
+        const cityString = await AsyncStorage.getItem('selectedCity');
+        if (cityString) {
+          city = JSON.parse(cityString);
+          setSelectedCity(city);
+        }
       }
-    }
-
-
-
-
-
-      // await getCityFromStorage();
-      
 
       const fb = await getFallbackLocation();
       const lat = fb.lat;
@@ -665,8 +640,6 @@ const Search = ({navigation, route}) => {
 
       set_neighborhoods(baseRes.data.the_neighborhoods);
 
-      
-
       await loadInitialWorkers(lat, long);
       set_loading(false);
     } catch (err) {
@@ -674,7 +647,6 @@ const Search = ({navigation, route}) => {
       setErrorModalVisible(true);
     }
   };
-
 
   const fetchCategoryFields = async (categoryId, retryCount = 0) => {
     if (!categoryId) return;
@@ -775,6 +747,7 @@ const Search = ({navigation, route}) => {
     setPredefineFields([]);
     setFilteredWorkers([]);
     setInitialWorkers([]);
+    setSpecialItem(null);
     setPagination({
       current_page: 1,
       total_count: 0,
@@ -788,6 +761,18 @@ const Search = ({navigation, route}) => {
     if (userInitialLat && userInitialLong) {
       await loadInitialWorkers(userInitialLat, userInitialLong);
     }
+  };
+
+  // Render single special item
+  const renderSpecialItem = () => {
+    if (!specialItem) return null;
+    
+    return (
+      <View style={styles.specialContainer}>
+        
+        <WorkerCard data={specialItem} />
+      </View>
+    );
   };
 
   const renderMainCategoryButtons = () => (
@@ -899,19 +884,8 @@ const Search = ({navigation, route}) => {
 
         {selectedCategory && (
           <View style={styles.fixedFilterBar}>
-            {/* <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => {
-                setSelectedCategory(null);
-                setFilteredWorkers(initialWorkers);
-                setNormalFields([]);
-                setTickFields([]);
-                setPredefineFields([]);
-                ToastAndroid.show('فیلتر حذف شد', ToastAndroid.SHORT);
-              }}>
-              <Icon name="arrow-back" size={24} color="#b92a31" />
-            </TouchableOpacity> */}
             <View style={styles.filterComponentWrapper}>
+            
               <FilterComponent
                 ref={filterComponentRef}
                 key={selectedCity?.id || 'no-city'}
@@ -919,10 +893,11 @@ const Search = ({navigation, route}) => {
                   setFilteredWorkers(data);
                   setPagination(pag);
                 }}
+                onSpecialItemChange={(item) => {
+                  setSpecialItem(item); // Set the special item from FilterComponent
+                }}
                 availableCategories={sub_cats}
                 availableNeighborhoods={neighborhoods}
-
-                
                 initialCategory={selectedCategory}
                 userLocation={{lat: userInitialLat, long: userInitialLong}}
                 selectedCity={selectedCity}
@@ -934,6 +909,7 @@ const Search = ({navigation, route}) => {
                 loadingFields={loadingFields}
                 onCategoryChange={setSelectedCategory}
               />
+              
             </View>
           </View>
         )}
@@ -969,23 +945,34 @@ const Search = ({navigation, route}) => {
                 onEndReached={handleLoadMore}
                 ListHeaderComponent={
                   <View>
-                    {!selectedCategory && (
+                     {!selectedCategory ? (
                       <>
                         {renderNewAdButton()}
                         {renderMainCategoryButtons()}
-
-                        {filteredWorkers.length > 0 && (
-                          <View style={styles.resultsHeader}>
-                            <Text style={styles.resultsCount}>
-                              {pagination.total_count} ملک  
-                              {selectedCity && ` (شهر: ${selectedCity.title})`}
-                              {selectedCategory &&
-                                ` (دسته‌بندی: ${selectedCategory.title})`}
-                            </Text>
-                          </View>
-                        )}
                       </>
+                    ) : (
+                      /* Optional: Show something else when category is selected */
+                      <View style={styles.categoryHeader}>
+                       
+                      </View>
                     )}
+
+{filteredWorkers.length > 0 && (
+                      <View style={styles.resultsHeader}>
+                        <Text style={styles.resultsCount}>
+                          {pagination.total_count} ملک  
+                          {selectedCity && ` (شهر: ${selectedCity.title})`}
+                          
+                        </Text>
+                      </View>
+                    )}
+                    
+                    {/* Show special item - always at the top */}
+                    {renderSpecialItem()}
+                    
+                   
+                
+                 
                   </View>
                 }
                 ListFooterComponent={
@@ -1135,6 +1122,39 @@ const styles = StyleSheet.create({
     borderColor: '#e0e0e0',
   },
   filterComponentWrapper: {flex: 1, marginLeft: 10},
+  
+  // Special Item Styles
+  specialContainer: {
+    marginBottom: 10,
+    marginTop: 2,
+    paddingHorizontal: 1,
+  },
+  specialHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  specialTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#DAA520',
+    fontFamily: 'iransans',
+  },
+  specialBadge: {
+    backgroundColor: '#DAA520',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  specialBadgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+    fontFamily: 'iransans',
+  },
+  
   mainCategoryContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1179,13 +1199,12 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 5,
     minHeight: 60,
-    justifyContent: 'center', // Vertical center
-    alignItems: 'center', // Horizontal center for entire content
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   newAdButtonContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    // Remove justifyContent if using alignItems on parent
   },
   newAdButtonText: {
     color: 'gray',

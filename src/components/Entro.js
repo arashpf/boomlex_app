@@ -6,14 +6,10 @@ import {
   Text,
   StyleSheet,
   Image,
-  PermissionsAndroid,
-  Alert,
-  Platform,
   Animated,
   Easing,
   TouchableOpacity
 } from 'react-native';
-import {Button} from 'native-base';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const slides = [
@@ -33,13 +29,11 @@ const slides = [
     backgroundColor: '#e89d4e',
     icon: 'camera'
   },
-
-   {
+  {
     key: 'three',
     title: 'سیستم فایلینگ حرفه ای املاک ',
     text: 'دیگه وقتشه املاکتو دیجیتال کنی و هر جا روی هر پلتفرمی به تمامی فایل هات دسترسی داشته باشی و خیلی راحت بدون اینکه فایلات پاک بشه ، اونارو برا مشتریات بفرستی ',
     image: require('../assets/intro/share.jpg'),
-    // backgroundColor: '#2a7f8c',
     backgroundColor: '#b92a31',
     icon: 'share'
   },
@@ -48,7 +42,6 @@ const slides = [
     title: 'نقشه تعاملی',
     text: 'وسعت یک کشور در دستان شما',
     image: require('../assets/intro/phone-red.png'),
-    // backgroundColor: '#2a7f8c',
     backgroundColor: '#b92a31',
     icon: 'map'
   },
@@ -84,8 +77,12 @@ const Entro = ({navigation}) => {
     ]).start();
   };
 
-  const StartApp = () => {
-    requestLocationPermission();
+  const StartApp = async () => {
+    await AsyncStorage.setItem('id_visitbefore', 'true');
+    navigation.reset({
+      index: 0,
+      routes: [{name: 'Base'}],
+    });
   };
 
   renderItem = ({item, index}) => {
@@ -136,47 +133,8 @@ const Entro = ({navigation}) => {
   };
 
   onDone = () => {
-    requestLocationPermission();
+    StartApp();
   };
-
-  async function requestLocationPermission() {
-    if (Platform.OS === 'ios') {
-      AsyncStorage.setItem('id_visitbefore', 'true');
-      navigation.popToTop();
-      navigation.navigate('Base');
-    }
-
-    if (Platform.OS === 'android') {
-      const chckLocationPermission = PermissionsAndroid.check(
-        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-      );
-      if (chckLocationPermission === PermissionsAndroid.RESULTS.GRANTED) {
-        alert("You've access for the location");
-      } else {
-        try {
-          const granted = await PermissionsAndroid.request(
-            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-            {
-              title: 'اجازه دسترسی به نقشه',
-              message: 'آجر به دسترسی موقعیت نیاز دارد لطفا دسترسی را تایید کنید',
-              buttonPositive: 'باشه',
-            },
-          );
-          if (granted === PermissionsAndroid.RESULTS.GRANTED) {
-            AsyncStorage.setItem('id_visitbefore', 'true');
-            navigation.reset({
-              index: 0,
-              routes: [{name: 'Base'}],
-            });
-          } else {
-            alert('آجر به دسترسی موقعیت نیاز دارد');
-          }
-        } catch (err) {
-          alert('something went wrong with ACCESS_FINE_LOCATION');
-        }
-      }
-    }
-  }
 
   return (
     <AppIntroSlider

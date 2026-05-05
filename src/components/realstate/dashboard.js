@@ -11,6 +11,7 @@ import {
   SafeAreaView,
   Share,
   Alert,
+  Dimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -18,6 +19,8 @@ import Spinner from 'react-native-spinkit';
 import DashboardHeader from './parts/DashboardHeader';
 import WorkerRealEstateCard from '../cards/WorkerRealEstateCard';
 import Icon from 'react-native-vector-icons/Ionicons';
+
+const { width: screenWidth } = Dimensions.get('window');
 
 const Dashboard = ({ route, navigation }) => {
   // State variables
@@ -31,6 +34,7 @@ const Dashboard = ({ route, navigation }) => {
   const [noPost, setNoPost] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedItems, setSelectedItems] = useState([]);
+  const [selectedFilter, setSelectedFilter] = useState('all');
 
   const inputRef = useRef(null);
 
@@ -87,7 +91,7 @@ const Dashboard = ({ route, navigation }) => {
       .then((response) => {
         const workers = response.data.workers || [];
         setAllData(workers);
-        setFilteredData(workers);
+        applyFilter(workers, selectedFilter);
         setSubcategories(response.data.subcategories || []);
         setNoPost(workers.length === 0);
       })
@@ -100,10 +104,54 @@ const Dashboard = ({ route, navigation }) => {
     });
   };
 
+  // Apply filter to data
+  const applyFilter = (data, filterType) => {
+    let filtered = [...data];
+    
+    switch (filterType) {
+      case 'special':
+        filtered = data.filter(w => w.is_special === true);
+        break;
+      case 'urgent':
+        filtered = data.filter(w => w.is_urgent === true);
+        break;
+      case 'expired':
+        filtered = data.filter(w => w.status === '5');
+        break;
+      case 'pending':
+        filtered = data.filter(w => w.status === '2');
+        break;
+      case 'all':
+      default:
+        filtered = data;
+        break;
+    }
+    
+    setFilteredData(filtered);
+  };
+
   const handleDeleteSuccess = (deletedId) => {
-    setAllData(prev => prev.filter(item => item.id !== deletedId));
-    setFilteredData(prev => prev.filter(item => item.id !== deletedId));
+    const newAllData = allData.filter(item => item.id !== deletedId);
+    setAllData(newAllData);
+    applyFilter(newAllData, selectedFilter);
     setSelectedItems(prev => prev.filter(id => id !== deletedId));
+  };
+
+  // Handle filter change
+  const handleFilterChange = (filterType) => {
+    setSelectedFilter(filterType);
+    applyFilter(allData, filterType);
+  };
+
+  // Get counts for statistics
+  const getCounts = () => {
+    return {
+      all: allData.length,
+      special: allData.filter(w => w.is_special === true).length,
+      urgent: allData.filter(w => w.is_urgent === true).length,
+      expired: allData.filter(w => w.status === '5').length,
+      pending: allData.filter(w => w.status === '2').length,
+    };
   };
 
   // Selection handlers
@@ -176,13 +224,15 @@ const Dashboard = ({ route, navigation }) => {
   // Search and filter
   const handleInputChange = (text) => {
     setSearch(text);
-    setFilteredData(text 
-      ? allData.filter(item => 
-          item.name?.toLowerCase().includes(text.toLowerCase()) ||
-          item.cat_name?.toLowerCase().includes(text.toLowerCase())
-        )
-      : allData
-    );
+    if (text) {
+      const searched = allData.filter(item => 
+        item.name?.toLowerCase().includes(text.toLowerCase()) ||
+        item.cat_name?.toLowerCase().includes(text.toLowerCase())
+      );
+      applyFilter(searched, selectedFilter);
+    } else {
+      applyFilter(allData, selectedFilter);
+    }
   };
 
   // Category selection
@@ -190,6 +240,47 @@ const Dashboard = ({ route, navigation }) => {
     setSelectedCat(cat.id);
     setLoading(true);
     fetchData(cat.id);
+  };
+
+  // Render statistics cards (fixed width, no scroll)
+  const renderStatisticsCards = () => {
+    const counts = getCounts();
+    
+    const items = [
+      { type: 'all', title: 'همه آگهی ها', color: '#1976d2', icon: 'apps-outline', count: counts.all },
+      { type: 'special', title: 'ویژه', color: '#8e24aa', icon: 'star-outline', count: counts.special },
+      { type: 'urgent', title: 'فوری', color: '#f57c00', icon: 'flash-outline', count: counts.urgent },
+      { type: 'expired', title: 'منقضی شده', color: '#d32f2f', icon: 'close-circle-outline', count: counts.expired },
+      { type: 'pending', title: 'در انتظار ', color: '#ed6c02', icon: 'time-outline', count: counts.pending },
+    ];
+
+    const cardWidth = (screenWidth - 40) / 5; // 5 cards with padding
+
+    return (
+      <View style={styles.statsWrapper}>
+        {items.map((item) => (
+          <TouchableOpacity
+            key={item.type}
+            style={[
+              styles.statCard,
+              { width: cardWidth },
+              selectedFilter === item.type && styles.statCardActive,
+            ]}
+            onPress={() => handleFilterChange(item.type)}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.statIconContainer, { backgroundColor: `${item.color}15` }]}>
+              <Icon name={item.icon} size={22} color={item.color} />
+            </View>
+            <Text style={[styles.statCount, { color: item.color }]}>{item.count}</Text>
+            <Text style={styles.statTitle}>{item.title}</Text>
+            {selectedFilter === item.type && (
+              <View style={[styles.activeIndicator, { backgroundColor: item.color }]} />
+            )}
+          </TouchableOpacity>
+        ))}
+      </View>
+    );
   };
 
   // Render methods
@@ -248,7 +339,7 @@ const Dashboard = ({ route, navigation }) => {
       );
     }
     return (
-      <View style={{ marginTop: 60 }}>
+      <View style={{ marginTop: 10 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesScrollView}>
           {renderCategories()}
         </ScrollView>
@@ -269,6 +360,16 @@ const Dashboard = ({ route, navigation }) => {
         </View>
       );
     }
+    
+    if (filteredData.length === 0 && !loading) {
+      return (
+        <View style={styles.emptyContainer}>
+          <Icon name="folder-open-outline" size={60} color="#ccc" />
+          <Text style={styles.emptyText}>هیچ آگهی‌ای یافت نشد</Text>
+        </View>
+      );
+    }
+    
     return (
       <FlatList
         data={filteredData}
@@ -288,7 +389,7 @@ const Dashboard = ({ route, navigation }) => {
         windowSize={21}
         removeClippedSubviews={true}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 10 }}
+        contentContainerStyle={{ paddingTop: 10, paddingBottom: selectMode ? 70 : 20 }}
       />
     );
   };
@@ -298,7 +399,6 @@ const Dashboard = ({ route, navigation }) => {
     
     return (
       <View style={styles.footerContainer}>
-        
         <TouchableOpacity 
           style={styles.footerButton}
           onPress={clearSelection}
@@ -311,7 +411,7 @@ const Dashboard = ({ route, navigation }) => {
           onPress={handleShareSelected}
         >
           <Icon name="share-social" size={22} color="#007AFF" />
-           <Text style={styles.footerButtonText}> اشتراک گزاری</Text>
+          <Text style={styles.footerButtonText}> اشتراک گذاری</Text>
         </TouchableOpacity>
         
         <View style={styles.footerButton}>
@@ -329,7 +429,7 @@ const Dashboard = ({ route, navigation }) => {
         onBackButtonPress={() => {
           setIsSearchFocused(false);
           setSearch('');
-          setFilteredData(allData);
+          applyFilter(allData, selectedFilter);
         }}
         onStartSearch={() => {
           setIsSearchFocused(true);
@@ -340,17 +440,28 @@ const Dashboard = ({ route, navigation }) => {
         onCloseSearchPress={() => {
           setIsSearchFocused(false);
           setSearch('');
-          setFilteredData(allData);
+          applyFilter(allData, selectedFilter);
         }}
         inputRef={inputRef}
       />
+
+
       
       <ScrollView 
         keyboardShouldPersistTaps="handled" 
         style={styles.scrollView}
         contentContainerStyle={selectMode ? { paddingBottom: 70 } : {}}
+        showsVerticalScrollIndicator={false}
       >
-        {renderCategorySliders()}
+
+
+        {/* Statistics Cards - No scroll, fixed width */}
+        {renderStatisticsCards()}
+        
+        {/* Categories */}
+        
+        {/* {renderCategorySliders()} */}
+        {/* Content */}
         {renderGridOrSpinner()}
       </ScrollView>
       
@@ -373,6 +484,62 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // Statistics Cards Styles - Fixed width, no scroll
+  statsWrapper: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    marginTop: 60,
+    marginBottom: 8,
+  },
+  statCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    position: 'relative',
+  },
+  statCardActive: {
+    backgroundColor: '#fff',
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  statIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  statCount: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 2,
+  },
+  statTitle: {
+    fontSize: 13,
+    color: '#666',
+    textAlign: 'center',
+    fontFamily: 'iransans',
+  },
+  activeIndicator: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+  },
+  // Categories Styles
   categoryBtn: {
     margin: 5,
     padding: 8,
@@ -386,10 +553,14 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     color: 'black',
-    fontFamily: 'IRAN Sans',
+    fontFamily: 'iransans',
   },
   categoryTextSelected: {
     color: 'white',
+  },
+  categoriesScrollView: {
+    height: 50,
+    marginBottom: 8,
   },
   noPostContainer: {
     textAlign: 'center',
@@ -399,8 +570,20 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   noPostText: {
-    fontFamily: 'IRAN Sans',
+    fontFamily: 'iransans',
     textAlign: 'center',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 12,
+    fontFamily: 'iransans',
   },
   footerContainer: {
     position: 'absolute',
@@ -438,9 +621,6 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     color: '#333',
     fontSize: 14,
-  },
-  categoriesScrollView: {
-    height: 50,
   },
 });
 

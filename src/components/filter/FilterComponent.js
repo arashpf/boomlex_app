@@ -8,8 +8,9 @@ import { filterApi } from './services/filterApi';
 
 const FilterComponent = forwardRef(({ 
   onFilteredDataChange,
+  onSpecialItemChange, // NEW: Callback to pass special item to parent
   availableCategories = [],
-  availableNeighborhoods = [], // ADD THIS - neighborhoods data from parent
+  availableNeighborhoods = [],
   initialCategory = null,
   userLocation = null,
   forceCategory = null,
@@ -21,6 +22,7 @@ const FilterComponent = forwardRef(({
 }, ref) => {
   const [isLoading, setIsLoading] = useState(false);
   const [serverData, setServerData] = useState([]);
+  const [specialItem, setSpecialItem] = useState(null); // NEW: Single special item
   const [pagination, setPagination] = useState({
     current_page: 1,
     total_pages: 0,
@@ -32,87 +34,19 @@ const FilterComponent = forwardRef(({
   const [fieldValues, setFieldValues] = useState({});
   const [activeFieldFilters, setActiveFieldFilters] = useState([]);
 
-  // Function to compile ALL current filters
-  // const compileAllFilters = () => {
-  //   const baseFilters = getApiFilters ? getApiFilters() : {};
+  // Function to get random special item from workers
+  const getRandomSpecialItem = (workers) => {
+    if (!workers || workers.length === 0) return null;
     
-  //   console.log('🔍 Compiling filters - Selected neighborhoods:', selectedNeighborhoods?.length || 0);
+    // Filter workers that are special
+    const specialWorkers = workers.filter(worker => worker.is_special === true);
     
-  //   // Build complete filters object
-  //   const allFilters = {
-  //     ...baseFilters,
-  //     category_id: selectedCategory?.id || null,
-  //     city_id: selectedCity?.id || null,
-  //   };
+    if (specialWorkers.length === 0) return null;
     
-  //   // Add features if any
-  //   if (selectedFeatures && selectedFeatures.length > 0) {
-  //     allFilters.features = selectedFeatures.map(f => f.value).join(',');
-  //   }
-    
-  //   // Add neighborhoods specifically (ensure it's included)
-  //   if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
-  //     const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
-  //     if (neighborhoodIds.length > 0) {
-  //       allFilters.neighborhood_ids = neighborhoodIds;
-  //       console.log('📍 Adding neighborhoods to filters:', neighborhoodIds);
-  //     }
-  //   }
-    
-  //   // Add normal/range fields
-  //   Object.entries(fieldValues).forEach(([fieldName, value]) => {
-  //     if (typeof value === 'object') {
-  //       // Range field with min/max
-  //       if (value.min && value.min !== '' && value.min !== '0') {
-  //         allFilters[`${fieldName}_min`] = value.min;
-  //       }
-  //       if (value.max && value.max !== '' && value.max !== '0') {
-  //         allFilters[`${fieldName}_max`] = value.max;
-  //       }
-  //     } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
-  //       // Single value field
-  //       allFilters[fieldName] = value;
-  //     }
-  //   });
-    
-  //   // Add range filters from useServerFilterLogic
-  //   if (rangeFilters) {
-  //     Object.entries(rangeFilters).forEach(([filterName, filterValue]) => {
-  //       if (filterValue && (filterValue.low !== '' || filterValue.high !== '')) {
-  //         if (filterValue.low !== '') {
-  //           allFilters[`${filterName}_min`] = filterValue.low;
-  //         }
-  //         if (filterValue.high !== '') {
-  //           allFilters[`${filterName}_max`] = filterValue.high;
-  //         }
-  //       }
-  //     });
-  //   }
-    
-  //   // Add sort
-  //   if (sortBy && sortBy !== 'newest') {
-  //     allFilters.sort_by = sortBy;
-  //   }
-    
-  //   // Clean empty values
-  //   Object.keys(allFilters).forEach(key => {
-  //     if (allFilters[key] === null || 
-  //         allFilters[key] === undefined || 
-  //         allFilters[key] === '' ||
-  //         (Array.isArray(allFilters[key]) && allFilters[key].length === 0)) {
-  //       delete allFilters[key];
-  //     }
-  //   });
-    
-  //   // Add location if available
-  //   if (userLocation?.lat && userLocation?.long) {
-  //     allFilters.lat = userLocation.lat;
-  //     allFilters.long = userLocation.long;
-  //   }
-    
-  //   return allFilters;
-  // };
-
+    // Get random index
+    const randomIndex = Math.floor(Math.random() * specialWorkers.length);
+    return specialWorkers[randomIndex];
+  };
 
   const compileAllFilters = () => {
     const baseFilters = getApiFilters ? getApiFilters() : {};
@@ -123,22 +57,18 @@ const FilterComponent = forwardRef(({
       city_id: selectedCity?.id || null,
     };
     
-    // Add features if any
     if (selectedFeatures && selectedFeatures.length > 0) {
       allFilters.features = selectedFeatures.map(f => f.value).join(',');
     }
     
-    // CRITICAL FIX: Send neighborhoods as comma-separated string with parameter name 'neighborhoods'
     if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
       const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
       if (neighborhoodIds.length > 0) {
-        // Use 'neighborhoods' (singular, no underscore) as comma-separated string
         allFilters.neighborhoods = neighborhoodIds.join(',');
         console.log('📍 Adding neighborhoods to API:', allFilters.neighborhoods);
       }
     }
     
-    // Add normal/range fields
     Object.entries(fieldValues).forEach(([fieldName, value]) => {
       if (typeof value === 'object') {
         if (value.min && value.min !== '' && value.min !== '0') {
@@ -152,7 +82,6 @@ const FilterComponent = forwardRef(({
       }
     });
     
-    // Add range filters from useServerFilterLogic
     if (rangeFilters) {
       Object.entries(rangeFilters).forEach(([filterName, filterValue]) => {
         if (filterValue && (filterValue.low !== '' || filterValue.high !== '')) {
@@ -166,12 +95,10 @@ const FilterComponent = forwardRef(({
       });
     }
     
-    // Add sort
     if (sortBy && sortBy !== 'newest') {
       allFilters.sort_by = sortBy;
     }
     
-    // Clean empty values
     Object.keys(allFilters).forEach(key => {
       if (allFilters[key] === null || 
           allFilters[key] === undefined || 
@@ -181,7 +108,6 @@ const FilterComponent = forwardRef(({
       }
     });
     
-    // Add location if available
     if (userLocation?.lat && userLocation?.long) {
       allFilters.lat = userLocation.lat;
       allFilters.long = userLocation.long;
@@ -191,26 +117,21 @@ const FilterComponent = forwardRef(({
     return allFilters;
   };
 
-  // Expose functions to parent via ref
   useImperativeHandle(ref, () => ({
-    // Refresh data with current filters
     refreshData: (page = 1) => {
       console.log('🔄 FilterComponent refreshing data with current filters');
       const currentFilters = compileAllFilters();
       return handleServerFilterChange(currentFilters, page);
     },
     
-    // Get current filters for loadMore
     getCurrentFilters: () => {
       return compileAllFilters();
     },
     
-    // Get current pagination state
     getPagination: () => {
       return pagination;
     },
     
-    // Load more data
     loadMoreData: () => {
       if (pagination.has_next && !isLoading) {
         const currentFilters = compileAllFilters();
@@ -219,11 +140,9 @@ const FilterComponent = forwardRef(({
       return Promise.resolve();
     },
     
-    // Check if has active filters
     hasActiveFilters: hasActiveFilters
   }));
 
-  // Function to handle field value changes
   const handleFieldValueChange = (fieldSlug, value, fieldType, fieldName = '') => {
     console.log('📝 دریافت فیلتر از مودال:', {
       name: fieldName || fieldSlug,
@@ -231,13 +150,11 @@ const FilterComponent = forwardRef(({
       type: fieldType
     });
     
-    // Update field values
     setFieldValues(prev => ({ 
       ...prev, 
       [fieldSlug]: value 
     }));
 
-    // Update active filters display
     const isRangeValue = fieldType === 'normal_range' || (typeof value === 'object' && (value.min !== undefined || value.max !== undefined));
     
     if (isRangeValue) {
@@ -248,7 +165,6 @@ const FilterComponent = forwardRef(({
         setActiveFieldFilters(prev => {
           const existingIndex = prev.findIndex(f => f.slug === fieldSlug);
           
-          // Format the display text for range
           let displayText = '';
           if (value.min && value.min !== '' && value.min !== '0') {
             displayText += `از ${value.min}`;
@@ -277,13 +193,11 @@ const FilterComponent = forwardRef(({
           }
         });
       } else {
-        // Remove from active filters if no values
         setActiveFieldFilters(prev => 
           prev.filter(f => f.slug !== fieldSlug)
         );
       }
     } 
-    // For regular single values (tick, predefine)
     else if (value !== '' && value !== null && value !== undefined && value !== '0') {
       setActiveFieldFilters(prev => {
         const existingIndex = prev.findIndex(f => f.slug === fieldSlug);
@@ -311,14 +225,12 @@ const FilterComponent = forwardRef(({
         }
       });
     } else {
-      // Remove from active filters if value is empty
       setActiveFieldFilters(prev => 
         prev.filter(f => f.slug !== fieldSlug)
       );
     }
   };
 
-  // Helper to find field name by slug
   const findFieldNameBySlug = (slug, type) => {
     const fields = {
       normal: categoryFields.normal || [],
@@ -330,7 +242,6 @@ const FilterComponent = forwardRef(({
     return field?.name || field?.value || slug;
   };
 
-  // Helper to find field unit by slug
   const findFieldUnitBySlug = (slug, type) => {
     const fields = {
       normal: categoryFields.normal || [],
@@ -342,7 +253,6 @@ const FilterComponent = forwardRef(({
     return field?.unit || '';
   };
 
-  // Function to remove a field filter
   const handleFieldFilterRemove = (fieldSlug) => {
     console.log('🗑️ حذف فیلتر:', fieldSlug);
     
@@ -357,13 +267,11 @@ const FilterComponent = forwardRef(({
     );
   };
 
-  // Wrapper for category selection with notification
   const handleCategorySelectWithNotification = (category) => {
     handleCategorySelect(category);
     if (onCategoryChange) onCategoryChange(category);
   };
 
-  // Main API call function
   const handleServerFilterChange = async (filters, page = 1) => {
     try {
       setIsLoading(true);
@@ -384,7 +292,6 @@ const FilterComponent = forwardRef(({
         allFilters.city_id = selectedCity.id;
       }
   
-      // CRITICAL FIX: Send neighborhoods as comma-separated string
       if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
         const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
         if (neighborhoodIds.length > 0) {
@@ -393,7 +300,6 @@ const FilterComponent = forwardRef(({
         }
       }
   
-      // Add field values for server-side filtering
       Object.entries(fieldValues).forEach(([fieldName, value]) => {
         if (typeof value === 'object') {
           if (value.min && value.min !== '' && value.min !== '0') {
@@ -409,7 +315,6 @@ const FilterComponent = forwardRef(({
   
       console.log('📤 ارسال فیلترها به سرور:', allFilters);
 
-      // Make API call
       const response = await filterApi.getFilteredWorkers(allFilters);
       const workersData = response.workers || [];
 
@@ -421,6 +326,15 @@ const FilterComponent = forwardRef(({
 
       if (page === 1) {
         setServerData(workersData);
+        
+        // NEW: Get random special item from first page results
+        const randomSpecial = getRandomSpecialItem(workersData);
+        setSpecialItem(randomSpecial);
+        
+        // NEW: Pass special item to parent component
+        if (onSpecialItemChange) {
+          onSpecialItemChange(randomSpecial);
+        }
       } else {
         setServerData(prev => [...prev, ...workersData]);
       }
@@ -485,7 +399,6 @@ const FilterComponent = forwardRef(({
     setFilterModalVisible(true);
   };
 
-  // Add city to filters
   const addCityToFilters = (filters) => {
     if (selectedCity?.id) {
       filters.city_id = selectedCity.id;
@@ -493,7 +406,6 @@ const FilterComponent = forwardRef(({
     return filters;
   };
 
-  // Calculate active filters count including field values
   const calculateActiveFiltersCount = () => {
     let count = 0;
     
@@ -501,10 +413,8 @@ const FilterComponent = forwardRef(({
     if (selectedNeighborhoods?.length) count += selectedNeighborhoods.length;
     if (selectedFeatures?.length) count += selectedFeatures.length;
     
-    // Count active field filters (excluding empty or '0' values)
     Object.entries(fieldValues).forEach(([slug, value]) => { 
       if (typeof value === 'object') {
-        // For range fields, count if either min or max has value
         if ((value.min && value.min !== '' && value.min !== '0') || 
             (value.max && value.max !== '' && value.max !== '0')) {
           count += 1;
@@ -569,7 +479,6 @@ const FilterComponent = forwardRef(({
     }
   }, [selectedCategory]);
 
-  // When field values change, apply filters
   useEffect(() => {
     if (userLocation?.lat && userLocation?.long) {
       console.log('🔄 فیلترهای فیلد تغییر کردند:', fieldValues);
@@ -580,7 +489,6 @@ const FilterComponent = forwardRef(({
     }
   }, [fieldValues]);
 
-  // When neighborhoods change, apply filters (add this new useEffect)
   useEffect(() => {
     if (userLocation?.lat && userLocation?.long && selectedNeighborhoods) {
       console.log('🏘️ Neighborhoods changed:', selectedNeighborhoods.length);
@@ -591,7 +499,6 @@ const FilterComponent = forwardRef(({
     }
   }, [selectedNeighborhoods]);
 
-  // Apply filters after closing modal
   const handleApplyFilters = () => {
     console.log('🟢 اعمال فیلترها و بستن مودال');
     
@@ -606,18 +513,22 @@ const FilterComponent = forwardRef(({
     handleApplyFilters();
   };
 
-  // Reset all filters
   const handleReset = () => {
     console.log('♻️ بازنشانی همه فیلترها');
     
     setServerData([]);
+    setSpecialItem(null); // NEW: Clear special item on reset
     setPagination({ current_page: 1, total_count: 0, has_next: false, total_pages: 0 });
     setFieldValues({});
     setActiveFieldFilters([]);
     handleResetAll();
+    
+    // NEW: Notify parent that special item is cleared
+    if (onSpecialItemChange) {
+      onSpecialItemChange(null);
+    }
   };
 
-  // Remove category
   const handleCategoryRemove = () => {
     if (!forceCategory) {
       console.log('🗑️ حذف دسته‌بندی');
@@ -626,7 +537,13 @@ const FilterComponent = forwardRef(({
       setFieldValues({});
       setActiveFieldFilters([]);
       setServerData([]);
+      setSpecialItem(null); // NEW: Clear special item
       setPagination({ current_page: 1, total_count: 0, has_next: false, total_pages: 0 });
+      
+      // NEW: Notify parent that special item is cleared
+      if (onSpecialItemChange) {
+        onSpecialItemChange(null);
+      }
     }
   };
 
@@ -658,7 +575,6 @@ const FilterComponent = forwardRef(({
         isCategoryLocked={!!forceCategory}
         activeFiltersCount={calculateActiveFiltersCount()}
         
-        // Field-related props
         fieldValues={fieldValues}
         activeFieldFilters={activeFieldFilters}
         onFieldFilterRemove={handleFieldFilterRemove}
@@ -674,7 +590,7 @@ const FilterComponent = forwardRef(({
         rangeFilters={rangeFilters}
         sortBy={sortBy}
         availableCategories={availableCategories}
-        availableNeighborhoods={availableNeighborhoods} // ADD THIS - pass neighborhoods to modal
+        availableNeighborhoods={availableNeighborhoods}
         onClose={handleModalClose}
         onSectionChange={setActiveFilterSection}
         onCategorySelect={handleCategorySelectWithNotification}
