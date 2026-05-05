@@ -46,17 +46,9 @@ jobs:
       - name: Set up signing key
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo $SIGNING_KEYSTORE_BASE64 | base64 -d > android/app/keystore.jks
-          echo "storeFile=keystore.jks" > android/keystore.properties
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" >> android/keystore.properties
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/keystore.properties
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/keystore.properties
+          echo $SIGNING_KEYSTORE_BASE64 | base64 -d > android/app/my-upload-key.keystore
 
-      # Build only APK (not AAB)
       - name: Build Release APK
         working-directory: android
         run: |
@@ -65,7 +57,6 @@ jobs:
             --stacktrace \
             --warning-mode all
 
-      # Upload only APK
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
