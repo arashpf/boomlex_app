@@ -152,8 +152,8 @@ const SingleUpgrade = ({ route, navigation }) => {
         desc: 'نمایش در بالای لیست',
         modalDesc: 'آگهی ویژه ۱ روزه آگهی شما را با برچسب ویژه در بالاترین موقعیت لیست نمایش می‌دهد.',
         modalDesc2: 'در این پلن تعداد تماس های دریافتی تاثیری ندارد ، و فقط در صورت پایان مدت زمان خریداری شده آگهی به حالت عادی برمیگردد',
-        bazaarSku: 'test_plan',
-        // bazaarSku: 'special_1_days',
+        // bazaarSku: 'test_plan',
+        bazaarSku: 'special_1_days',
       },
       {
         id: 'special_7',
