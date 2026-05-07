@@ -128,16 +128,16 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
   const opacityValue = useRef(new Animated.Value(1)).current;
 
   // Network status listener
-  useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(state => {
-      setNetworkStatus({
-        isConnected: state.isConnected,
-        isInternetReachable: state.isInternetReachable,
-      });
-    });
+  //useEffect(() => {
+   // const unsubscribe = NetInfo.addEventListener(state => {
+   //   setNetworkStatus({
+    //    isConnected: state.isConnected,
+    //    isInternetReachable: state.isInternetReachable,
+   //   });
+   // });
 
-    return () => unsubscribe();
-  }, []);
+   // return () => unsubscribe();
+  //}, []);
 
   useEffect(() => {
     const loadSavedCity = async () => {
@@ -199,9 +199,12 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
     }
   }, [lastHintPressed]);
 
-  const handleHintPress = hint => {
+  const handleHintPress = async (hint) => {
     setSearchQuery(hint);
     setLastHintPressed(hint);
+    // Immediately show loading and search
+    setLoading(true);
+    await handleSearch(true);
   };
 
   // Load history on component mount
@@ -367,7 +370,7 @@ const sendToMap = (item, neighborhoodName = null) => {
     onSearchResultSelect({
       category: item.category_array,
       categoryName: item.category,
-      neighborhood: neighborhoodObj,
+      neighborhood: neighborhoodObj, // This contains the full neighborhood object
       city: currentCity,
     });
   }
@@ -483,19 +486,19 @@ const sendToMap = (item, neighborhoodName = null) => {
       return;
     }
 
-    if (!networkStatus.isInternetReachable) {
-      Alert.alert('اتصال اینترنت', 'برای جستجو نیاز به اتصال اینترنت دارید', [
-        {
-          text: 'تنظیمات شبکه',
-          onPress: () => Linking.openSettings(),
-        },
-        {
-          text: 'تلاش مجدد',
-          onPress: () => handleSearch(isManualSearch),
-        },
-      ]);
-      return;
-    }
+ //   if (!networkStatus.isInternetReachable) {
+  // Alert.alert('اتصال اینترنت', 'برای جستجو نیاز به اتصال اینترنت دارید', [
+   //     {
+    //      text: 'تنظیمات شبکه',
+    //      onPress: () => Linking.openSettings(),
+     //   },
+     //   {
+      //    text: 'تلاش مجدد',
+       //   onPress: () => handleSearch(isManualSearch),
+       // },
+     // ]);
+     // return;
+    //}
 
     console.log(`Searching for "${searchQuery}" in ${activeTab} tab`);
 

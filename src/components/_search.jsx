@@ -697,6 +697,7 @@ const loadInitialWorkers = async (lat, long) => {
   };
 
   const handleCitySelect = async city => {
+    
     // Show loading when city changes
     setLoadingWorkers(true);
     

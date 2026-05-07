@@ -1,5 +1,5 @@
 import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Text, ToastAndroid } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import FilterSlider from './components/FilterSlider';
 import FilterModal from './components/FilterModal';
@@ -8,7 +8,7 @@ import { filterApi } from './services/filterApi';
 
 const FilterComponent = forwardRef(({ 
   onFilteredDataChange,
-  onSpecialItemChange, // NEW: Callback to pass special item to parent
+  onSpecialItemChange,
   availableCategories = [],
   availableNeighborhoods = [],
   initialCategory = null,
@@ -22,7 +22,7 @@ const FilterComponent = forwardRef(({
 }, ref) => {
   const [isLoading, setIsLoading] = useState(false);
   const [serverData, setServerData] = useState([]);
-  const [specialItem, setSpecialItem] = useState(null); // NEW: Single special item
+  const [specialItem, setSpecialItem] = useState(null);
   const [pagination, setPagination] = useState({
     current_page: 1,
     total_pages: 0,
@@ -30,20 +30,13 @@ const FilterComponent = forwardRef(({
     has_next: false
   });
 
-  // State for field values (tick, normal, predefine)
   const [fieldValues, setFieldValues] = useState({});
   const [activeFieldFilters, setActiveFieldFilters] = useState([]);
 
-  // Function to get random special item from workers
   const getRandomSpecialItem = (workers) => {
     if (!workers || workers.length === 0) return null;
-    
-    // Filter workers that are special
     const specialWorkers = workers.filter(worker => worker.is_special === true);
-    
     if (specialWorkers.length === 0) return null;
-    
-    // Get random index
     const randomIndex = Math.floor(Math.random() * specialWorkers.length);
     return specialWorkers[randomIndex];
   };
@@ -140,7 +133,113 @@ const FilterComponent = forwardRef(({
       return Promise.resolve();
     },
     
-    hasActiveFilters: hasActiveFilters
+    hasActiveFilters: hasActiveFilters,
+  
+    clearNeighborhoods: () => {
+      console.log('🗑️ Clearing all neighborhoods');
+      if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+        const neighborhoodsToRemove = [...selectedNeighborhoods];
+        neighborhoodsToRemove.forEach(neigh => {
+          handleNeighborhoodToggle(neigh);
+        });
+        ToastAndroid.show('محله‌ها پاک شدند', ToastAndroid.SHORT);
+      }
+    },
+  
+    // In FilterComponent.js, update the setSelectedNeighborhood method:
+// Simplified setSelectedNeighborhood in FilterComponent
+// setSelectedNeighborhood: (neighborhood) => {
+//   console.log('📍 Setting selected neighborhood:', neighborhood);
+  
+//   if (!neighborhood) {
+//     console.log('⚠️ No neighborhood provided');
+//     return;
+//   }
+  
+//   const isAlreadySelected = selectedNeighborhoods?.some(
+//     n => n.id === neighborhood.id || n.name === neighborhood.name
+//   );
+  
+//   if (isAlreadySelected && selectedNeighborhoods?.length === 1) {
+//     ToastAndroid.show(`محله ${neighborhood.name} قبلاً انتخاب شده است`, ToastAndroid.SHORT);
+//     return;
+//   }
+  
+//   // Clear existing neighborhoods first
+//   if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+//     const neighborhoodsToClear = [...selectedNeighborhoods];
+//     neighborhoodsToClear.forEach(neigh => {
+//       handleNeighborhoodToggle(neigh);
+//     });
+    
+//     // Add the new neighborhood after a short delay
+//     setTimeout(() => {
+//       handleNeighborhoodToggle(neighborhood);
+//       ToastAndroid.show(`محله ${neighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
+//     }, 200);
+//   } else {
+//     // No existing neighborhoods, just add it
+//     handleNeighborhoodToggle(neighborhood);
+//     ToastAndroid.show(`محله ${neighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
+//   }
+// },
+
+// In FilterComponent.js - Updated setSelectedNeighborhood
+setSelectedNeighborhood: async (neighborhood) => {
+  console.log('📍 Setting selected neighborhood:', neighborhood);
+  
+  if (!neighborhood) {
+    console.log('⚠️ No neighborhood provided');
+    return false;
+  }
+  
+  // Wait for any pending operations
+  await new Promise(resolve => setTimeout(resolve, 100));
+  
+  // Check if neighborhoods are available
+  if (!availableNeighborhoods || availableNeighborhoods.length === 0) {
+    console.log('⚠️ No available neighborhoods yet, waiting...');
+    // Wait a bit more for neighborhoods to load
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  
+  // Find the matching neighborhood from availableNeighborhoods
+  const matchedNeighborhood = availableNeighborhoods.find(
+    n => n.id === neighborhood.id || n.name === neighborhood.name
+  );
+  
+  if (!matchedNeighborhood) {
+    console.log('⚠️ Neighborhood not found in availableNeighborhoods:', neighborhood.name);
+    return false;
+  }
+  
+  const isAlreadySelected = selectedNeighborhoods?.some(
+    n => n.id === matchedNeighborhood.id
+  );
+  
+  if (isAlreadySelected) {
+    console.log('Neighborhood already selected:', matchedNeighborhood.name);
+    return true;
+  }
+  
+  // Clear existing neighborhoods if any
+  if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+    console.log('Clearing existing neighborhoods:', selectedNeighborhoods.length);
+    const neighborhoodsToClear = [...selectedNeighborhoods];
+    for (const neigh of neighborhoodsToClear) {
+      handleNeighborhoodToggle(neigh);
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  
+  // Add the new neighborhood
+  console.log('Adding new neighborhood:', matchedNeighborhood.name);
+  handleNeighborhoodToggle(matchedNeighborhood);
+  ToastAndroid.show(`محله ${matchedNeighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
+  
+  return true;
+},
   }));
 
   const handleFieldValueChange = (fieldSlug, value, fieldType, fieldName = '') => {
@@ -268,6 +367,10 @@ const FilterComponent = forwardRef(({
   };
 
   const handleCategorySelectWithNotification = (category) => {
+    // IMPORTANT: Clear field values when category changes
+    console.log('🔄 Category changing to:', category?.name || category?.title);
+    setFieldValues({});
+    setActiveFieldFilters([]);
     handleCategorySelect(category);
     if (onCategoryChange) onCategoryChange(category);
   };
@@ -327,11 +430,9 @@ const FilterComponent = forwardRef(({
       if (page === 1) {
         setServerData(workersData);
         
-        // NEW: Get random special item from first page results
         const randomSpecial = getRandomSpecialItem(workersData);
         setSpecialItem(randomSpecial);
         
-        // NEW: Pass special item to parent component
         if (onSpecialItemChange) {
           onSpecialItemChange(randomSpecial);
         }
@@ -470,9 +571,14 @@ const FilterComponent = forwardRef(({
     }
   }, [forceCategory]);
 
-  // When internal category changes
+  // When internal category changes - Clear field values before loading new category data
   useEffect(() => {
     if (selectedCategory?.id) {
+      console.log('📂 Category changed to:', selectedCategory.name || selectedCategory.title);
+      // Clear field values for new category
+      setFieldValues({});
+      setActiveFieldFilters([]);
+      
       let filters = getApiFilters();
       filters = addCityToFilters(filters);
       handleServerFilterChange(filters, 1);
@@ -499,6 +605,30 @@ const FilterComponent = forwardRef(({
     }
   }, [selectedNeighborhoods]);
 
+
+  // Add this useEffect in FilterComponent.js right after the other useEffects (around line 450)
+useEffect(() => {
+  if (selectedNeighborhoods && userLocation?.lat && userLocation?.long) {
+    console.log('🏘️ Neighborhoods changed, count:', selectedNeighborhoods.length);
+    if (selectedNeighborhoods.length > 0) {
+      console.log('Selected neighborhoods:', selectedNeighborhoods.map(n => n.name));
+    }
+    
+    let filters = getApiFilters();
+    filters = addCityToFilters(filters);
+    handleServerFilterChange(filters, 1);
+  }
+}, [JSON.stringify(selectedNeighborhoods)]); // Use stringify to detect deep changes
+
+
+// Add this useEffect in FilterComponent to log when neighborhoods are available
+useEffect(() => {
+  if (availableNeighborhoods && availableNeighborhoods.length > 0) {
+    console.log('📍 Available neighborhoods loaded:', availableNeighborhoods.length, 
+                availableNeighborhoods.map(n => n.name).join(', '));
+  }
+}, [availableNeighborhoods]);
+
   const handleApplyFilters = () => {
     console.log('🟢 اعمال فیلترها و بستن مودال');
     
@@ -517,13 +647,12 @@ const FilterComponent = forwardRef(({
     console.log('♻️ بازنشانی همه فیلترها');
     
     setServerData([]);
-    setSpecialItem(null); // NEW: Clear special item on reset
+    setSpecialItem(null);
     setPagination({ current_page: 1, total_count: 0, has_next: false, total_pages: 0 });
     setFieldValues({});
     setActiveFieldFilters([]);
     handleResetAll();
     
-    // NEW: Notify parent that special item is cleared
     if (onSpecialItemChange) {
       onSpecialItemChange(null);
     }
@@ -537,10 +666,9 @@ const FilterComponent = forwardRef(({
       setFieldValues({});
       setActiveFieldFilters([]);
       setServerData([]);
-      setSpecialItem(null); // NEW: Clear special item
+      setSpecialItem(null);
       setPagination({ current_page: 1, total_count: 0, has_next: false, total_pages: 0 });
       
-      // NEW: Notify parent that special item is cleared
       if (onSpecialItemChange) {
         onSpecialItemChange(null);
       }

@@ -254,13 +254,14 @@ function RDashborad() {
 
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: 'black',
+        tabBarActiveTintColor: '#a92b31',
         tabBarInactiveTintColor: 'gray',
       })}
     >
        <Tab.Screen name="املاک من" component={Dashboard} />
+       <Tab.Screen name="ملک جدید" component={NewWorker} />
       <Tab.Screen name="پروفایل" component={Setting} /> 
-      <Tab.Screen name="ملک جدید" component={NewWorker} />
+      
       
     </Tab.Navigator>
   );

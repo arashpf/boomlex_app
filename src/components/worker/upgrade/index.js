@@ -152,8 +152,8 @@ const SingleUpgrade = ({ route, navigation }) => {
         desc: 'نمایش در بالای لیست',
         modalDesc: 'آگهی ویژه ۱ روزه آگهی شما را با برچسب ویژه در بالاترین موقعیت لیست نمایش می‌دهد.',
         modalDesc2: 'در این پلن تعداد تماس های دریافتی تاثیری ندارد ، و فقط در صورت پایان مدت زمان خریداری شده آگهی به حالت عادی برمیگردد',
-        // bazaarSku: 'test_plan',
-        bazaarSku: 'special_1_days',
+        bazaarSku: 'test_plan',
+        // bazaarSku: 'special_1_days',
       },
       {
         id: 'special_7',
@@ -307,7 +307,8 @@ const SingleUpgrade = ({ route, navigation }) => {
         }
 
         Alert.alert('موفق', 'خرید با موفقیت انجام شد', [
-          { text: 'باشه', onPress: () => navigation.goBack() },
+          // { text: 'باشه', onPress: () => navigation.goBack() },
+          { text: 'باشه', onPress: () => navigation.replace('RDashborad') },
         ]);
       } else {
         Alert.alert('خطا', res.data.message || 'خطا در تایید خرید');
@@ -651,7 +652,9 @@ const SingleUpgrade = ({ route, navigation }) => {
               style={[styles.modalButton, { backgroundColor: '#4caf50' }]}
               onPress={() => {
                 setShowFreeModal(false);
-                navigation.goBack();
+                // navigation.goBack();
+                navigation.navigate('RDashborad');
+                
               }}
             >
               <Text style={styles.modalButtonText}>متوجه شدم</Text>

@@ -1529,7 +1529,7 @@ const NewWorker2 = ({route, navigation}) => {
           onSubmitEditing={handleSubmit}
         /> */}
 
-        <Input
+<Input
   ref={inputRef}
   autoFocus
   keyboardType="numeric"
@@ -1546,6 +1546,11 @@ const NewWorker2 = ({route, navigation}) => {
     set_predefine_fields_data(numericText);
   }}
   onSubmitEditing={handleSubmit}
+  _focus={{
+    backgroundColor: 'white',
+    borderColor: '#b92a31',
+    borderWidth: 2,
+  }}
 />
 
         {/* <Button
@@ -2114,22 +2119,31 @@ const NewWorker2 = ({route, navigation}) => {
       {renderOrProgress()}
 
       <Modal
-        animationType={'fade'}
-        onBackdropPress={() => closeModal()}
-        style={styles.modal}
-        isVisible={isModalVisible}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            {/* <Text style={styles.modalTitle}>Edit Field</Text> */}
-            <TouchableOpacity
-              onPress={() => closeModal()}
-              style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>×</Text>
-            </TouchableOpacity>
-          </View>
-          {renderModalView()}
-        </View>
-      </Modal>
+  animationType={'fade'}
+  onBackdropPress={() => closeModal()}
+  style={styles.modal}
+  isVisible={isModalVisible}>
+  <View style={styles.modalContainer}>
+    <View style={styles.modalHeader}>
+      <View style={styles.headerButtons}>
+        <TouchableOpacity
+          onPress={() => {
+            calculateAutomatic(normalField.value, predefine_fields_data);
+            confirmModal({fl: normalField, value: predefine_fields_data});
+          }}
+          style={styles.confirmHeaderButton}>
+          <Text style={styles.confirmHeaderButtonText}>تایید</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => closeModal()}
+          style={styles.closeButton}>
+          <Text style={styles.closeButtonText}>×</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+    {renderModalView()}
+  </View>
+</Modal>
 
       <AwesomeAlert
         show={showAlert}
@@ -2480,6 +2494,38 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     textAlign: 'center',
+  },
+
+  headerButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+  },
+  confirmHeaderButton: {
+    backgroundColor: '#b92a31',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  confirmHeaderButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    fontFamily: 'iransans',
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 18,
+  },
+  closeButtonText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
   },
 });
 

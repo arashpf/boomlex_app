@@ -64,6 +64,9 @@ import MapView, {
 import Video from '../parts/Video';
 import {background} from 'native-base/lib/typescript/theme/styled-system';
 
+import moment from 'moment';
+import 'moment/locale/fa';
+
 const {width, height} = Dimensions.get('window');
 const ASPECT_RATIO = width / height;
 const LATITUDE_DELTA = 0.0032;
@@ -430,6 +433,13 @@ const WorkerSingle = ({route, navigation}) => {
     set_isModalVisible(false);
   };
 
+
+  const formatLastUpdate = () => {
+    if (!details.updated_at) return null;
+    moment.locale('fa');
+    return moment(details.updated_at).fromNow();
+  };
+
   const handleMapTouch = () => {
     if (!scrollEnabled) {
       setScrollEnabled(true);
@@ -673,6 +683,17 @@ const WorkerSingle = ({route, navigation}) => {
           </View>
            */}
 
+                     {/* Add Date and Time section */}
+{details.updated_at && (
+  <View style={styles.dateTimeContainer}>
+    
+    <Text style={styles.dateTimeText}>
+    {' '}   آخرین بروزرسانی: {formatLastUpdate()} 
+    </Text>
+    <Icon name="time-outline" size={18} color="#333" />
+  </View>
+)}
+
           <WorkerDetails
             details={details}
             properties={properties}
@@ -697,6 +718,9 @@ const WorkerSingle = ({route, navigation}) => {
               {details.description}
             </Text>
           </View>
+
+
+
 
           <View
             style={{
@@ -1130,6 +1154,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     fontSize: 14,
     fontWeight: '500',
+  },
+  dateTimeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginHorizontal: 20,
+    marginTop: 5,
+    marginBottom: 15,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+  },
+  dateTimeText: {
+    fontSize: 14,
+    color: '#555',
+    fontFamily: 'iransans',
+    marginLeft: 6,
   },
 });
 

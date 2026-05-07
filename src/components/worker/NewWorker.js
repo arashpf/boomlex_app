@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,7 +6,9 @@ import {
   Dimensions,
   ScrollView,
   TouchableOpacity,
-  Animated
+  Animated,
+  BackHandler,
+  Alert,
 } from 'react-native';
 import { Box, useToast } from 'native-base';
 import * as Animatable from 'react-native-animatable';
@@ -16,7 +18,6 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useCallback } from 'react';
 
 const { width, height } = Dimensions.get('window');
 
@@ -27,6 +28,7 @@ const NewWorker = ({ route, navigation }) => {
   const [fadeAnim] = useState(new Animated.Value(0));
   const [scrollY] = useState(new Animated.Value(0));
   const scrollViewRef = useRef();
+  const [isTokenValid, setIsTokenValid] = useState(true);
 
   const headerBackgroundColor = scrollY.interpolate({
     inputRange: [0, 50],
@@ -34,9 +36,59 @@ const NewWorker = ({ route, navigation }) => {
     extrapolate: 'clamp',
   });
 
+  // Function to check token
+  const checkToken = async () => {
+    try {
+      const token = await AsyncStorage.getItem('id_token');
+      if (!token || token === null || token === 'null' || token === 'undefined') {
+        setIsTokenValid(false);
+        // Navigate to login and prevent going back
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Rlogin' }],
+        });
+        return false;
+      }
+      setIsTokenValid(true);
+      return true;
+    } catch (error) {
+      console.error('Token check error:', error);
+      setIsTokenValid(false);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Rlogin' }],
+      });
+      return false;
+    }
+  };
+
+  // Check token on every focus
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
+      
+      const validateToken = async () => {
+        if (isMounted) {
+          await checkToken();
+        }
+      };
+      
+      validateToken();
+      
+      return () => {
+        isMounted = false;
+      };
+    }, [])
+  );
+
+  // Check token and handle back button
   useEffect(() => {
-    set_loading(true);
-    
+    // Check token when component mounts
+    const initialCheck = async () => {
+      await checkToken();
+    };
+    initialCheck();
+
     // Fade in animation
     Animated.timing(fadeAnim, {
       toValue: 1,
@@ -44,20 +96,50 @@ const NewWorker = ({ route, navigation }) => {
       useNativeDriver: true,
     }).start();
 
-    axios({
-      method: 'get',
-      url: 'https://api.ajur.app/api/sub-category',
-    })
-      .then(function (response) {
-        set_basecategories(response.data);
+    // Load categories only if token is valid
+    const loadCategories = async () => {
+      const isValid = await checkToken();
+      if (isValid) {
+        axios({
+          method: 'get',
+          url: 'https://api.ajur.app/api/sub-category',
+        })
+          .then(function (response) {
+            set_basecategories(response.data);
+            set_loading(false);
+          })
+          .catch(function (error) {
+            console.error('Error loading categories:', error);
+            set_loading(false);
+            toast.show({
+              render: () => (
+                <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+                  <Text style={{ color: 'white', fontSize: 16 }}>
+                    خطا در بارگذاری دسته بندی‌ها
+                  </Text>
+                </Box>
+              ),
+            });
+          });
+      } else {
         set_loading(false);
-      });
-
-    AsyncStorage.getItem('id_token').then(token => {
-      if (token == null) {
-        navigation.navigate('Rlogin');
       }
+    };
+
+    loadCategories();
+
+    // Handle hardware back button
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+      // If token is invalid, don't allow going back to this page
+      if (!isTokenValid) {
+        return true; // Prevent default back behavior
+      }
+      return false; // Allow default back behavior
     });
+
+    return () => {
+      backHandler.remove();
+    };
   }, []);
 
   // Function to replace "خرید" with "فروش" in category names
@@ -68,6 +150,16 @@ const NewWorker = ({ route, navigation }) => {
 
   const onPressingSingleBasecategory = async (cat) => {
     try {
+      // Re-check token before proceeding
+      const token = await AsyncStorage.getItem('id_token');
+      if (!token || token === null || token === 'null' || token === 'undefined') {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Rlogin' }],
+        });
+        return;
+      }
+
       // First check if profile name exists and is valid
       const profileName = await AsyncStorage.getItem('name');
 
@@ -167,6 +259,15 @@ const NewWorker = ({ route, navigation }) => {
       ));
     }
   };
+
+  // If token is invalid, show nothing while redirecting
+  if (!isTokenValid) {
+    return (
+      <View style={styles.spinnerContainer}>
+        <Spinner isVisible={true} size={40} type='Circle' color='#a92b31' />
+      </View>
+    );
+  }
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
@@ -366,4 +467,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default NewWorker; 
+export default NewWorker;

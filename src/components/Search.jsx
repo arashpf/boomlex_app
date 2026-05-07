@@ -60,6 +60,8 @@ const Search = ({navigation, route}) => {
   const [showReleaseNote, setShowReleaseNote] = useState(false);
   const [appVersion, setAppVersion] = useState('');
   const [usingFallbackLocation, setUsingFallbackLocation] = useState(false);
+  const [connectionTimeout, setConnectionTimeout] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   const [showFilter, setShowFilter] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -71,7 +73,7 @@ const Search = ({navigation, route}) => {
 
   const [filteredWorkers, setFilteredWorkers] = useState([]);
   const [initialWorkers, setInitialWorkers] = useState([]);
-  const [specialItem, setSpecialItem] = useState(null); // Single special item instead of array
+  const [specialItem, setSpecialItem] = useState(null);
   const [pagination, setPagination] = useState({
     current_page: 1,
     total_pages: 0,
@@ -82,25 +84,17 @@ const Search = ({navigation, route}) => {
 
   const [selectedCity, setSelectedCity] = useState(null);
 
-  // This ref always holds the latest city – fixes race condition
   const latestCityRef = useRef(selectedCity);
   useEffect(() => {
     latestCityRef.current = selectedCity;
   }, [selectedCity]);
 
-  // FilterComponent ref
   const filterComponentRef = useRef(null);
 
-  // Function to get random special item from workers
   const getRandomSpecialItem = (workers) => {
     if (!workers || workers.length === 0) return null;
-    
-    // Filter workers that are special
     const specialWorkers = workers.filter(worker => worker.is_special === true);
-    
     if (specialWorkers.length === 0) return null;
-    
-    // Get random index
     const randomIndex = Math.floor(Math.random() * specialWorkers.length);
     return specialWorkers[randomIndex];
   };
@@ -114,21 +108,17 @@ const Search = ({navigation, route}) => {
 
         console.log('Received search params:', route.params.searchParams);
 
-        // If city is provided, update it first
         if (city && city.id !== selectedCity?.id) {
           await handleCitySelect(city);
         }
 
-        // Wait a bit for sub_cats to load if needed
         if (sub_cats.length === 0) {
           console.log('Waiting for sub_cats to load...');
           return;
         }
 
-        // Find the matching category from sub_cats
         let foundCategory = null;
 
-        // Try to find by category array first
         if (category && Array.isArray(category)) {
           foundCategory = sub_cats.find(cat => {
             return (
@@ -137,7 +127,6 @@ const Search = ({navigation, route}) => {
           });
         }
 
-        // If not found, try by category name
         if (!foundCategory && categoryName) {
           foundCategory = sub_cats.find(
             cat => cat.title === categoryName || cat.name === categoryName,
@@ -156,7 +145,6 @@ const Search = ({navigation, route}) => {
           ToastAndroid.show('دسته‌بندی مطابقت نداشت', ToastAndroid.SHORT);
         }
 
-        // Clear the params to prevent re-triggering
         navigation.setParams({searchParams: undefined});
       }
     };
@@ -206,13 +194,11 @@ const Search = ({navigation, route}) => {
 
     const {category, categoryName, neighborhood, city} = searchData;
 
-    // If city is provided and different, update it
     if (city && city.id !== selectedCity?.id) {
       handleCitySelect(city);
     }
 
-    // Wait a moment for city to update, then find category
-    setTimeout(() => {
+    setTimeout(async () => {
       let foundCategory = null;
 
       if (category && Array.isArray(category)) {
@@ -231,7 +217,27 @@ const Search = ({navigation, route}) => {
 
       if (foundCategory) {
         console.log('Found matching category from SearchBars:', foundCategory);
+        
+        setSelectedCategory(null);
         setSelectedCategory(foundCategory);
+        
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        if (neighborhood && filterComponentRef.current) {
+          console.log('Setting new neighborhood:', neighborhood.name);
+          
+          const neighborhoodToSet = {
+            id: neighborhood.id,
+            name: neighborhood.name,
+            ...neighborhood
+          };
+          
+          await filterComponentRef.current.setSelectedNeighborhood(neighborhoodToSet);
+          console.log('Neighborhood set successfully');
+        } else {
+          console.log('No neighborhood to set or FilterComponent not ready');
+        }
+        
         ToastAndroid.show(
           `فیلتر برای ${foundCategory.title} اعمال شد`,
           ToastAndroid.SHORT,
@@ -290,7 +296,6 @@ const Search = ({navigation, route}) => {
     setLoadingWorkers(true);
 
     try {
-      // If FilterComponent is active (category selected), use its refresh method
       if (selectedCategory && filterComponentRef.current) {
         console.log('🔄 Refreshing through FilterComponent');
         const result = await filterComponentRef.current.refreshData(1);
@@ -310,12 +315,10 @@ const Search = ({navigation, route}) => {
           setFilteredWorkers(transformedWorkers);
           setPagination(result.pagination);
           
-          // Update special item from refreshed data
           const newSpecialItem = getRandomSpecialItem(transformedWorkers);
           setSpecialItem(newSpecialItem);
         }
       } else {
-        // Otherwise, do normal refresh without category filters
         const cityToUse = latestCityRef.current;
         
         const filters = {
@@ -328,14 +331,12 @@ const Search = ({navigation, route}) => {
         if (cityToUse?.id) filters.city_id = cityToUse.id;
         if (selectedCategory?.id) filters.category_id = selectedCategory.id;
 
-        console.log('🔄 Refreshing with filterApi (no category filters):', filters);
+        console.log('🔄 Refreshing with filterApi:', filters);
 
-        // Use filterApi service
         const response = await filterApi.getFilteredWorkers(filters);
 
         const workers = response.workers || [];
         
-        // Transform workers
         const transformedWorkers = workers.map(worker => ({
           ...worker,
           specialname1: worker.specialname1 || '',
@@ -351,7 +352,6 @@ const Search = ({navigation, route}) => {
 
         if (!selectedCategory?.id) {
           setInitialWorkers(transformedWorkers);
-          // Update special item from initial workers
           const newSpecialItem = getRandomSpecialItem(transformedWorkers);
           setSpecialItem(newSpecialItem);
         }
@@ -380,7 +380,6 @@ const Search = ({navigation, route}) => {
     setIsLoadingMore(true);
     
     try {
-      // If FilterComponent is active, use its loadMore method
       if (selectedCategory && filterComponentRef.current) {
         console.log('📦 Loading more through FilterComponent');
         const result = await filterComponentRef.current.loadMoreData();
@@ -401,7 +400,6 @@ const Search = ({navigation, route}) => {
           setPagination(result.pagination);
         }
       } else {
-        // Normal load more for non-category filtered list
         const cityToUse = latestCityRef.current;
         const nextPage = pagination.current_page + 1;
         const params = {
@@ -452,7 +450,6 @@ const Search = ({navigation, route}) => {
     getCityFromStorage();
   }, []);
 
-  // City change → reload workers (only when no category selected)
   useEffect(() => {
     if (
       userInitialLat &&
@@ -465,15 +462,12 @@ const Search = ({navigation, route}) => {
     }
   }, [selectedCity, userInitialLat, userInitialLong, selectedCategory]);
 
-  // Category change → reset fields AND show loading
   useEffect(() => {
     if (selectedCategory?.id) {
-      // Show loading when category is selected
       setLoadingWorkers(true);
       setFilteredWorkers([]);
       fetchCategoryFields(selectedCategory.id);
       
-      // Simulate loading or call API
       setTimeout(() => {
         setLoadingWorkers(false);
       }, 500);
@@ -532,13 +526,20 @@ const Search = ({navigation, route}) => {
     return {lat: 35.6892, long: 51.389};
   };
 
-  // Update your loadInitialWorkers function with more detailed logging
+  const retryLoadData = () => {
+    console.log('🔄 Retry button pressed - resetting and reloading...');
+    setConnectionTimeout(false);
+    set_loading(true);
+    setErrorModalVisible(false);
+    setRetryCount(prev => prev + 1);
+    loadData(selectedCity);
+  };
+
   const loadInitialWorkers = async (lat, long) => {
     setLoadingWorkers(true);
     try {
       const cityToUse = latestCityRef.current;
       
-      // Build filters object for filterApi
       const filters = {
         lat,
         long,
@@ -549,12 +550,20 @@ const Search = ({navigation, route}) => {
       if (cityToUse?.id) filters.city_id = cityToUse.id;
       if (selectedCategory?.id) filters.category_id = selectedCategory.id;
 
-      // Use the filterApi service instead of direct axios call
-      const response = await filterApi.getFilteredWorkers(filters);
+      console.log('📡 Fetching workers with filters:', filters);
+
+      // Add timeout to the API call
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('timeout')), 10000);
+      });
+
+      const response = await Promise.race([
+        filterApi.getFilteredWorkers(filters),
+        timeoutPromise
+      ]);
 
       const workers = response.workers || [];
       
-      // Transform workers if needed for your WorkerCard component
       const transformedWorkers = workers.map(worker => ({
         ...worker,
         specialname1: worker.specialname1 || '',
@@ -569,11 +578,9 @@ const Search = ({navigation, route}) => {
       setInitialWorkers(transformedWorkers);
       setFilteredWorkers(transformedWorkers);
       
-      // Set random special item from the loaded workers
       const randomSpecial = getRandomSpecialItem(transformedWorkers);
       setSpecialItem(randomSpecial);
       
-      // Set pagination from API response
       setPagination({
         current_page: response.pagination?.current_page || 1,
         total_pages: response.pagination?.total_pages || 0,
@@ -583,51 +590,76 @@ const Search = ({navigation, route}) => {
       });
       
     } catch (err) {
+      console.error('loadInitialWorkers error:', err);
       setFilteredWorkers([]);
       setInitialWorkers([]);
       setSpecialItem(null);
-      ToastAndroid.show('خطا در دریافت آگهی‌ها', ToastAndroid.SHORT);
+      
+      // Check for timeout
+      if (err.message === 'timeout') {
+        ToastAndroid.show('ارتباط با سرور برقرار نشد', ToastAndroid.LONG);
+        setConnectionTimeout(true);
+      } else {
+        ToastAndroid.show('خطا در دریافت آگهی‌ها', ToastAndroid.SHORT);
+      }
     } finally {
       setLoadingWorkers(false);
     }
   };
 
-  const loadData = async () => {
+  const loadData = async (forceCity = null) => {
     try {
-      // Get selected city from storage
-      let city = selectedCity;
+      setConnectionTimeout(false);
+      set_loading(true);
+      
+      // Set timeout for the entire operation
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('timeout')), 15000);
+      });
+
+      let city = forceCity || selectedCity;
       if (!city) {
         const cityString = await AsyncStorage.getItem('selectedCity');
         if (cityString) {
           city = JSON.parse(cityString);
           setSelectedCity(city);
+        } else {
+          // If no city selected, still try to load without city
+          console.log('No city selected, loading without city filter');
         }
       }
-
+  
       const fb = await getFallbackLocation();
       const lat = fb.lat;
       const long = fb.long;
-
+  
       set_userInitialLat(lat);
       set_userInitialLong(long);
-
+  
       const apiParams = {
         lat: lat,
         long: long,
       };
       
-      // Add city identifier if available
       if (city?.id) {
         apiParams.city_id = city.id;
         console.log('📡 Calling base API with city_id:', city.id);
       } else {
         console.log('📡 Calling base API without city_id (using lat/long only)');
       }
-
-      const baseRes = await axios.get('https://api.ajur.app/api/base', {
-        params: apiParams,
-        timeout: 7000,
-      });
+  
+      console.log('📡 Making API call to /base with timeout 15s...');
+      
+      const baseRes = await Promise.race([
+        axios.get('https://api.ajur.app/api/base', {
+          params: apiParams,
+          timeout: 10000,
+        }),
+        timeoutPromise
+      ]);
+      
+      console.log('✅ Base API response received');
+      
       set_title1(baseRes.data.title1);
       set_title2(baseRes.data.title2);
       set_title3(baseRes.data.title3);
@@ -637,14 +669,26 @@ const Search = ({navigation, route}) => {
       set_realstates(baseRes.data.realstates);
       set_main_cats(baseRes.data.main_cats);
       set_sub_cats(baseRes.data.sub_cats);
-
-      set_neighborhoods(baseRes.data.the_neighborhoods);
-
+      
+      const newNeighborhoods = baseRes.data.the_neighborhoods || [];
+      console.log('📡 Setting neighborhoods for city:', city?.title, 'Count:', newNeighborhoods.length);
+      set_neighborhoods(newNeighborhoods);
+  
       await loadInitialWorkers(lat, long);
       set_loading(false);
+      setConnectionTimeout(false);
     } catch (err) {
+      console.error('LoadData error:', err);
       set_loading(false);
-      setErrorModalVisible(true);
+      
+      if (err.message === 'timeout') {
+        setConnectionTimeout(true);
+        ToastAndroid.show('ارتباط با سرور برقرار نشد', ToastAndroid.LONG);
+      } else if (err.message?.includes('Network Error')) {
+        setConnectionTimeout(true);
+      } else {
+        setErrorModalVisible(true);
+      }
     }
   };
 
@@ -733,14 +777,12 @@ const Search = ({navigation, route}) => {
   };
 
   const handleCitySelect = async city => {
-    // Show loading when city changes
     setLoadingWorkers(true);
+    set_loading(true);
     
-    // Save new city
     setSelectedCity(city);
     await AsyncStorage.setItem('selectedCity', JSON.stringify(city));
-
-    // FULL RESET when city changes
+  
     setSelectedCategory(null);
     setNormalFields([]);
     setTickFields([]);
@@ -753,23 +795,19 @@ const Search = ({navigation, route}) => {
       total_count: 0,
       has_next: false,
     });
-
-    // Show toast
+  
     ToastAndroid.show(`شهر ${city.title} انتخاب شد`, ToastAndroid.SHORT);
     
-    // Load workers for new city
-    if (userInitialLat && userInitialLong) {
-      await loadInitialWorkers(userInitialLat, userInitialLong);
-    }
+    await loadData(city);
+    
+    setLoadingWorkers(false);
   };
 
-  // Render single special item
   const renderSpecialItem = () => {
     if (!specialItem) return null;
     
     return (
       <View style={styles.specialContainer}>
-        
         <WorkerCard data={specialItem} />
       </View>
     );
@@ -785,7 +823,7 @@ const Search = ({navigation, route}) => {
             source={require('./assets/icons/rent_apartment.png')}
             style={styles.customIcon}
           />
-          <Text  style={styles.mainCategoryButtonText}>رهن و اجاره</Text>
+          <Text style={styles.mainCategoryButtonText}>رهن و اجاره</Text>
         </View>
       </TouchableOpacity>
 
@@ -845,10 +883,36 @@ const Search = ({navigation, route}) => {
   );
 
   const renderOrSpinner = () => {
+    // Show timeout error if connection timeout
+    if (connectionTimeout) {
+      return (
+        <View style={styles.timeoutContainer}>
+          <Icon name="wifi-outline" size={80} color="#ccc" />
+          <Text style={styles.timeoutTitle}>ارتباط با سرور برقرار نشد</Text>
+          <Text style={styles.timeoutText}>
+            لطفاً اتصال اینترنت خود را بررسی کنید و مجدداً تلاش نمایید
+          </Text>
+          <TouchableOpacity 
+            style={styles.retryButton} 
+            onPress={() => {
+              console.log('Retry button pressed from timeout view');
+              retryLoadData();
+            }}>
+            <Icon name="refresh-outline" size={24} color="#fff" />
+            <Text style={styles.retryButtonText}>تلاش مجدد</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
     if (!net_connect_status) {
       return (
         <View style={styles.spinnerView}>
-          <TouchableOpacity onPress={loadData}>
+          <TouchableOpacity onPress={() => {
+            setConnectionTimeout(false);
+            set_loading(true);
+            loadData(selectedCity);
+          }}>
             <Icon
               name="ios-refresh"
               style={{fontSize: 35, color: 'red', marginBottom: 10}}
@@ -885,7 +949,6 @@ const Search = ({navigation, route}) => {
         {selectedCategory && (
           <View style={styles.fixedFilterBar}>
             <View style={styles.filterComponentWrapper}>
-            
               <FilterComponent
                 ref={filterComponentRef}
                 key={selectedCity?.id || 'no-city'}
@@ -894,7 +957,7 @@ const Search = ({navigation, route}) => {
                   setPagination(pag);
                 }}
                 onSpecialItemChange={(item) => {
-                  setSpecialItem(item); // Set the special item from FilterComponent
+                  setSpecialItem(item);
                 }}
                 availableCategories={sub_cats}
                 availableNeighborhoods={neighborhoods}
@@ -909,7 +972,6 @@ const Search = ({navigation, route}) => {
                 loadingFields={loadingFields}
                 onCategoryChange={setSelectedCategory}
               />
-              
             </View>
           </View>
         )}
@@ -945,34 +1007,15 @@ const Search = ({navigation, route}) => {
                 onEndReached={handleLoadMore}
                 ListHeaderComponent={
                   <View>
-                     {!selectedCategory ? (
+                    {!selectedCategory ? (
                       <>
                         {renderNewAdButton()}
                         {renderMainCategoryButtons()}
                       </>
                     ) : (
-                      /* Optional: Show something else when category is selected */
-                      <View style={styles.categoryHeader}>
-                       
-                      </View>
+                      <View style={styles.categoryHeader} />
                     )}
-
-{filteredWorkers.length > 0 && (
-                      <View style={styles.resultsHeader}>
-                        <Text style={styles.resultsCount}>
-                          {pagination.total_count} ملک  
-                          {selectedCity && ` (شهر: ${selectedCity.title})`}
-                          
-                        </Text>
-                      </View>
-                    )}
-                    
-                    {/* Show special item - always at the top */}
                     {renderSpecialItem()}
-                    
-                   
-                
-                 
                   </View>
                 }
                 ListFooterComponent={
@@ -1015,7 +1058,6 @@ const Search = ({navigation, route}) => {
                 هیچ آگهی‌ای یافت نشد
               </Text>
               
-              {/* Promotional section - only shows when no results */}
               <View style={styles.promotionalContainer}>
                 <Text style={styles.promotionalText}>
                   با فیلترهای انتخاب شده ملکی در
@@ -1068,6 +1110,44 @@ const Search = ({navigation, route}) => {
 
 const styles = StyleSheet.create({
   container: {flex: 1},
+  timeoutContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+    backgroundColor: '#fff',
+  },
+  timeoutTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    fontFamily: 'iransans',
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  timeoutText: {
+    fontSize: 14,
+    color: '#666',
+    fontFamily: 'iransans',
+    textAlign: 'center',
+    marginBottom: 30,
+    lineHeight: 22,
+  },
+  retryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#b92a31',
+    paddingHorizontal: 30,
+    paddingVertical: 12,
+    borderRadius: 30,
+    gap: 10,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontFamily: 'iransans',
+    fontWeight: 'bold',
+  },
   cityIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1123,7 +1203,6 @@ const styles = StyleSheet.create({
   },
   filterComponentWrapper: {flex: 1, marginLeft: 10},
   
-  // Special Item Styles
   specialContainer: {
     marginBottom: 10,
     marginTop: 2,

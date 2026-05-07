@@ -236,9 +236,9 @@ const WorkerMedia = ({
           enableImageZoom={true}
           renderHeader={(currentIndex) => (
             <View style={styles.headerContainer}>
-              <Text style={styles.headerText}>
+              {/* <Text style={styles.headerText}>
                 {currentIndex + 1} / {images.length}
-              </Text>
+              </Text> */}
               <TouchableOpacity
                 style={styles.closeButton}
                 onPress={() => setFullscreenVisible(false)}
@@ -247,13 +247,13 @@ const WorkerMedia = ({
               </TouchableOpacity>
             </View>
           )}
-          renderIndicator={(currentIndex, total) => (
-            <View style={styles.footerContainer}>
-              <Text style={styles.footerText}>
-                {currentIndex + 1} / {total}
-              </Text>
-            </View>
-          )}
+          // renderIndicator={(currentIndex, total) => (
+          //   <View style={styles.footerContainer}>
+          //     <Text style={styles.footerText}>
+          //       {currentIndex + 1} / {total}
+          //     </Text>
+          //   </View>
+          // )}
         />
       </Modal>
     </View>
