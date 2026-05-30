@@ -1008,8 +1008,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
 
-        versionCode 120006
-        versionName "12.0.6"
+        versionCode 120007
+        versionName "12.0.7"
 
         vectorDrawables.useSupportLibrary = true
 
