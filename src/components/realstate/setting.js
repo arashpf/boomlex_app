@@ -263,11 +263,11 @@ const Setting = ({navigation}) => {
       <TouchableOpacity onPress={pickProfile}>
         <Avatar size="xl" source={{uri: profileImage}} borderWidth={2} borderColor="orange.500" />
       </TouchableOpacity>
-      <View style={styles.profileInfo}>
+      <TouchableOpacity onPress={EditRealstate} style={styles.profileInfo}>
         <Text style={styles.realstateName}>{data.realstate}</Text>
         <Text style={styles.userName}>{data.name} {data.family}</Text>
         {renderRealstateStars(data.stars)}
-      </View>
+      </TouchableOpacity >
     </View>
   );
 

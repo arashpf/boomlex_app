@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef} from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,9 +14,9 @@ import {
   Platform,
 } from 'react-native';
 // import RichEditor, { RichToolbar } from "react-native-rich-editor";
-import {ProcessingManager} from 'react-native-video-processing';
+import { ProcessingManager } from 'react-native-video-processing';
 import RNFS from 'react-native-fs'; // For file system operations
-import {FFmpegKit} from 'react-native-ffmpeg';
+import { FFmpegKit } from 'react-native-ffmpeg';
 import VideoTrimmer from './parts/VideoTrimmer';
 import VideoPlayer from 'react-native-video'; // For video playback
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -49,8 +49,8 @@ import Modal from 'react-native-modal';
 
 import PersianJs from 'persianjs';
 
-const NewWorker2 = ({route, navigation}) => {
-  const {catId, catName} = route.params;
+const NewWorker2 = ({ route, navigation }) => {
+  const { catId, catName } = route.params;
   const toast = useToast();
   const inputRef = useRef(null);
 
@@ -64,6 +64,12 @@ const NewWorker2 = ({route, navigation}) => {
 
     return () => clearTimeout(timer); // Cleanup timer
   }, []);
+
+  useEffect(() => {
+    if (no_image_verfied) {
+      newWorker3();
+    }
+  }, [no_image_verfied]);
 
   const [token, set_token] = useState(null);
 
@@ -142,7 +148,7 @@ const NewWorker2 = ({route, navigation}) => {
   //   },
   // ]);
 
-  const {isOpen, onOpen, onClose} = useDisclose();
+  const { isOpen, onOpen, onClose } = useDisclose();
 
   useEffect(() => {
     AsyncStorage.getItem('cellphone').then(cellphone => {
@@ -206,7 +212,7 @@ const NewWorker2 = ({route, navigation}) => {
         if (fl.special == 1) {
           var valueSelected = properties.filter(item => item.name == fl.value);
 
-          if (valueSelected.length > 0 ) {
+          if (valueSelected.length > 0) {
             console.log(valueSelected[0].value);
           } else {
             erro_count = erro_count + 1;
@@ -228,7 +234,7 @@ const NewWorker2 = ({route, navigation}) => {
           render: () => {
             return (
               <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-                <Text style={{color: 'white', fontSize: 16}}>
+                <Text style={{ color: 'white', fontSize: 16 }}>
                   {' '}
                   فیلد های ستاره دار را پر کنید
                 </Text>
@@ -243,7 +249,7 @@ const NewWorker2 = ({route, navigation}) => {
           render: () => {
             return (
               <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-                <Text style={{color: 'white', fontSize: 16}}>
+                <Text style={{ color: 'white', fontSize: 16 }}>
                   {' '}
                   عنوان را وارد کنید
                 </Text>
@@ -256,22 +262,35 @@ const NewWorker2 = ({route, navigation}) => {
           render: () => {
             return (
               <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-                <Text style={{color: 'white', fontSize: 16}}>
+                <Text style={{ color: 'white', fontSize: 16 }}>
                   عنوان باید حد اقل سه حرف باشد
                 </Text>
               </Box>
             );
           },
         });
-      } else if (images.length < 1  &&  !no_image_verfied ) {
-        set_showAlertForNoPic(true);
+      } else if (images.length < 1 && !no_image_verfied) {
+
+        toast.show({
+          render: () => {
+            return (
+              <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
+                <Text style={{ color: 'white', fontSize: 16 }}>
+                  حد اقل یک عکس انتخاب کنید
+                </Text>
+              </Box>
+            );
+          },
+        });
+
+        // set_showAlertForNoPic(true);
       } else {
         if (0) {
           navigation.navigate('Rlogin');
         } else {
           // begin of uploading post
 
-          
+
           AsyncStorage.getItem('id_token').then(token => {
             set_beginUpload(true);
 
@@ -366,7 +385,7 @@ const NewWorker2 = ({route, navigation}) => {
                   render: () => {
                     return (
                       <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-                        <Text style={{color: 'white', fontSize: 16}}>
+                        <Text style={{ color: 'white', fontSize: 16 }}>
                           axios error !!!
                         </Text>
                       </Box>
@@ -389,11 +408,11 @@ const NewWorker2 = ({route, navigation}) => {
       const hasPermission = await PermissionsAndroid.check(
         PermissionsAndroid.PERMISSIONS.CAMERA,
       );
-  
+
       if (hasPermission) {
         return true; // Permission already granted
       }
-  
+
       // Request the camera permission
       const status = await PermissionsAndroid.request(
         PermissionsAndroid.PERMISSIONS.CAMERA,
@@ -405,7 +424,7 @@ const NewWorker2 = ({route, navigation}) => {
           buttonPositive: 'OK',
         },
       );
-  
+
       // Return true if the permission is granted
       return status === PermissionsAndroid.RESULTS.GRANTED;
     } catch (error) {
@@ -477,49 +496,49 @@ const NewWorker2 = ({route, navigation}) => {
       includeExif: true,    // Needed to check orientation
       waitAnimationEnd: false,
     })
-    .then(async (selectedImages) => {
-      // Process each image to fix rotation if needed
-      const processedImages = await Promise.all(
-        selectedImages.map(async (img) => {
-          // Check EXIF orientation (if available)
-          const orientation = img.exif?.Orientation || 1;
-          
-          // Only rotate if needed (e.g., 90° or 270°)
-          let rotation = 0;
-          if (orientation === 6) rotation = 90;   // 90° CW
-          if (orientation === 8) rotation = -90;  // 90° CCW
-  
-          if (rotation !== 0) {
-            // Use a library like `expo-image-manipulator` to rotate
-            const manipulatedImg = await manipulateAsync(
-              img.path,
-              [{ rotate: rotation }],
-              { compress: 1, format: 'jpeg' }
-            );
+      .then(async (selectedImages) => {
+        // Process each image to fix rotation if needed
+        const processedImages = await Promise.all(
+          selectedImages.map(async (img) => {
+            // Check EXIF orientation (if available)
+            const orientation = img.exif?.Orientation || 1;
+
+            // Only rotate if needed (e.g., 90° or 270°)
+            let rotation = 0;
+            if (orientation === 6) rotation = 90;   // 90° CW
+            if (orientation === 8) rotation = -90;  // 90° CCW
+
+            if (rotation !== 0) {
+              // Use a library like `expo-image-manipulator` to rotate
+              const manipulatedImg = await manipulateAsync(
+                img.path,
+                [{ rotate: rotation }],
+                { compress: 1, format: 'jpeg' }
+              );
+              return {
+                uri: manipulatedImg.uri,
+                width: rotation === 90 || rotation === -90 ? img.height : img.width,
+                height: rotation === 90 || rotation === -90 ? img.width : img.height,
+                mime: 'image/jpeg',
+              };
+            }
+
+            // No rotation needed
             return {
-              uri: manipulatedImg.uri,
-              width: rotation === 90 || rotation === -90 ? img.height : img.width,
-              height: rotation === 90 || rotation === -90 ? img.width : img.height,
-              mime: 'image/jpeg',
+              uri: img.path,
+              width: img.width,
+              height: img.height,
+              mime: img.mime,
             };
-          }
-  
-          // No rotation needed
-          return {
-            uri: img.path,
-            width: img.width,
-            height: img.height,
-            mime: img.mime,
-          };
-        })
-      );
-  
-      // Update state with corrected images
-      set_images(prevImages => [...prevImages, ...processedImages]);
-    })
-    .catch(error => {
-      console.log('Error picking images:', error);
-    });
+          })
+        );
+
+        // Update state with corrected images
+        set_images(prevImages => [...prevImages, ...processedImages]);
+      })
+      .catch(error => {
+        console.log('Error picking images:', error);
+      });
   };
 
   // pickMultipleAgain = () => {
@@ -624,10 +643,15 @@ const NewWorker2 = ({route, navigation}) => {
 
   const ConfirmAlertingForNoPic = () => {
     set_showAlertForNoPic(false);
-    newWorker3();
+    set_no_image_verfied(true);
+  
+    setTimeout(() => {
+      newWorker3();
+    }, 300);
   };
+  
 
-  const openModal = ({fl}) => {
+  const openModal = ({ fl }) => {
     set_properties(properties.filter(item => item.name !== fl.value));
     set_normalField(fl);
     set_selectedNormalField(fl.value);
@@ -639,7 +663,7 @@ const NewWorker2 = ({route, navigation}) => {
     set_isModalVisible(false);
   };
 
-  const confirmModal = ({fl, value}) => {
+  const confirmModal = ({ fl, value }) => {
     let prop = {
       name: fl.value,
       value: value,
@@ -655,13 +679,13 @@ const NewWorker2 = ({route, navigation}) => {
     console.log(fl);
   };
 
-  const onDeletingingSingleCheckbox = ({fl}) => {
+  const onDeletingingSingleCheckbox = ({ fl }) => {
     console.log('must deleted');
     set_properties(properties.filter(item => item.name !== fl.value));
     console.log(fl);
   };
 
-  const onPressingSingleCheckbox = ({fl}) => {
+  const onPressingSingleCheckbox = ({ fl }) => {
     let prop = {
       name: fl.value,
       value: 1,
@@ -688,24 +712,24 @@ const NewWorker2 = ({route, navigation}) => {
     console.log(properties);
   };
 
-  const render_normal_fields_selected = ({fl}) => {
+  const render_normal_fields_selected = ({ fl }) => {
     const x = properties.find(function (item) {
       return item.name == fl.value;
     });
 
-    
-    
+
+
     if (x == null) {
       return <Icon active name="remove" />;
     } else if (x == ' ') {
       return <Icon active name="remove" />;
     } else {
 
-      
+
       return (
-       <Text style={{fontSize: 20, fontFamily: 'iransans'}}>
+        <Text style={{ fontSize: 20, fontFamily: 'iransans' }}>
           {x.name !== 'سال ساخت' ? formatNumber(x.value) : x.value}
-       </Text>
+        </Text>
       );
     }
   };
@@ -721,15 +745,15 @@ const NewWorker2 = ({route, navigation}) => {
       return normal_fields.map(fl => (
         <TouchableOpacity
           key={fl.value}
-          onPress={() => openModal({fl})}
+          onPress={() => openModal({ fl })}
           style={styles.single_normalFiled}>
           <Text
-            style={{fontWeight: '600', fontFamily: 'iransans', fontSize: 16}}>
-            {render_normal_fields_selected({fl})}
+            style={{ fontWeight: '600', fontFamily: 'iransans', fontSize: 16 }}>
+            {render_normal_fields_selected({ fl })}
           </Text>
           <Text
-            style={{fontWeight: '600', fontFamily: 'iransans', fontSize: 16}}>
-            {fl.special == 1 && <Text style={{color: 'red'}}> * </Text>}
+            style={{ fontWeight: '600', fontFamily: 'iransans', fontSize: 16 }}>
+            {fl.special == 1 && <Text style={{ color: 'red' }}> * </Text>}
             {fl.value}
           </Text>
         </TouchableOpacity>
@@ -774,9 +798,9 @@ const NewWorker2 = ({route, navigation}) => {
         <Box cardBody>
           <TouchableOpacity onPress={() => openFullScreenImage(img)}>
             <ImageBackground
-              source={{uri: img.uri}}
+              source={{ uri: img.uri }}
               resizeMode="contain"
-              style={{height: 100, width: 100, margin: 5}}>
+              style={{ height: 100, width: 100, margin: 5 }}>
               {index == 0 && (
                 <Button
                   width={100}
@@ -845,8 +869,8 @@ const NewWorker2 = ({route, navigation}) => {
       <View key={vd.uri}>
         <TouchableOpacity onPress={() => openVideoModal(vd)}>
           <ImageBackground
-            source={{uri: vd.uri}}
-            style={{height: 100, width: 100, margin: 5}}
+            source={{ uri: vd.uri }}
+            style={{ height: 100, width: 100, margin: 5 }}
           />
         </TouchableOpacity>
       </View>
@@ -898,8 +922,8 @@ const NewWorker2 = ({route, navigation}) => {
                 size="sm"
                 variant="unstyled"
                 onPress={closeFullScreenImage}
-                style={{zIndex: 10000}}
-                _text={{color: 'white'}}>
+                style={{ zIndex: 10000 }}
+                _text={{ color: 'white' }}>
                 <Icon
                   style={{
                     color: 'white',
@@ -913,7 +937,7 @@ const NewWorker2 = ({route, navigation}) => {
 
               {/* Full-Screen Image */}
               <ImageBackground
-                source={{uri: selectedImage.uri}}
+                source={{ uri: selectedImage.uri }}
                 style={styles.fullScreenImage}
                 resizeMode="contain"
               />
@@ -1008,7 +1032,7 @@ const NewWorker2 = ({route, navigation}) => {
               <View style={styles.videoModalContent}>
                 {selectedVideo && (
                   <VideoPlayer
-                    source={{uri: selectedVideo.uri}}
+                    source={{ uri: selectedVideo.uri }}
                     style={styles.videoPlayer}
                     controls
                     resizeMode="contain"
@@ -1108,7 +1132,7 @@ const NewWorker2 = ({route, navigation}) => {
           key={fl.id}>
           <View>
             {/* <Icon active name="remove" /> */}
-            <Text style={{padding: 10, fontWeight: '600'}}>{fl.value}</Text>
+            <Text style={{ padding: 10, fontWeight: '600' }}>{fl.value}</Text>
             <Select
               minWidth="100%"
               placeholder={renderPlaceHolder(fl)}
@@ -1144,14 +1168,14 @@ const NewWorker2 = ({route, navigation}) => {
           style={styles.checkboxsWrapper}
           animation="fadeInUpBig"
           key={fl.id}
-          onPress={() => onDeletingingSingleCheckbox({fl})}>
+          onPress={() => onDeletingingSingleCheckbox({ fl })}>
           <View style={styles.checkboxsChecked}>
             <Icon
-              style={{color: '#f9f9f9', fontSize: 24}}
+              style={{ color: '#f9f9f9', fontSize: 24 }}
               name="ios-checkbox"
             />
           </View>
-          <Text style={{fontWeight: '600', padding: 10, color: '#f9f9f9'}}>
+          <Text style={{ fontWeight: '600', padding: 10, color: '#f9f9f9' }}>
             {fl.value}{' '}
           </Text>
         </TouchableOpacity>
@@ -1162,11 +1186,11 @@ const NewWorker2 = ({route, navigation}) => {
           style={styles.uncheckboxsWrapper}
           animation="fadeInUpBig"
           key={fl.id}
-          onPress={() => onPressingSingleCheckbox({fl})}>
+          onPress={() => onPressingSingleCheckbox({ fl })}>
           <View style={styles.checkboxsChecked}>
-            <Icon style={{color: '#555', fontSize: 24}} name="stop-outline" />
+            <Icon style={{ color: '#555', fontSize: 24 }} name="stop-outline" />
           </View>
-          <Text style={{fontWeight: '600', padding: 10}}>{fl.value} </Text>
+          <Text style={{ fontWeight: '600', padding: 10 }}>{fl.value} </Text>
         </TouchableOpacity>
       );
     }
@@ -1189,7 +1213,7 @@ const NewWorker2 = ({route, navigation}) => {
     if (!beginUpload) {
       return (
         <>
-          <View style={{backgroundColor: 'white'}}>
+          <View style={{ backgroundColor: 'white' }}>
             <HStack
               px="5"
               py="3"
@@ -1201,7 +1225,7 @@ const NewWorker2 = ({route, navigation}) => {
                 <Text color="white" fontSize="15" fontWeight="bold">
                   <Icon
                     onPress={() => showAlerting()}
-                    style={{color: '#111', fontSize: 24}}
+                    style={{ color: '#111', fontSize: 24 }}
                     name="ios-close"
                   />
                 </Text>
@@ -1209,14 +1233,14 @@ const NewWorker2 = ({route, navigation}) => {
 
               <HStack>
                 <Text color="white" fontSize="17" fontWeight="bold">
-                  در دسته بندی  {formatCategoryName(catName)} 
+                  در دسته بندی  {formatCategoryName(catName)}
                 </Text>
               </HStack>
             </HStack>
             <Divider />
 
-            <FormControl style={{backgroundColor: 'white'}}>
-              <Text style={{color: 'gray', margin: 20, fontFamily: 'iransans'}}>
+            <FormControl style={{ backgroundColor: 'white' }}>
+              <Text style={{ color: 'gray', margin: 20, fontFamily: 'iransans' }}>
                 عنوان ملک (کوتاه و چشم گیر)
               </Text>
 
@@ -1246,10 +1270,10 @@ const NewWorker2 = ({route, navigation}) => {
                 placeholder="عنوان ملک را اینجا وارد کنید"
                 maxLength={60}
                 autoFocus
-                
+
               />
 
-              <View style={{backgroundColor: 'white'}}>
+              <View style={{ backgroundColor: 'white' }}>
                 <Text
                   style={{
                     color: 'gray',
@@ -1264,15 +1288,15 @@ const NewWorker2 = ({route, navigation}) => {
                   style={{
                     color: 'gray',
                     marginHorizontal: 20,
-                    marginBottom:20,
+                    marginBottom: 20,
                     fontFamily: 'iransans',
                     fontSize: 14,
                   }}>
-                 ملک هایی که عکس های با کیفیتی دارند در آجر تا ۵ برابر بیشتر دیده میشوند 
+                  ملک هایی که عکس های با کیفیتی دارند در آجر تا ۵ برابر بیشتر دیده میشوند
                 </Text>
                 {renderplusornot()}
               </View>
-              <View style={{backgroundColor: 'white'}}>
+              <View style={{ backgroundColor: 'white' }}>
                 <Text
                   style={{
                     color: 'gray',
@@ -1301,26 +1325,26 @@ const NewWorker2 = ({route, navigation}) => {
                  maxLength={13}
                /> */}
 
-               <Text
-                  style={{
-                    color: 'gray',
-                    margin: 20,
-                    fontFamily: 'iransans',
-                    fontSize: 18,
-                  }}>
-                    مشخصات ملک
-                 
-                </Text>
-              
               <Text
-                  style={{
-                    color: 'gray',
-                    marginHorizontal: 20,
-                    fontFamily: 'iransans',
-                    fontSize: 15,
-                  }}>
-                   فقط فیلدهایی که ستاره دارند اجباری میباشند، ولی با پر کردن هرچه بیشتر اطلاعات ملکی 
-                      شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی آجر امکان پردازش بهتری میدهید  
+                style={{
+                  color: 'gray',
+                  margin: 20,
+                  fontFamily: 'iransans',
+                  fontSize: 18,
+                }}>
+                مشخصات ملک
+
+                </Text>
+
+              <Text
+                style={{
+                  color: 'gray',
+                  marginHorizontal: 20,
+                  fontFamily: 'iransans',
+                  fontSize: 15,
+                }}>
+                فقط فیلدهایی که ستاره دارند اجباری میباشند، ولی با پر کردن هرچه بیشتر اطلاعات ملکی
+                شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی آجر امکان پردازش بهتری میدهید
                 </Text>
               {render_normal_fields()}
               {render_tick_fields()}
@@ -1359,11 +1383,11 @@ const NewWorker2 = ({route, navigation}) => {
           </View>
 
           <Button
-            style={{marginTop: 20, heigh: 50}}
+            style={{ marginTop: 20, heigh: 50 }}
             full
             outline
             onPress={() => newWorker3()}>
-            <Text style={{fontSize: 22, color: '#f1f1f1'}}>مرحله بعد</Text>
+            <Text style={{ fontSize: 22, color: '#f1f1f1' }}>مرحله بعد</Text>
           </Button>
         </>
       );
@@ -1444,7 +1468,7 @@ const NewWorker2 = ({route, navigation}) => {
           if (filtered) {
             let prop = {
               name: 'قیمت هر متر',
-              value: calculatedPricePerM2.toFixed(0), 
+              value: calculatedPricePerM2.toFixed(0),
               kind: 1,
               special: '1',
               order: '3',
@@ -1492,7 +1516,7 @@ const NewWorker2 = ({route, navigation}) => {
     const handleSubmit = () => {
       calculateAutomatic(normalField.value, predefine_fields_data);
 
-      confirmModal({fl: normalField, value: predefine_fields_data});
+      confirmModal({ fl: normalField, value: predefine_fields_data });
     };
 
     useEffect(() => {
@@ -1529,29 +1553,29 @@ const NewWorker2 = ({route, navigation}) => {
           onSubmitEditing={handleSubmit}
         /> */}
 
-<Input
-  ref={inputRef}
-  autoFocus
-  keyboardType="numeric"
-  style={styles.inputField}
-  placeholder="مقدار را وارد کنید"
-  returnKeyLabel={'search'}
-  maxLength={14}
-  onChangeText={text => {
-    // Remove any non-digit character
-    const numericText = text.replace(/[^0-9]/g, '');
-    if(numericText.length>0){
-      
-    }
-    set_predefine_fields_data(numericText);
-  }}
-  onSubmitEditing={handleSubmit}
-  _focus={{
-    backgroundColor: 'white',
-    borderColor: '#b92a31',
-    borderWidth: 2,
-  }}
-/>
+        <Input
+          ref={inputRef}
+          autoFocus
+          keyboardType="numeric"
+          style={styles.inputField}
+          placeholder="مقدار را وارد کنید"
+          returnKeyLabel={'search'}
+          maxLength={14}
+          onChangeText={text => {
+            // Remove any non-digit character
+            const numericText = text.replace(/[^0-9]/g, '');
+            if (numericText.length > 0) {
+
+            }
+            set_predefine_fields_data(numericText);
+          }}
+          onSubmitEditing={handleSubmit}
+          _focus={{
+            backgroundColor: 'white',
+            borderColor: '#b92a31',
+            borderWidth: 2,
+          }}
+        />
 
         {/* <Button
         full
@@ -2115,58 +2139,53 @@ const NewWorker2 = ({route, navigation}) => {
   //////////////////// end of number show in persian section
 
   return (
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled"> 
       {renderOrProgress()}
 
       <Modal
-  animationType={'fade'}
-  onBackdropPress={() => closeModal()}
-  style={styles.modal}
-  isVisible={isModalVisible}>
-  <View style={styles.modalContainer}>
-    <View style={styles.modalHeader}>
-      <View style={styles.headerButtons}>
-        <TouchableOpacity
-          onPress={() => {
-            calculateAutomatic(normalField.value, predefine_fields_data);
-            confirmModal({fl: normalField, value: predefine_fields_data});
-          }}
-          style={styles.confirmHeaderButton}>
-          <Text style={styles.confirmHeaderButtonText}>تایید</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => closeModal()}
-          style={styles.closeButton}>
-          <Text style={styles.closeButtonText}>×</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-    {renderModalView()}
-  </View>
-</Modal>
+        animationType={'fade'}
+        onBackdropPress={() => closeModal()}
+        style={styles.modal}
+        isVisible={isModalVisible}>
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                onPress={() => {
+                  calculateAutomatic(normalField.value, predefine_fields_data);
+                  confirmModal({ fl: normalField, value: predefine_fields_data });
+                }}
+                style={styles.confirmHeaderButton}>
+                <Text style={styles.confirmHeaderButtonText}>تایید</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => closeModal()}
+                style={styles.closeButton}>
+                <Text style={styles.closeButtonText}>×</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          {renderModalView()}
+        </View>
+      </Modal>
 
-      <AwesomeAlert
-        show={showAlert}
-        showProgress={false}
-        title="اخطار"
-        message="آیا از ثبت ملک خارج میشوید؟"
-        closeOnTouchOutside={true}
-        closeOnHardwareBackPress={false}
-        showCancelButton={true}
-        showConfirmButton={true}
-        cancelText="نه صبر کن"
-        confirmText="آره ، اطمینان دارم"
-        confirmButtonColor="#DD6B55"
-        onCancelPressed={() => {
-          hideAlerting();
-        }}
-        onConfirmPressed={() => {
-          hideAlerting();
-          navigation.pop();
-        }}
-      />
+      {/* <AwesomeAlert
+  show={showAlertForNoPic}
+  showProgress={false}
+  title="ثبت ملک بدون عکس"
+  message="ملک با عکس های مناسب به مراتب بیشتر دیده و به آن توجه خواهد شد"
+  closeOnTouchOutside={true}
+  closeOnHardwareBackPress={false}
+  showCancelButton={true}
+  showConfirmButton={true}
+  cancelText="نه صبر کن"
+  confirmText="آره ، اطمینان دارم"
+  confirmButtonColor="#DD6B55"
+  onCancelPressed={hideAlertingForNoPic}
+  onConfirmPressed={ConfirmAlertingForNoPic}
+/> */}
 
-      <AwesomeAlert
+      {/* <AwesomeAlert
         show={showAlertForNoPic}
         showProgress={false}
         title="ثبت ملک بدون عکس"
@@ -2184,13 +2203,34 @@ const NewWorker2 = ({route, navigation}) => {
         onConfirmPressed={() => {
           ConfirmAlertingForNoPic();
           set_no_image_verfied(true);
-         
+
 
           setTimeout(() => {
             newWorker3();
           }, 500); // 500 milliseconds = 0.5 seconds
         }}
-      />
+      /> */}
+
+{/* <AwesomeAlert
+  show={showAlertForNoPic}
+  showProgress={false}
+  title="ثبت ملک بدون عکس"
+  message="ملک با عکس های مناسب به مراتب بیشتر دیده و به آن توجه خواهد شد"
+  closeOnTouchOutside={true}
+  closeOnHardwareBackPress={false}
+  showCancelButton={true}
+  showConfirmButton={true}
+  cancelText="نه صبر کن"
+  confirmText="آره ، اطمینان دارم"
+  confirmButtonColor="#DD6B55"
+  onCancelPressed={() => {
+    hideAlertingForNoPic();
+  }}
+  onConfirmPressed={() => {
+    ConfirmAlertingForNoPic();
+  }}
+/> */}
+
 
       <Actionsheet isOpen={isOpen} onClose={onClose}>
         <Actionsheet.Content>

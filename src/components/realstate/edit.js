@@ -98,7 +98,10 @@ const Edit = ({ route, navigation }) => {
           AsyncStorage.setItem('realstate', realestateName);
           AsyncStorage.setItem('profile_complete', 'true');
           setLoading(false);
-          navigation.navigate('Base');
+          // navigation.navigate('Base');
+          navigation.navigate('پروفایل');
+          
+
         })
         .catch(() => {
           showToast('متاسفانه مشکلی پیش آمده ، مجددا امتحان کنید', 'error');

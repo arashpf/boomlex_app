@@ -245,8 +245,18 @@ const EditWorker = ({route, navigation}) => {
           );
         },
       });
-    } else if (images.length < 1) {
-      set_showAlertForNoPic(true);
+    } else if (images.length < 1) { 
+      toast.show({
+        render: () => {
+          return (
+            <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
+              <Text style={{ color: 'white', fontSize: 16 }}>
+                حد اقل یک عکس انتخاب کنید
+              </Text>
+            </Box>
+          );
+        },
+      });
     } else {
       if (0) {
         navigation.navigate('Rlogin');
@@ -1332,7 +1342,7 @@ const EditWorker = ({route, navigation}) => {
                 value={title}
                 onChangeText={title => set_title(title)}
                 placeholder="عنوان ملک را اینجا وارد کنید"
-                maxLength={30}
+                maxLength={60}
               />
 
               {render_normal_fields()}
@@ -2022,7 +2032,7 @@ const EditWorker = ({route, navigation}) => {
   //////////////////// end of number show in persian section
 
   return (
-    <ScrollView>
+    <ScrollView keyboardShouldPersistTaps="handled">
       {renderOrProgress()}
 
       <Modal
@@ -2030,10 +2040,26 @@ const EditWorker = ({route, navigation}) => {
         onBackdropPress={() => closeModal()}
         style={styles.modal}
         isVisible={isModalVisible}>
-        {/* <Button style={{backgroundColor:'white',justifyContent:'flex-start'}} onPress= { () => this.closeModal()}>
-              </Button> */}
-
-        {renderModalView()}
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                onPress={() => {
+                  calculateAutomatic(normalField.value, predefine_fields_data);
+                  confirmModal({ fl: normalField, value: predefine_fields_data });
+                }}
+                style={styles.confirmHeaderButton}>
+                <Text style={styles.confirmHeaderButtonText}>تایید</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => closeModal()}
+                style={styles.closeButton}>
+                <Text style={styles.closeButtonText}>×</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          {renderModalView()}
+        </View>
       </Modal>
 
       <AwesomeAlert
@@ -2245,7 +2271,7 @@ const styles = StyleSheet.create({
   imagedAddIcon: {
     padding: 15,
     margin: 5,
-    borderColor: 'gray',
+    borderColor: '#b92a31',
     borderStyle: 'dashed',
     borderWidth: 1,
 
@@ -2381,27 +2407,36 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  videoContainer: {
-    margin: 5,
+  headerButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
   },
-  thumbnailContainer: {
-    position: 'relative',
+  confirmHeaderButton: {
+    backgroundColor: '#b92a31',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
-  videoThumbnail: {
-    height: 100,
-    width: 100,
-    backgroundColor: '#eee',
-    borderRadius: 4,
+  confirmHeaderButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    fontFamily: 'iransans',
   },
-  playIcon: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  closeButton: {
+    width: 36,
+    height: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: '#f5f5f5',
+    borderRadius: 18,
+  },
+  closeButtonText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
   },
 });
 

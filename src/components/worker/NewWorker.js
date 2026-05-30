@@ -173,7 +173,12 @@ const NewWorker = ({ route, navigation }) => {
             </Box>
           ),
         });
-        navigation.navigate('RDashborad');
+         navigation.navigate('RDashborad');
+
+        
+        navigation.navigate('پروفایل');
+
+        //  navigation.navigate('EditRealstate', {userId: data.id});
         return;
       }
 

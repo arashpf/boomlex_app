@@ -1,3 +1,4 @@
+
 import * as React from 'react';
 import Icon from 'react-native-vector-icons/Ionicons';
 import AppIntroSlider from 'react-native-app-intro-slider';
@@ -8,7 +9,9 @@ import {
   Image,
   Animated,
   Easing,
-  TouchableOpacity
+  TouchableOpacity,
+  PermissionsAndroid,
+  Platform,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -19,7 +22,7 @@ const slides = [
     text: 'آجر فراتر از یک آگهی',
     image: require('../assets/intro/ajour-logo.png'),
     backgroundColor: '#b92a31',
-    icon: 'home'
+    icon: 'home',
   },
   {
     key: 'two',
@@ -27,7 +30,7 @@ const slides = [
     text: 'بدون محدودیت در زمان و مکان بازدید کنید',
     image: require('../assets/intro/virtual-tour.jpeg'),
     backgroundColor: '#e89d4e',
-    icon: 'camera'
+    icon: 'camera',
   },
   {
     key: 'three',
@@ -35,7 +38,7 @@ const slides = [
     text: 'دیگه وقتشه املاکتو دیجیتال کنی و هر جا روی هر پلتفرمی به تمامی فایل هات دسترسی داشته باشی و خیلی راحت بدون اینکه فایلات پاک بشه ، اونارو برا مشتریات بفرستی ',
     image: require('../assets/intro/share.jpg'),
     backgroundColor: '#b92a31',
-    icon: 'share'
+    icon: 'share',
   },
   {
     key: 'four',
@@ -43,9 +46,11 @@ const slides = [
     text: 'وسعت یک کشور در دستان شما',
     image: require('../assets/intro/phone-red.png'),
     backgroundColor: '#b92a31',
-    icon: 'map'
+    icon: 'map',
   },
 ];
+
+const ANDROID_POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS';
 
 const Entro = ({navigation}) => {
   const fadeAnim = new Animated.Value(0);
@@ -56,7 +61,7 @@ const Entro = ({navigation}) => {
     fadeAnim.setValue(0);
     slideAnim.setValue(100);
     scaleAnim.setValue(0.8);
-    
+
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -73,11 +78,41 @@ const Entro = ({navigation}) => {
         toValue: 1,
         friction: 4,
         useNativeDriver: true,
-      })
+      }),
     ]).start();
   };
 
+  const requestNotificationPermissionAndroid = async () => {
+    // Only needed on Android 13+ (API 33+)
+    if (!(Platform.OS === 'android' && Platform.Version >= 33)) return;
+
+    try {
+      const alreadyGranted = await PermissionsAndroid.check(
+        ANDROID_POST_NOTIFICATIONS,
+      );
+      if (alreadyGranted) return;
+
+      const result = await PermissionsAndroid.request(
+        ANDROID_POST_NOTIFICATIONS,
+        {
+          // Option 3 (real-estate focused)
+          title: 'اعلان‌های آجر',
+          message:
+            'برای اطلاع از فایل‌های جدید، پیام‌های مشتری و وضعیت بازدیدها، لطفاً اجازه ارسال اعلان را فعال کنید.',
+          buttonPositive: 'فعال‌سازی',
+          buttonNegative: 'فعلاً نه',
+        },
+      );
+
+      console.log('Notification permission result:', result);
+    } catch (e) {
+      console.log('Notification permission error:', e);
+    }
+  };
+
   const StartApp = async () => {
+    await requestNotificationPermissionAndroid();
+
     await AsyncStorage.setItem('id_visitbefore', 'true');
     navigation.reset({
       index: 0,
@@ -85,33 +120,29 @@ const Entro = ({navigation}) => {
     });
   };
 
-  renderItem = ({item, index}) => {
+  const renderItem = ({item, index}) => {
     animateIn();
-    
+
     return (
       <View style={[styles.slide, {backgroundColor: item.backgroundColor}]}>
-        <Animated.View 
+        <Animated.View
           style={[
             styles.contentContainer,
             {
               opacity: fadeAnim,
-              transform: [
-                {translateY: slideAnim},
-                {scale: scaleAnim}
-              ]
-            }
-          ]}
-        >
+              transform: [{translateY: slideAnim}, {scale: scaleAnim}],
+            },
+          ]}>
           <View style={styles.header}>
             <Icon name={item.icon} size={40} color="white" style={styles.icon} />
             <Text style={styles.title}>{item.title}</Text>
           </View>
-          
+
           <Text style={styles.text}>{item.text}</Text>
-          
+
           <Animated.View style={[styles.imageContainer, {opacity: fadeAnim}]}>
-            <Image 
-              source={item.image} 
+            <Image
+              source={item.image}
               style={styles.image}
               resizeMode="contain"
             />
@@ -119,10 +150,9 @@ const Entro = ({navigation}) => {
 
           {index === slides.length - 1 && (
             <TouchableOpacity
-              onPress={() => StartApp()}
+              onPress={StartApp}
               style={styles.startButton}
-              activeOpacity={0.7}
-            >
+              activeOpacity={0.7}>
               <Text style={styles.startButtonText}>شروع کنید</Text>
               <Icon name="arrow-forward" size={20} color="white" />
             </TouchableOpacity>
@@ -132,7 +162,7 @@ const Entro = ({navigation}) => {
     );
   };
 
-  onDone = () => {
+  const onDone = () => {
     StartApp();
   };
 
@@ -209,7 +239,7 @@ const styles = StyleSheet.create({
     height: 300,
     borderRadius: 10,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 5 },
+    shadowOffset: {width: 0, height: 5},
     shadowOpacity: 0.3,
     shadowRadius: 10,
   },
