@@ -160,7 +160,7 @@ const Base = ({navigation}) => {
           renderItem={({ item }) => (
             <RealEstateCard realstate={item} circle_size={140} />
           )}
-          title="بهترین مشاورین املاک منطقه"
+          title="بهترین مشاورین  منطقه"
         />
 
         <HorizontalCarousel
