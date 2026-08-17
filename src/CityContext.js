@@ -16,7 +16,7 @@ export const CityProvider = ({ children }) => {
         if (savedCity) {
           const parsedCity = JSON.parse(savedCity);
           // Validate city structure
-          if (parsedCity?.id && parsedCity?.title) {
+          if (parsedCity?.id && parsedCity?.title) { 
             setCurrentCity(parsedCity);
           } else {
             // Clear invalid data

@@ -1,5 +1,5 @@
-
 import * as React from 'react';
+import { useRef, useState, useEffect } from 'react';
 import Icon from 'react-native-vector-icons/Ionicons';
 import AppIntroSlider from 'react-native-app-intro-slider';
 import {
@@ -15,75 +15,77 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+const C_PRIMARY = '#a92b31';
+const C_GRAY_LIGHT = '#f5f5f7';
+const C_GRAY_TEXT = '#6b7280';
+const C_WHITE = '#ffffff';
+const C_DARK = '#1f2937';
+
 const slides = [
   {
     key: 'one',
-    title: 'مشاور املاک هوشمند آجر',
-    text: 'آجر فراتر از یک آگهی',
+    title: 'آجر، فراتر از یک آگهی املاک',
+    text: '',
     image: require('../assets/intro/ajour-logo.png'),
-    backgroundColor: '#b92a31',
-    icon: 'home',
+    isLogo: true,
   },
   {
     key: 'two',
-    title: 'تجربه ای شیرین از بازدید ملک',
-    text: 'بدون محدودیت در زمان و مکان بازدید کنید',
-    image: require('../assets/intro/virtual-tour.jpeg'),
-    backgroundColor: '#e89d4e',
-    icon: 'camera',
+    title: 'آپارتمان‌های کارشناسی‌شده',
+    text: 'در شهر و محله شما',
+    image: require('../assets/intro/share.jpg'),
+    
   },
   {
     key: 'three',
-    title: 'سیستم فایلینگ حرفه ای املاک ',
-    text: 'دیگه وقتشه املاکتو دیجیتال کنی و هر جا روی هر پلتفرمی به تمامی فایل هات دسترسی داشته باشی و خیلی راحت بدون اینکه فایلات پاک بشه ، اونارو برا مشتریات بفرستی ',
-    image: require('../assets/intro/share.jpg'),
-    backgroundColor: '#b92a31',
-    icon: 'share',
+    title: 'فیلترهای حرفه‌ای',
+    text: 'برای یافتن نتیجه دلخواه',
+    image: require('../assets/intro/virtual-tour.jpeg'),
+    
   },
   {
     key: 'four',
-    title: 'نقشه تعاملی',
-    text: 'وسعت یک کشور در دستان شما',
+    title: 'امکان سپردن به آجر',
+    text: 'تنها با یک فرم ساده\nیک بار بسپار، بقیش با آجر',
     image: require('../assets/intro/phone-red.png'),
-    backgroundColor: '#b92a31',
-    icon: 'map',
   },
 ];
 
 const ANDROID_POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS';
 
-const Entro = ({navigation}) => {
-  const fadeAnim = new Animated.Value(0);
-  const slideAnim = new Animated.Value(100);
-  const scaleAnim = new Animated.Value(0.8);
+const Entro = ({ navigation }) => {
+  const sliderRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const isLast = activeIndex >= slides.length - 1;
 
-  const animateIn = () => {
-    fadeAnim.setValue(0);
-    slideAnim.setValue(100);
-    scaleAnim.setValue(0.8);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(60)).current;
+  const scaleAnim = useRef(new Animated.Value(0.92)).current;
 
+  // انیمیشن فقط یک‌بار هنگام mount اجرا می‌شود
+  useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 800,
+        duration: 600,
         useNativeDriver: true,
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
-        duration: 800,
-        easing: Easing.out(Easing.exp),
+        duration: 600,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.spring(scaleAnim, {
         toValue: 1,
-        friction: 4,
+        friction: 5,
+        tension: 60,
         useNativeDriver: true,
       }),
     ]).start();
-  };
+  }, [fadeAnim, slideAnim, scaleAnim]);
 
   const requestNotificationPermissionAndroid = async () => {
-    // Only needed on Android 13+ (API 33+)
     if (!(Platform.OS === 'android' && Platform.Version >= 33)) return;
 
     try {
@@ -92,19 +94,13 @@ const Entro = ({navigation}) => {
       );
       if (alreadyGranted) return;
 
-      const result = await PermissionsAndroid.request(
-        ANDROID_POST_NOTIFICATIONS,
-        {
-          // Option 3 (real-estate focused)
-          title: 'اعلان‌های آجر',
-          message:
-            'برای اطلاع از فایل‌های جدید، پیام‌های مشتری و وضعیت بازدیدها، لطفاً اجازه ارسال اعلان را فعال کنید.',
-          buttonPositive: 'فعال‌سازی',
-          buttonNegative: 'فعلاً نه',
-        },
-      );
-
-      console.log('Notification permission result:', result);
+      await PermissionsAndroid.request(ANDROID_POST_NOTIFICATIONS, {
+        title: 'اعلان‌های آجر',
+        message:
+          'آجر برای ارسال نوتیفیکیشن به دسترسی نیاز دارد. فقط اطلاعات مهم و ضروری برای شما ارسال خواهد شد.',
+        buttonPositive: 'اجازه می‌دهم',
+        buttonNegative: 'فعلاً نه',
+      });
     } catch (e) {
       console.log('Notification permission error:', e);
     }
@@ -112,178 +108,237 @@ const Entro = ({navigation}) => {
 
   const StartApp = async () => {
     await requestNotificationPermissionAndroid();
-
     await AsyncStorage.setItem('id_visitbefore', 'true');
     navigation.reset({
       index: 0,
-      routes: [{name: 'Base'}],
+      routes: [{name: 'CitySelection'}],
     });
   };
 
-  const renderItem = ({item, index}) => {
-    animateIn();
 
+  
+
+  // const StartApp = async () => {
+  //   await AsyncStorage.setItem('id_visitbefore', 'true');
+  //   navigation.reset({
+  //     index: 0,
+  //     routes: [{name: 'Base'}],
+  //   });
+  // };
+
+  const goNext = () => {
+    if (isLast) {
+      StartApp();
+      return;
+    }
+
+    const nextIndex = activeIndex + 1;
+    setActiveIndex(nextIndex);
+    sliderRef.current?.goToSlide(nextIndex);
+  };
+
+  const renderItem = ({ item }) => {
     return (
-      <View style={[styles.slide, {backgroundColor: item.backgroundColor}]}>
+      <View style={styles.slide}>
         <Animated.View
           style={[
             styles.contentContainer,
             {
               opacity: fadeAnim,
-              transform: [{translateY: slideAnim}, {scale: scaleAnim}],
+              transform: [{ translateY: slideAnim }, { scale: scaleAnim }],
             },
           ]}>
-          <View style={styles.header}>
-            <Icon name={item.icon} size={40} color="white" style={styles.icon} />
-            <Text style={styles.title}>{item.title}</Text>
+          <View style={styles.imageWrapper}>
+            {item.isLogo ? (
+              <View style={styles.logoHero}>
+                <Image
+                  source={item.image}
+                  style={styles.logoHeroImg}
+                  resizeMode="contain"
+                />
+              </View>
+            ) : (
+              <Image
+                source={item.image}
+                style={styles.image}
+                resizeMode="contain"
+              />
+            )}
           </View>
 
-          <Text style={styles.text}>{item.text}</Text>
-
-          <Animated.View style={[styles.imageContainer, {opacity: fadeAnim}]}>
-            <Image
-              source={item.image}
-              style={styles.image}
-              resizeMode="contain"
-            />
-          </Animated.View>
-
-          {index === slides.length - 1 && (
-            <TouchableOpacity
-              onPress={StartApp}
-              style={styles.startButton}
-              activeOpacity={0.7}>
-              <Text style={styles.startButtonText}>شروع کنید</Text>
-              <Icon name="arrow-forward" size={20} color="white" />
-            </TouchableOpacity>
-          )}
+          <View style={styles.textBlock}>
+            <Text style={styles.title}>{item.title}</Text>
+            {item.text ? <Text style={styles.text}>{item.text}</Text> : null}
+          </View>
         </Animated.View>
       </View>
     );
   };
 
-  const onDone = () => {
-    StartApp();
-  };
+  const renderBottomButton = (label) => (
+    <TouchableOpacity
+      style={styles.ctaButton}
+      onPress={goNext}
+      activeOpacity={0.85}>
+      <Text style={styles.ctaText}>{label}</Text>
+      {/* <Icon
+        name="arrow-forward"
+        size={20}
+        color={C_WHITE}
+        style={styles.ctaIcon}
+      /> */}
+    </TouchableOpacity>
+  );
 
   return (
-    <AppIntroSlider
-      nextLabel="بعدی"
-      doneLabel="شروع"
-      renderItem={renderItem}
-      data={slides}
-      onDone={onDone}
-      activeDotStyle={styles.activeDot}
-      dotStyle={styles.dot}
-      renderNextButton={() => (
-        <View style={styles.button}>
-          <Text style={styles.buttonText}>بعدی</Text>
+    <View style={styles.container}>
+      <AppIntroSlider
+        ref={sliderRef}
+        data={slides}
+        renderItem={renderItem}
+        onSlideChange={(index) => setActiveIndex(index)}
+        showNextButton={false}
+        showDoneButton={false}
+        showPrevButton={false}
+        bottomButton
+      />
+
+      <View style={styles.footer}>
+        <View style={styles.dotsRow}>
+          {slides.map((s, i) => (
+            <View
+              key={s.key}
+              style={[styles.dot, i === activeIndex && styles.dotActive]}
+            />
+          ))}
         </View>
-      )}
-      renderDoneButton={() => (
-        <View style={styles.button}>
-          <Text style={styles.buttonText}>شروع</Text>
-        </View>
-      )}
-    />
+
+        {renderBottomButton(isLast ? 'شروع کنید' : 'ادامه')}
+      </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: C_WHITE,
+  },
   slide: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
+    backgroundColor: C_WHITE,
   },
   contentContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
+    flex: 1,
+    paddingTop: 40,
   },
-  header: {
-    flexDirection: 'row-reverse',
+  imageWrapper: {
+    width: '100%',
     alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: 'center',
+    marginBottom: 30,
   },
-  icon: {
-    marginLeft: 10,
+  image: {
+    width: 280,
+    height: 250,
+    borderRadius: 20,
+    resizeMode: 'contain',
+  },
+  logoHero: {
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: C_GRAY_LIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: C_PRIMARY,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  logoHeroImg: {
+    width: 150,
+    height: 110,
+    resizeMode: 'contain',
+  },
+  textBlock: {
+    alignItems: 'center',
+    paddingHorizontal: 10,
   },
   title: {
     fontSize: 24,
-    color: 'white',
-    fontFamily: 'iransans-bold',
+    color: C_DARK,
+    fontFamily: 'Vazirmatn-Bold',
     textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: {width: 1, height: 1},
-    textShadowRadius: 2,
+    lineHeight: 34,
   },
   text: {
-    color: 'white',
+    color: C_GRAY_TEXT,
     textAlign: 'center',
-    fontSize: 18,
-    fontFamily: 'iransans',
-    lineHeight: 28,
-    marginBottom: 30,
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    padding: 15,
-    borderRadius: 10,
+    fontSize: 15,
+    fontFamily: 'yekan',
+    lineHeight: 26,
+    marginTop: 14,
+    paddingHorizontal: 8,
   },
-  imageContainer: {
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  image: {
-    width: 300,
-    height: 300,
-    borderRadius: 10,
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 30,
+    backgroundColor: C_WHITE,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 5},
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 10,
   },
-  startButton: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 25,
-    borderWidth: 2,
-    borderColor: 'white',
-    marginTop: 20,
-  },
-  startButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontFamily: 'iransans-bold',
-    marginRight: 10,
-  },
-  button: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    padding: 10,
-    borderRadius: 20,
-    width: 80,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: 'white',
-    fontFamily: 'iransans',
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 16,
   },
   dot: {
-    backgroundColor: 'rgba(255,255,255,0.3)',
     width: 8,
     height: 8,
     borderRadius: 4,
-    marginHorizontal: 4,
+    backgroundColor: '#d1d5db',
+    marginHorizontal: 5,
   },
-  activeDot: {
-    backgroundColor: 'white',
-    width: 20,
+  dotActive: {
+    backgroundColor: C_PRIMARY,
+    width: 24,
     height: 8,
     borderRadius: 4,
-    marginHorizontal: 4,
+  },
+  ctaButton: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: C_PRIMARY,
+    paddingVertical: 16,
+    borderRadius: 14,
+    width: '100%',
+  },
+  ctaText: {
+    color: C_WHITE,
+    fontSize: 18,
+    fontFamily: 'yekan',
+  },
+  ctaIcon: {
+    marginLeft: 8,
   },
 });
 

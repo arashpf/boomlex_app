@@ -19,6 +19,7 @@ public class MainActivity extends ReactActivity {
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    setTheme(R.style.AppTheme);
     super.onCreate(null);
     AppCenter.start(getApplication(), "d330b3c1-e301-4929-8e53-d0d70d9eab73", Analytics.class, Crashes.class);
   }

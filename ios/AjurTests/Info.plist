@@ -20,5 +20,17 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Vazirmatn-ExtraLight.ttf</string>
+		<string>Vazirmatn-Bold.ttf</string>
+		<string>Vazirmatn-Thin.ttf</string>
+		<string>BYekan+.ttf</string>
+		<string>Vazirmatn-Medium.ttf</string>
+		<string>Vazirmatn-Black.ttf</string>
+		<string>BYekan+ Bold.ttf</string>
+		<string>IranYekan.ttf</string>
+		<string>Av.ttf</string>
+	</array>
 </dict>
 </plist>

@@ -16,6 +16,26 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		F0F88C2D20A4456193E0AB1E /* iransans.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B857F7FE7FEB4D218E2999AC /* iransans.ttf */; };
 		5C8328456F7E4293A8F354D7 /* yekan.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E98795D3C0424C18BF89853B /* yekan.ttf */; };
+		58B8F78797F543EE89D626E0 /* Vazirmatn-ExtraLight.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 88FA64A919944E649D7B0178 /* Vazirmatn-ExtraLight.ttf */; };
+		5B26D7C1F52F4CCBBB60E9EF /* Vazirmatn-ExtraLight.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 88FA64A919944E649D7B0178 /* Vazirmatn-ExtraLight.ttf */; };
+		10DD965CC4D24F3C92DF27BA /* Vazirmatn-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A017217A8BAC424389E8A9E8 /* Vazirmatn-Bold.ttf */; };
+		716069A5FEDE45FD9F545879 /* Vazirmatn-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A017217A8BAC424389E8A9E8 /* Vazirmatn-Bold.ttf */; };
+		85BB13F4F33B4E9EAE0758CF /* Vazirmatn-Thin.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3FD63B56726A448096691E93 /* Vazirmatn-Thin.ttf */; };
+		279EC470CE4C4D0489D1F788 /* Vazirmatn-Thin.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3FD63B56726A448096691E93 /* Vazirmatn-Thin.ttf */; };
+		ED7314FDA40242C584D80F5D /* BYekan+.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E498F0D527BB47B8A9E16601 /* BYekan+.ttf */; };
+		F2E6B5430A4641939952A87F /* BYekan+.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E498F0D527BB47B8A9E16601 /* BYekan+.ttf */; };
+		9D1E67ECD6A14136B7F115BD /* Vazirmatn-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EC536EB8BC6346CE8A8BFDDB /* Vazirmatn-Medium.ttf */; };
+		585B203A74F74BF5BF7D2938 /* Vazirmatn-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EC536EB8BC6346CE8A8BFDDB /* Vazirmatn-Medium.ttf */; };
+		EA57054FF8CD4B24A31B9E06 /* Vazirmatn-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E54521F6BA8A4C3A99C518AF /* Vazirmatn-Black.ttf */; };
+		8269853C69404E42864A8771 /* Vazirmatn-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E54521F6BA8A4C3A99C518AF /* Vazirmatn-Black.ttf */; };
+		692536C214B7404ABC28D52D /* BYekan+ Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EE249121C21448909D87D69E /* BYekan+ Bold.ttf */; };
+		EA1CD06D54924FD98CF86FE2 /* BYekan+ Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EE249121C21448909D87D69E /* BYekan+ Bold.ttf */; };
+		FB74763C307349F0B0092A11 /* IranYekan.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B185CE398C014D1F9BDF993A /* IranYekan.ttf */; };
+		A737910677BE44BEBA7D783F /* IranYekan.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B185CE398C014D1F9BDF993A /* IranYekan.ttf */; };
+		81C41CCA17A84C468DB3FED3 /* Av.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10503634DDC143399823576F /* Av.ttf */; };
+		37AA7DE4F30940979CA4CD23 /* Av.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10503634DDC143399823576F /* Av.ttf */; };
+		45D39A77939A45358D746156 /* Av.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = B63BA44937AE4FF4AF89882A /* Av.woff2 */; };
+		4BB70BC73AAA449A8EB3FE89 /* Av.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = B63BA44937AE4FF4AF89882A /* Av.woff2 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +68,16 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		B857F7FE7FEB4D218E2999AC /* iransans.ttf */ = {isa = PBXFileReference; name = "iransans.ttf"; path = "../assets/fonts/iransans.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 		E98795D3C0424C18BF89853B /* yekan.ttf */ = {isa = PBXFileReference; name = "yekan.ttf"; path = "../assets/fonts/yekan.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		88FA64A919944E649D7B0178 /* Vazirmatn-ExtraLight.ttf */ = {isa = PBXFileReference; name = "Vazirmatn-ExtraLight.ttf"; path = "../assets/fonts/Vazirmatn-ExtraLight.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		A017217A8BAC424389E8A9E8 /* Vazirmatn-Bold.ttf */ = {isa = PBXFileReference; name = "Vazirmatn-Bold.ttf"; path = "../assets/fonts/Vazirmatn-Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		3FD63B56726A448096691E93 /* Vazirmatn-Thin.ttf */ = {isa = PBXFileReference; name = "Vazirmatn-Thin.ttf"; path = "../assets/fonts/Vazirmatn-Thin.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		E498F0D527BB47B8A9E16601 /* BYekan+.ttf */ = {isa = PBXFileReference; name = "BYekan+.ttf"; path = "../assets/fonts/BYekan+.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		EC536EB8BC6346CE8A8BFDDB /* Vazirmatn-Medium.ttf */ = {isa = PBXFileReference; name = "Vazirmatn-Medium.ttf"; path = "../assets/fonts/Vazirmatn-Medium.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		E54521F6BA8A4C3A99C518AF /* Vazirmatn-Black.ttf */ = {isa = PBXFileReference; name = "Vazirmatn-Black.ttf"; path = "../assets/fonts/Vazirmatn-Black.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		EE249121C21448909D87D69E /* BYekan+ Bold.ttf */ = {isa = PBXFileReference; name = "BYekan+ Bold.ttf"; path = "../assets/fonts/BYekan+ Bold.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		B185CE398C014D1F9BDF993A /* IranYekan.ttf */ = {isa = PBXFileReference; name = "IranYekan.ttf"; path = "../assets/fonts/IranYekan.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		10503634DDC143399823576F /* Av.ttf */ = {isa = PBXFileReference; name = "Av.ttf"; path = "../assets/fonts/Av.ttf"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
+		B63BA44937AE4FF4AF89882A /* Av.woff2 */ = {isa = PBXFileReference; name = "Av.woff2"; path = "../assets/fonts/Av.woff2"; sourceTree = "<group>"; fileEncoding = undefined; lastKnownFileType = unknown; explicitFileType = undefined; includeInIndex = 0; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -158,6 +188,16 @@
 			children = (
 				B857F7FE7FEB4D218E2999AC /* iransans.ttf */,
 				E98795D3C0424C18BF89853B /* yekan.ttf */,
+				88FA64A919944E649D7B0178 /* Vazirmatn-ExtraLight.ttf */,
+				A017217A8BAC424389E8A9E8 /* Vazirmatn-Bold.ttf */,
+				3FD63B56726A448096691E93 /* Vazirmatn-Thin.ttf */,
+				E498F0D527BB47B8A9E16601 /* BYekan+.ttf */,
+				EC536EB8BC6346CE8A8BFDDB /* Vazirmatn-Medium.ttf */,
+				E54521F6BA8A4C3A99C518AF /* Vazirmatn-Black.ttf */,
+				EE249121C21448909D87D69E /* BYekan+ Bold.ttf */,
+				B185CE398C014D1F9BDF993A /* IranYekan.ttf */,
+				10503634DDC143399823576F /* Av.ttf */,
+				B63BA44937AE4FF4AF89882A /* Av.woff2 */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -250,6 +290,16 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5B26D7C1F52F4CCBBB60E9EF /* Vazirmatn-ExtraLight.ttf in Resources */,
+				716069A5FEDE45FD9F545879 /* Vazirmatn-Bold.ttf in Resources */,
+				279EC470CE4C4D0489D1F788 /* Vazirmatn-Thin.ttf in Resources */,
+				F2E6B5430A4641939952A87F /* BYekan+.ttf in Resources */,
+				585B203A74F74BF5BF7D2938 /* Vazirmatn-Medium.ttf in Resources */,
+				8269853C69404E42864A8771 /* Vazirmatn-Black.ttf in Resources */,
+				EA1CD06D54924FD98CF86FE2 /* BYekan+ Bold.ttf in Resources */,
+				A737910677BE44BEBA7D783F /* IranYekan.ttf in Resources */,
+				37AA7DE4F30940979CA4CD23 /* Av.ttf in Resources */,
+				4BB70BC73AAA449A8EB3FE89 /* Av.woff2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -261,6 +311,16 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				F0F88C2D20A4456193E0AB1E /* iransans.ttf in Resources */,
 				5C8328456F7E4293A8F354D7 /* yekan.ttf in Resources */,
+				58B8F78797F543EE89D626E0 /* Vazirmatn-ExtraLight.ttf in Resources */,
+				10DD965CC4D24F3C92DF27BA /* Vazirmatn-Bold.ttf in Resources */,
+				85BB13F4F33B4E9EAE0758CF /* Vazirmatn-Thin.ttf in Resources */,
+				ED7314FDA40242C584D80F5D /* BYekan+.ttf in Resources */,
+				9D1E67ECD6A14136B7F115BD /* Vazirmatn-Medium.ttf in Resources */,
+				EA57054FF8CD4B24A31B9E06 /* Vazirmatn-Black.ttf in Resources */,
+				692536C214B7404ABC28D52D /* BYekan+ Bold.ttf in Resources */,
+				FB74763C307349F0B0092A11 /* IranYekan.ttf in Resources */,
+				81C41CCA17A84C468DB3FED3 /* Av.ttf in Resources */,
+				45D39A77939A45358D746156 /* Av.woff2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -84,6 +84,9 @@ import WebViewScreen from './src/components/WebViewScreen';
 
 import UpdateModal from "./src/UpdateModal";
 
+import CitySelection from './src/components/CitySelection';
+
+
 
 
 
@@ -1042,6 +1045,12 @@ const linking = {
               component={Entro}
               options={{title: 'Entro section'}}
             />
+
+              <Stack.Screen
+                name="CitySelection"
+                component={CitySelection}
+                options={{title: 'انتخاب شهر'}}
+              />
 
             <Stack.Screen
               name="ControlPanel"
