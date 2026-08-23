@@ -1,0 +1,1114 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ImageBackground,
+  Dimensions,
+} from 'react-native';
+import {
+  FormControl,
+  Input,
+  TextArea,
+  Box,
+  Button,
+  Select,
+  Actionsheet,
+  useDisclose,
+  HStack,
+  Divider,
+} from 'native-base';
+import Icon from 'react-native-vector-icons/Ionicons';
+import Spinner from 'react-native-spinkit';
+import Video from 'react-native-video';
+import Modal from 'react-native-modal';
+import styles from './styles';
+import VideoTrimmer from '../parts/VideoTrimmer'; // <-- اضافه کردن این خط
+
+const { width, height } = Dimensions.get('window');
+
+// کامپوننت انتخاب دسته بندی
+export const CategorySelector = ({ selectedCategory, onPress, formatCategoryName }) => {
+  return (
+    <>
+      <Text style={styles.label}>
+        دسته بندی ملک <Text style={styles.required}>*</Text>
+      </Text>
+      <TouchableOpacity onPress={onPress} style={styles.categorySelector}>
+        <Icon name="chevron-forward-outline" size={24} color="#bc323b" />
+        <Text
+          style={[
+            styles.categorySelectorText,
+            selectedCategory ? styles.categorySelectorSelected : styles.categorySelectorPlaceholder,
+          ]}
+        >
+          {selectedCategory ? formatCategoryName(selectedCategory.name) : 'دسته بندی را انتخاب کنید'}
+        </Text>
+      </TouchableOpacity>
+    </>
+  );
+};
+
+// کامپوننت ورودی عنوان
+export const TitleInput = React.forwardRef(({ value, onChangeText }, ref) => {
+  return (
+    <>
+      <Text style={styles.label}>
+        عنوان ملک (کوتاه و چشم گیر) <Text style={styles.required}>*</Text>
+      </Text>
+      <Input
+        ref={ref}
+        style={{
+          backgroundColor: 'white',
+          height: 50,
+          padding: 15,
+          margin: 10,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          borderWidth: 1,
+          borderColor: '#bc323b',
+          borderRadius: 5,
+          paddingTop: 5,
+          fontFamily: 'iransans',
+          fontSize: 20,
+        }}
+        _focus={{
+          borderColor: '#bc323b',
+          backgroundColor: 'white',
+        }}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder="عنوان ملک را اینجا وارد کنید"
+        maxLength={60}
+        autoFocus
+      />
+    </>
+  );
+});
+
+// کامپوننت آپلود عکس
+export const ImageUploader = ({ 
+  images, 
+  onAddImage, 
+  onOpenCamera,
+  onDeleteImage, 
+  onSetMainImage,
+  onOpenPreview,
+}) => {
+  const { isOpen, onOpen, onClose } = useDisclose();
+
+  const renderImages = () => {
+    return images.map((img, index) => (
+      <TouchableOpacity key={img.uri} onPress={() => onOpenPreview(img)}>
+        <ImageBackground source={{ uri: img.uri }} style={styles.imageThumbnail}>
+          {index === 0 && (
+            <View style={styles.mainImageBadge}>
+              <Text style={styles.mainImageText}>عکس اصلی</Text>
+            </View>
+          )}
+          <TouchableOpacity 
+            style={styles.deleteButton} 
+            onPress={() => onDeleteImage(img)}
+          >
+            <Icon name="close-circle" size={24} color="red" />
+          </TouchableOpacity>
+        </ImageBackground>
+      </TouchableOpacity>
+    ));
+  };
+
+  return (
+    <View>
+      <Text style={styles.sectionTitle}>عکس های ملک</Text>
+      <Text style={styles.sectionSubtitle}>
+        ملک هایی که عکس های با کیفیتی دارند در آجر تا ۵ برابر بیشتر دیده میشوند
+      </Text>
+      
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {images.length < 11 && (
+          <TouchableOpacity onPress={onOpen} style={styles.addButton}>
+            <Icon name="image-outline" size={50} color="gray" />
+          </TouchableOpacity>
+        )}
+        {renderImages()}
+      </ScrollView>
+
+      <Actionsheet isOpen={isOpen} onClose={onClose}>
+        <Actionsheet.Content>
+          <Actionsheet.Item>
+            <Box width={80} style={{ margin: 5, justifyContent: 'center' }}>
+              <Button onPress={() => { onAddImage(); onClose(); }} size="lg" variant="outline">
+                انتخاب از گالری
+              </Button>
+            </Box>
+          </Actionsheet.Item>
+          <Actionsheet.Item>
+            <Box width={80} style={{ margin: 5, justifyContent: 'center' }}>
+              <Button onPress={() => { onOpenCamera(); onClose(); }} size="lg" variant="outline">
+                عکس از دوربین
+              </Button>
+            </Box>
+          </Actionsheet.Item>
+        </Actionsheet.Content>
+      </Actionsheet>
+    </View>
+  );
+};
+
+// کامپوننت آپلود ویدیو
+export const VideoUploader = ({ 
+  videos, 
+  onAddVideo, 
+  onDeleteVideo,
+  onOpenPreview,
+  videoModalVisible,
+  selectedVideo,
+  onCloseVideoPreview,
+  paused,
+  showTrimmer,
+  selectedVideoUri,
+  onTrimmedAndCompressed,
+  onCloseTrimmer,
+}) => {
+  const renderVideos = () => {
+    return videos.map((vd) => (
+      <TouchableOpacity key={vd.uri} onPress={() => onOpenPreview(vd)}>
+        <ImageBackground source={{ uri: vd.uri }} style={styles.imageThumbnail}>
+          <Icon name="play-circle" size={40} color="white" style={{ position: 'absolute', top: 30, left: 30 }} />
+          <TouchableOpacity 
+            style={styles.deleteButton} 
+            onPress={() => onDeleteVideo(vd)}
+          >
+            <Icon name="close-circle" size={24} color="red" />
+          </TouchableOpacity>
+        </ImageBackground>
+      </TouchableOpacity>
+    ));
+  };
+
+  return (
+    <View>
+      <Text style={styles.sectionTitle}>ویدیوهای ملک</Text>
+      
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <TouchableOpacity onPress={onAddVideo} style={styles.addButton}>
+          <Icon name="videocam" size={50} color="gray" />
+        </TouchableOpacity>
+        {renderVideos()}
+      </ScrollView>
+
+      {/* VideoTrimmer - اینجا از کامپوننت اصلی استفاده میشه */}
+      {showTrimmer && selectedVideoUri && (
+        <VideoTrimmer
+          videoUri={selectedVideoUri}
+          onTrimmedAndCompressed={onTrimmedAndCompressed}
+        />
+      )}
+
+      {/* Video Preview Modal */}
+      <Modal
+        isVisible={videoModalVisible}
+        onBackdropPress={onCloseVideoPreview}
+        style={{ justifyContent: 'center', margin: 20 }}
+      >
+        <View style={styles.videoModalContainer}>
+          <View style={styles.videoModalContent}>
+            <View style={styles.videoPreviewHeader}>
+              <Text style={styles.videoPreviewTitle}>پیش‌نمایش ویدیو</Text>
+              <TouchableOpacity onPress={onCloseVideoPreview}>
+                <Icon name="close" size={24} color="#333" />
+              </TouchableOpacity>
+            </View>
+            {selectedVideo && (
+              <Video
+                source={{ uri: selectedVideo.uri }}
+                style={styles.videoPlayer}
+                controls
+                resizeMode="contain"
+                paused={paused}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+};
+
+// کامپوننت فیلدهای ملک
+export const PropertyFields = ({ 
+  normalFields, 
+  tickFields, 
+  predefineFields,
+  properties,
+  loading,
+  onAddProperty,
+  onRemoveProperty,
+  onUpdateProperty,
+  onOpenModal,
+  formatNumber,
+}) => {
+  if (loading) {
+    return (
+      <View style={styles.spinnerView}>
+        <Spinner size={50} type="Wave" color="#393939" />
+      </View>
+    );
+  }
+
+  const renderNormalFields = () => {
+    return normalFields.map((fl) => {
+      const existing = properties.find((p) => p.name === fl.value);
+      return (
+        <TouchableOpacity
+          key={fl.value}
+          onPress={() => onOpenModal(fl)}
+          style={styles.single_normalFiled}
+        >
+          <Text style={{ fontWeight: '600', fontFamily: 'iransans', fontSize: 16 }}>
+            {existing ? formatNumber(existing.value) : <Icon name="remove" />}
+          </Text>
+          <Text style={{ fontWeight: '600', fontFamily: 'iransans', fontSize: 16 }}>
+            {fl.special === 1 && <Text style={{ color: 'red' }}> * </Text>}
+            {fl.value}
+          </Text>
+        </TouchableOpacity>
+      );
+    });
+  };
+
+  const renderTickFields = () => {
+    return tickFields.map((fl) => {
+      const isChecked = properties.find((p) => p.name === fl.value);
+      return (
+        <TouchableOpacity
+          key={fl.id}
+          style={isChecked ? styles.checkboxsWrapper : styles.uncheckboxsWrapper}
+          onPress={() => {
+            if (isChecked) {
+              onRemoveProperty(fl.value);
+            } else {
+              onAddProperty({ name: fl.value, value: 1, kind: 2 });
+            }
+          }}
+        >
+          <View style={styles.checkboxsChecked}>
+            <Icon
+              style={{ color: isChecked ? '#f9f9f9' : '#555', fontSize: 24 }}
+              name={isChecked ? 'ios-checkbox' : 'stop-outline'}
+            />
+          </View>
+          <Text style={{ fontWeight: '600', padding: 10, color: isChecked ? '#f9f9f9' : '#333' }}>
+            {fl.value}
+          </Text>
+        </TouchableOpacity>
+      );
+    });
+  };
+
+  const renderPredefineFields = () => {
+    return predefineFields.map((fl) => (
+      <View key={fl.id} style={styles.predefined_Wrapper}>
+        <View>
+          <Text style={{ padding: 10, fontWeight: '600' }}>{fl.value}</Text>
+          <Select
+            minWidth="100%"
+            placeholder="انتخاب کنید"
+            placeholderTextColor="gray.500"
+            style={{ fontFamily: 'iransans', fontSize: 16 }}
+            onValueChange={(value) => onUpdateProperty(fl.value, value)}
+          >
+            <Select.Item disabled value="" label="-" />
+            {fl.varchars && fl.varchars.map((vr) => (
+              <Select.Item key={vr.id} label={vr.value} value={vr.value} />
+            ))}
+          </Select>
+        </View>
+      </View>
+    ));
+  };
+
+  return (
+    <>
+      {renderNormalFields()}
+      {renderTickFields()}
+      {renderPredefineFields()}
+    </>
+  );
+};
+
+// کامپوننت توضیحات
+export const DescriptionInput = ({ description, setDescription, note, setNote }) => {
+  return (
+    <>
+      <TextArea
+        h={150}
+        placeholder="توضیحات : این توضیحات برای مشتری و دیگران قابل مشاهده خواهد بود"
+        w="100%"
+        maxW="100%"
+        value={description}
+        onChangeText={setDescription}
+        style={styles.description}
+        _focus={{
+          borderColor: 'transparent',
+          backgroundColor: 'white',
+        }}
+      />
+
+      <TextArea
+        h={150}
+        placeholder="یادداشت خصوصی : فقط توسط شما قابل مشاهده خواهد بود ، مانند نام مالک ، مقدار کمسیون توافقی و غیره"
+        w="100%"
+        maxW="100%"
+        value={note}
+        onChangeText={setNote}
+        style={styles.description}
+        _focus={{
+          borderColor: 'transparent',
+          backgroundColor: 'white',
+        }}
+      />
+    </>
+  );
+};
+
+// کامپوننت هدر
+export const Header = ({ title, onBackPress }) => {
+  return (
+    <View style={styles.headerContainer}>
+      <HStack px="5" py="3" justifyContent="space-between" alignItems="center" w="100%">
+        <TouchableOpacity onPress={onBackPress}>
+          <Icon name="close" size={24} color="#111" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>{title}</Text>
+      </HStack>
+      <Divider />
+    </View>
+  );
+};
+
+// کامپوننت دکمه ارسال
+export const SubmitButton = ({ onPress, title }) => {
+  return (
+    <Button style={styles.submitButton} onPress={onPress}>
+      <Text style={styles.submitButtonText}>{title || 'مرحله بعد'}</Text>
+    </Button>
+  );
+};
+
+
+
+
+
+
+
+
+
+
+////////  before new worker 3 step ////////
+
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ImageBackground,
+  Dimensions,
+  TextInput,
+  Animated,
+  Easing,
+  TouchableWithoutFeedback,
+} from 'react-native';
+import {
+  FormControl,
+  Input,
+  TextArea,
+  Box,
+  Button,
+  Select,
+  Actionsheet,
+  useDisclose,
+  HStack,
+  Divider,
+} from 'native-base';
+import Icon from 'react-native-vector-icons/Ionicons';
+import Spinner from 'react-native-spinkit';
+import Video from 'react-native-video';
+import Modal from 'react-native-modal';
+import styles from './styles';
+import VideoTrimmer from '../parts/VideoTrimmer';
+
+const { width, height } = Dimensions.get('window');
+
+// ==================== کامپوننت انتخاب دسته بندی ====================
+export const CategorySelector = ({ selectedCategory, onPress, formatCategoryName }) => {
+  return (
+    <>
+      <TouchableOpacity onPress={onPress} style={styles.categorySelector}>
+        <Icon name="chevron-back-outline" size={24} color="#bc323b" />
+        <Text
+          style={[
+            styles.categorySelectorText,
+            selectedCategory ? styles.categorySelectorSelected : styles.categorySelectorPlaceholder,
+          ]}
+        >
+          {selectedCategory ? formatCategoryName(selectedCategory.name) : 'دسته بندی را انتخاب کنید'}
+        </Text>
+      </TouchableOpacity>
+    </>
+  );
+};
+
+// ==================== کامپوننت انتخاب موقعیت ملک ====================
+export const LocationSelector = ({ 
+  selectedLocation, 
+  onPress, 
+  formatLocationName 
+}) => {
+  const getDisplayText = () => {
+    if (!selectedLocation) {
+      return 'انتخاب موقعیت ملک';
+    }
+    if (selectedLocation.formatted) {
+      return selectedLocation.formatted;
+    }
+    if (selectedLocation.city && selectedLocation.neighbourhood) {
+      return `${selectedLocation.city} - ${selectedLocation.neighbourhood}`;
+    }
+    if (selectedLocation.city) {
+      return selectedLocation.city;
+    }
+    return 'موقعیت ملک را انتخاب کنید';
+  };
+
+  return (
+    <>
+      <TouchableOpacity onPress={onPress} style={styles.locationSelector}>
+        <Icon name="chevron-back-outline" size={24} color="#4CAF50" />
+        <Text
+          style={[
+            styles.locationSelectorText,
+            selectedLocation ? styles.locationSelectorSelected : styles.locationSelectorPlaceholder,
+          ]}
+        >
+          {getDisplayText()}
+        </Text>
+        <Icon name="location-outline" size={24} color="#999" />
+      </TouchableOpacity>
+    </>
+  );
+};
+
+// ==================== کامپوننت ورودی عنوان ====================
+export const TitleInput = React.forwardRef(({ value, onChangeText }, ref) => {
+  return (
+    <>
+      <Input
+        ref={ref}
+        backgroundColor="white"
+        height={60}
+        padding={15}
+        margin={3}
+        borderRadius={10}
+        fontFamily="iransans"
+        fontSize={16}
+        borderColor="gray"
+        borderWidth={1}
+        _focus={{
+          borderColor: '#a92b31',
+          borderWidth: 2,
+        }}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder="عنوان ملک را اینجا وارد کنید"
+        maxLength={90}
+        autoFocus
+      />
+    </>
+  );
+});
+
+// ==================== کامپوننت فیلد معمولی با Floating Label ====================
+export const NormalFieldInput = ({ 
+  field, 
+  value, 
+  onChangeText, 
+  onBlur,
+  numToPersian,
+  isRequired,
+  formatNumber,
+}) => {
+  const [isFocused, setIsFocused] = useState(false);
+  const displayValue = value || '';
+  const numValue = displayValue.replace(/[^0-9]/g, '');
+  const inputRef = useRef(null);
+  
+  const labelAnim = useRef(new Animated.Value(0)).current;
+  const isActive = isFocused || displayValue.length > 0;
+
+  useEffect(() => {
+    Animated.timing(labelAnim, {
+      toValue: isActive ? 1 : 0,
+      duration: 200,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: false,
+    }).start();
+  }, [isActive]);
+
+  const labelTop = labelAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [22, -8],
+  });
+
+  const labelFontSize = labelAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [16, 11],
+  });
+
+  const labelColor = labelAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['#999', '#bc323b'],
+  });
+
+  const labelPaddingHorizontal = labelAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 6],
+  });
+
+  const handleClear = () => {
+    onChangeText('');
+    inputRef.current?.focus();
+  };
+
+  const handlePress = () => {
+    inputRef.current?.focus();
+  };
+
+  return (
+    <TouchableWithoutFeedback onPress={handlePress}>
+      <View style={[styles.floatingContainer, isFocused && styles.floatingContainerFocused]}>
+        <Animated.View 
+          style={[
+            styles.floatingLabelWrapper,
+            {
+              top: labelTop,
+              paddingHorizontal: labelPaddingHorizontal,
+            }
+          ]}
+        >
+          <Animated.Text 
+            style={[
+              styles.floatingLabel,
+              {
+                fontSize: labelFontSize,
+                color: labelColor,
+              }
+            ]}
+          >
+            {field.value}
+            {isRequired && <Text style={styles.required}> *</Text>}
+            {field.unit && <Text style={styles.floatingLabelUnit}> ({field.unit})</Text>}
+          </Animated.Text>
+        </Animated.View>
+        
+        <View style={styles.floatingInputRow}>
+          {displayValue.length > 0 && (
+            <TouchableOpacity 
+              onPress={handleClear}
+              style={styles.floatingClearButton}
+              activeOpacity={0.7}
+            >
+              <Icon name="close-circle" size={22} color="#999" />
+            </TouchableOpacity>
+          )}
+          
+          <TextInput
+            ref={inputRef}
+            style={styles.floatingInput}
+            placeholder=""
+            placeholderTextColor="transparent"
+            keyboardType="numeric"
+            value={displayValue}
+            onChangeText={onChangeText}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => {
+              setIsFocused(false);
+              if (onBlur) onBlur();
+            }}
+            textAlign="right"
+          />
+        </View>
+        
+        {numValue.length > 0 && numToPersian && (
+          <View style={styles.floatingHint}>
+            <Icon name="text-outline" size={14} color="#888" />
+            <Text style={styles.floatingHintText}>
+              {numToPersian(numValue)}
+            </Text>
+          </View>
+        )}
+      </View>
+    </TouchableWithoutFeedback>
+  );
+};
+
+// ==================== کامپوننت آپلود عکس ====================
+export const ImageUploader = ({ 
+  images, 
+  onAddImage, 
+  onOpenCamera,
+  onDeleteImage, 
+  onSetMainImage,
+  onOpenPreview,
+}) => {
+  const { isOpen, onOpen, onClose } = useDisclose();
+
+  const renderImages = () => {
+    return images.map((img, index) => (
+      <TouchableOpacity key={img.uri} onPress={() => onOpenPreview(img)}>
+        <ImageBackground source={{ uri: img.uri }} style={styles.imageThumbnail}>
+          {index === 0 && (
+            <View style={styles.mainImageBadge}>
+              <Text style={styles.mainImageText}>عکس اصلی</Text>
+            </View>
+          )}
+          <TouchableOpacity 
+            style={styles.deleteButton} 
+            onPress={() => onDeleteImage(img)}
+          >
+            <Icon name="close-circle" size={24} color="red" />
+          </TouchableOpacity>
+        </ImageBackground>
+      </TouchableOpacity>
+    ));
+  };
+
+  return (
+    <View>
+      <Text style={styles.sectionTitle}>عکس های ملک</Text>
+      <Text style={styles.sectionSubtitle}>
+        ملک هایی که عکس های با کیفیتی دارند در آجر تا ۵ برابر بیشتر دیده میشوند
+      </Text>
+      
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {images.length < 11 && (
+          <TouchableOpacity onPress={onOpen} style={styles.addButton}>
+            <Icon name="image-outline" size={50} color="gray" />
+          </TouchableOpacity>
+        )}
+        {renderImages()}
+      </ScrollView>
+
+      <Actionsheet isOpen={isOpen} onClose={onClose}>
+        <Actionsheet.Content>
+          <Actionsheet.Item>
+            <Box width={80} style={{ margin: 5, justifyContent: 'center' }}>
+              <Button onPress={() => { onAddImage(); onClose(); }} size="lg" variant="outline">
+                انتخاب از گالری
+              </Button>
+            </Box>
+          </Actionsheet.Item>
+          <Actionsheet.Item>
+            <Box width={80} style={{ margin: 5, justifyContent: 'center' }}>
+              <Button onPress={() => { onOpenCamera(); onClose(); }} size="lg" variant="outline">
+                عکس از دوربین
+              </Button>
+            </Box>
+          </Actionsheet.Item>
+        </Actionsheet.Content>
+      </Actionsheet>
+    </View>
+  );
+};
+
+// ==================== کامپوننت آپلود ویدیو ====================
+export const VideoUploader = ({ 
+  videos, 
+  onAddVideo, 
+  onDeleteVideo,
+  onOpenPreview,
+  videoModalVisible,
+  selectedVideo,
+  onCloseVideoPreview,
+  paused,
+  showTrimmer,
+  selectedVideoUri,
+  onTrimmedAndCompressed,
+  onCloseTrimmer,
+}) => {
+  const renderVideos = () => {
+    return videos.map((vd) => (
+      <TouchableOpacity key={vd.uri} onPress={() => onOpenPreview(vd)}>
+        <ImageBackground source={{ uri: vd.uri }} style={styles.imageThumbnail}>
+          <Icon name="play-circle" size={40} color="white" style={{ position: 'absolute', top: 30, left: 30 }} />
+          <TouchableOpacity 
+            style={styles.deleteButton} 
+            onPress={() => onDeleteVideo(vd)}
+          >
+            <Icon name="close-circle" size={24} color="red" />
+          </TouchableOpacity>
+        </ImageBackground>
+      </TouchableOpacity>
+    ));
+  };
+
+  return (
+    <View>
+      <Text style={styles.sectionTitle}>ویدیوهای ملک</Text>
+      
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <TouchableOpacity onPress={onAddVideo} style={styles.addButton}>
+          <Icon name="videocam" size={50} color="gray" />
+        </TouchableOpacity>
+        {renderVideos()}
+      </ScrollView>
+
+      <Modal
+        isVisible={showTrimmer}
+        onBackdropPress={onCloseTrimmer}
+        style={{ justifyContent: 'center', margin: 0 }}
+        animationIn="slideInUp"
+        animationOut="slideOutDown"
+        backdropOpacity={0.6}
+      >
+        <View style={styles.trimmerModalContainer}>
+          <View style={styles.trimmerModalContent}>
+            <View style={styles.trimmerHeader}>
+              <Text style={styles.trimmerModalTitle}>ویرایش ویدیو</Text>
+              <TouchableOpacity onPress={onCloseTrimmer} style={styles.trimmerCloseButton}>
+                <Icon name="close" size={24} color="#333" />
+              </TouchableOpacity>
+            </View>
+            
+            <Text style={styles.trimmerModalSubtitle}>
+              ویدیو را کوتاه کنید یا برای فشرده‌سازی تایید کنید
+            </Text>
+            
+            {selectedVideoUri && (
+              <VideoTrimmer
+                videoUri={selectedVideoUri}
+                onTrimmedAndCompressed={onTrimmedAndCompressed}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        isVisible={videoModalVisible}
+        onBackdropPress={onCloseVideoPreview}
+        style={{ justifyContent: 'center', margin: 20 }}
+      >
+        <View style={styles.videoModalContainer}>
+          <View style={styles.videoModalContent}>
+            <View style={styles.videoPreviewHeader}>
+              <Text style={styles.videoPreviewTitle}>پیش‌نمایش ویدیو</Text>
+              <TouchableOpacity onPress={onCloseVideoPreview}>
+                <Icon name="close" size={24} color="#333" />
+              </TouchableOpacity>
+            </View>
+            {selectedVideo && (
+              <Video
+                source={{ uri: selectedVideo.uri }}
+                style={styles.videoPlayer}
+                controls
+                resizeMode="contain"
+                paused={paused}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+};
+
+// ==================== کامپوننت فیلدهای ملک ====================
+export const PropertyFields = ({ 
+  normalFields, 
+  tickFields, 
+  predefineFields,
+  properties,
+  loading,
+  onAddProperty,
+  onRemoveProperty,
+  onUpdateProperty,
+  onUpsertProperty, // <-- اضافه شد
+  formatNumber,
+  numToPersian,
+}) => {
+  if (loading) {
+    return (
+      <View style={styles.spinnerView}>
+        <Spinner size={50} type="Wave" color="#393939" />
+      </View>
+    );
+  }
+
+  // ==================== رندر فیلدهای معمولی ====================
+  const renderNormalFields = () => {
+    return normalFields.map((fl) => {
+      const existing = properties.find((p) => p.name === fl.value);
+      const currentValue = existing ? String(existing.value) : '';
+
+      const handleChangeText = (text) => {
+        // فقط اعداد مجاز هستند
+        const numericText = text.replace(/[^0-9]/g, '');
+        
+        if (numericText.length > 0) {
+          // استفاده از onUpsertProperty برای به‌روزرسانی بدون حذف و اضافه
+          onUpsertProperty({
+            name: fl.value,
+            value: numericText,
+            kind: 1,
+            special: fl.special,
+            order: fl.sort,
+          });
+        } else {
+          // اگر خالی شد، property رو حذف کن
+          onRemoveProperty(fl.value);
+        }
+      };
+
+      return (
+        <NormalFieldInput
+          key={fl.value}
+          field={fl}
+          value={currentValue}
+          onChangeText={handleChangeText}
+          numToPersian={numToPersian}
+          isRequired={fl.special === 1}
+          formatNumber={formatNumber}
+        />
+      );
+    });
+  };
+
+  // ==================== رندر فیلدهای چک‌باکس ====================
+  const renderTickFields = () => {
+    return tickFields.map((fl) => {
+      const isChecked = properties.find((p) => p.name === fl.value);
+      return (
+        <TouchableOpacity
+          key={fl.id}
+          style={isChecked ? styles.checkboxsWrapper : styles.uncheckboxsWrapper}
+          onPress={() => {
+            if (isChecked) {
+              onRemoveProperty(fl.value);
+            } else {
+              onAddProperty({ name: fl.value, value: 1, kind: 2 });
+            }
+          }}
+        >
+          <View style={styles.checkboxsChecked}>
+            <Icon
+              style={{ color: isChecked ? '#f9f9f9' : '#555', fontSize: 24 }}
+              name={isChecked ? 'ios-checkbox' : 'stop-outline'}
+            />
+          </View>
+          <Text style={{ fontWeight: '600', padding: 10, color: isChecked ? '#f9f9f9' : '#333' }}>
+            {fl.value}
+          </Text>
+        </TouchableOpacity>
+      );
+    });
+  };
+
+  // ==================== رندر فیلدهای از پیش تعریف شده ====================
+  const renderPredefineFields = () => {
+    return predefineFields.map((fl) => (
+      <View key={fl.id} style={styles.predefined_Wrapper}>
+        <View>
+          <Text style={{ padding: 10, fontWeight: '600', textAlign: 'right' }}>{fl.value}</Text>
+          <Select
+            minWidth="100%"
+            placeholder="انتخاب کنید"
+            placeholderTextColor="gray.500"
+            style={{ fontFamily: 'iransans', fontSize: 16 }}
+            onValueChange={(value) => onUpdateProperty(fl.value, value)}
+            _actionSheet={{
+              _backdrop: {
+                bg: 'transparent',
+              },
+              _header: {
+                bg: 'white',
+                borderBottomWidth: 1,
+                borderBottomColor: '#bc323b',
+                paddingVertical: 16,
+              },
+              _title: {
+                color: '#333',
+                fontSize: 18,
+                fontWeight: 'bold',
+                fontFamily: 'iransans',
+                textAlign: 'center',
+              },
+              _body: {
+                bg: 'white',
+              },
+            }}
+            _item={{
+              justifyContent: 'center',
+              alignItems: 'center',
+              _text: {
+                textAlign: 'center',
+                fontFamily: 'iransans',
+                fontSize: 16,
+                color: '#333',
+              },
+            }}
+            _selectedItem={{
+              justifyContent: 'center',
+              alignItems: 'center',
+              bg: '#fef0f1',
+              _text: {
+                textAlign: 'center',
+                fontFamily: 'iransans',
+                fontSize: 16,
+                fontWeight: 'bold',
+                color: '#a92b31',
+              },
+            }}
+          >
+            <Select.Item 
+              disabled 
+              value="" 
+              label="-"
+              _text={{
+                textAlign: 'center',
+                fontFamily: 'iransans',
+                color: '#999',
+              }}
+            />
+            {fl.varchars && fl.varchars.map((vr) => (
+              <Select.Item 
+                key={vr.id} 
+                label={vr.value} 
+                value={vr.value}
+                _text={{
+                  textAlign: 'center',
+                  fontFamily: 'iransans',
+                  color: '#333',
+                }}
+              />
+            ))}
+          </Select>
+        </View>
+      </View>
+    ));
+  };
+
+  return (
+    <>
+      {renderNormalFields()}
+      {renderTickFields()}
+      {renderPredefineFields()}
+    </>
+  );
+};
+
+// ==================== کامپوننت توضیحات ====================
+export const DescriptionInput = ({ description, setDescription, note, setNote }) => {
+  return (
+    <>
+      <TextArea
+        h="auto"
+        minH={100}
+        placeholder="توضیحات : این توضیحات برای مشتری و دیگران قابل مشاهده خواهد بود"
+        w="100%"
+        maxW="100%"
+        value={description}
+        onChangeText={setDescription}
+        backgroundColor="white"
+        borderWidth={1}
+        borderColor="#d0d0d0"
+        borderRadius={10}
+        padding={12}
+        paddingTop={12}
+        paddingBottom={12}
+        paddingHorizontal={14}
+        marginTop={8}
+        marginBottom={8}
+        marginHorizontal={10}
+        fontFamily="iransans"
+        fontSize={16}
+        textAlignVertical="top"
+        _focus={{
+          borderColor: '#a92b31',
+          borderWidth: 2,
+          backgroundColor: 'white',
+        }}
+      />
+
+      <TextArea
+        h="auto"
+        minH={100}
+        placeholder="یادداشت خصوصی : فقط توسط شما قابل مشاهده خواهد بود ، مانند نام مالک ، مقدار کمسیون توافقی و غیره"
+        w="100%"
+        maxW="100%"
+        value={note}
+        onChangeText={setNote}
+        backgroundColor="white"
+        borderWidth={1}
+        borderColor="#d0d0d0"
+        borderRadius={10}
+        padding={12}
+        paddingTop={12}
+        paddingBottom={12}
+        paddingHorizontal={14}
+        marginTop={8}
+        marginBottom={8}
+        marginHorizontal={10}
+        fontFamily="iransans"
+        fontSize={16}
+        textAlignVertical="top"
+        _focus={{
+          borderColor: '#a92b31',
+          borderWidth: 2,
+          backgroundColor: 'white',
+        }}
+      />
+    </>
+  );
+};
+
+// ==================== کامپوننت هدر ====================
+export const Header = ({ title, onBackPress }) => {
+  return (
+    <View style={styles.headerContainer}>
+      <HStack px="4" py="3" justifyContent="space-between" alignItems="center" w="100%">
+        <TouchableOpacity onPress={onBackPress}>
+          <Icon name="close" size={24} color="#111" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>ثبت ملک در آجر</Text>
+      </HStack>
+      <Divider />
+    </View>
+  );
+};
+
+// ==================== کامپوننت دکمه ارسال ====================
+export const SubmitButton = ({ onPress, title, loading }) => {
+  return (
+    <View style={styles.submitButtonWrapper}>
+      <TouchableOpacity
+        style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+        onPress={onPress}
+        disabled={loading}
+        activeOpacity={0.8}
+      >
+        {loading ? (
+          <Spinner size="small" color="white" />
+        ) : (
+          <View style={styles.submitButtonContent}>
+            <Icon name="checkmark-circle-outline" size={22} color="white" style={styles.submitButtonIcon} />
+            <Text style={styles.submitButtonText}>{title || 'ثبت ملک'}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    </View>
+  );
+};

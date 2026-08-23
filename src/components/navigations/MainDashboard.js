@@ -1,4 +1,4 @@
-// src/components/MainDashboard.js (updated)
+// src/components/MainDashboard.js
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -172,7 +172,7 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
 const MainDashboard = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [initialRoute] = useState('جستجو'); // Set the desired first tab
+  const [initialRoute] = useState('جستجو');
 
   useEffect(() => {
     const checkAuthToken = async () => {
@@ -188,8 +188,6 @@ const MainDashboard = () => {
     checkAuthToken();
   }, []);
 
- 
-
   if (isLoading) {
     return (
       <View style={styles.loadingScreen}>
@@ -200,19 +198,14 @@ const MainDashboard = () => {
 
   return (
     <View style={styles.mainContainer}>
-      {/* Note: To properly handle back button tab navigation, 
-          you need to use a navigation ref. The above useEffect shows the setup.
-          You would dispatch a navigation action to switch tabs. */}
       <Tab.Navigator
         tabBar={(props) => <GlassTabBar {...props} />}
         screenOptions={{ 
           headerShown: false,
         }}
-        initialRouteName={initialRoute} // Start on the Search tab
-        backBehavior="order" // Tabs have an order, back navigates in that order
+        initialRouteName={initialRoute}
+        backBehavior="order"
       >
-        {/* IMPORTANT: Reorder screens. The first Tab.Screen here will be the "first" tab.
-            We want "جستجو" (Search) to be first in the navigation order. */}
         <Tab.Screen 
           name="جستجو" 
           component={createScreenWithPadding(Search)} 
@@ -222,11 +215,12 @@ const MainDashboard = () => {
           name="پسندها" 
           component={createScreenWithPadding(Liked)}  
         />
-        <Tab.Screen 
+        {/* ==================== NewWorker حذف شد ==================== */}
+        {/* <Tab.Screen 
           name="جدید" 
           component={isAuthenticated ? NewWorker : Rlogin}
           options={{ unmountOnBlur: true }} 
-        />
+        /> */}
         <Tab.Screen
           name="دستیار هوشمند"
           component={createScreenWithPadding(AiHub)}
@@ -347,16 +341,13 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 4,
   },
-  // --- CORRECTED TAB TITLE STYLES ---
   tabTitle: {
     fontSize: 10,
-    // REMOVED: fontFamily: 'Shabnam', // This font might not be loaded, causing the text to not appear
     color: '#424244ff',
     marginTop: 2,
     textAlign: 'center',
     includeFontPadding: false,
-    // Ensure text is visible
-    textShadowColor: 'rgba(255, 255, 255, 0.8)', // Optional: adds slight background for readability
+    textShadowColor: 'rgba(255, 255, 255, 0.8)',
     textShadowOffset: { width: 0.5, height: 0.5 },
     textShadowRadius: 1,
   },

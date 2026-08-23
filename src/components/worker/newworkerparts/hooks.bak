@@ -1,0 +1,600 @@
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useToast, Box, Text } from 'native-base';
+import React from 'react';
+
+// Hook برای مدیریت دسته بندی‌ها
+export const useCategories = () => {
+  const [allCategories, setAllCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [catId, setCatId] = useState(null);
+  const toast = useToast();
+
+  const fetchCategories = async () => {
+    setLoadingCategories(true);
+    try {
+      const response = await axios.get('https://api.ajur.app/api/sub-category');
+      setAllCategories(response.data);
+    } catch (error) {
+      console.error('Error loading categories:', error);
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا در بارگذاری دسته بندی‌ها
+            </Text>
+          </Box>
+        ),
+      });
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  const selectCategory = (category) => {
+    setSelectedCategory(category);
+    setCatId(category.id);
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  return {
+    allCategories,
+    selectedCategory,
+    loadingCategories,
+    catId,
+    selectCategory,
+  };
+};
+
+// Hook برای مدیریت فیلدهای دسته بندی
+export const useFields = (catId) => {
+  const [normalFields, setNormalFields] = useState([]);
+  const [predefineFields, setPredefineFields] = useState([]);
+  const [tickFields, setTickFields] = useState([]);
+  const [loadingFields, setLoadingFields] = useState(true);
+
+  useEffect(() => {
+    if (catId) {
+      setLoadingFields(true);
+      axios({
+        method: 'get',
+        url: 'https://api.ajur.app/api/category-fields',
+        params: { cat: catId },
+      })
+        .then((response) => {
+          setNormalFields(
+            response.data.normal_fields.sort((a, b) => (a.sort > b.sort ? 1 : -1))
+          );
+          setTickFields(response.data.tick_fields);
+          setPredefineFields(response.data.predefine_fields);
+          setLoadingFields(false);
+        })
+        .catch((error) => {
+          console.error('Error loading fields:', error);
+          setLoadingFields(false);
+        });
+    }
+  }, [catId]);
+
+  return {
+    normalFields,
+    predefineFields,
+    tickFields,
+    loadingFields,
+  };
+};
+
+// Hook برای مدیریت فرم ملک
+export const usePropertyForm = () => {
+  const [properties, setProperties] = useState([]);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [note, setNote] = useState('');
+
+  const addProperty = (property) => {
+    setProperties((prev) => [...prev, property]);
+  };
+
+  const removeProperty = (propertyName) => {
+    setProperties((prev) => prev.filter((item) => item.name !== propertyName));
+  };
+
+  const updateProperty = (propertyName, value) => {
+    const existing = properties.find((p) => p.name === propertyName);
+    if (existing) {
+      setProperties((prev) =>
+        prev.map((p) => (p.name === propertyName ? { ...p, value } : p))
+      );
+    } else {
+      addProperty({ name: propertyName, value });
+    }
+  };
+
+  const clearProperties = () => {
+    setProperties([]);
+  };
+
+  return {
+    properties,
+    title,
+    setTitle,
+    description,
+    setDescription,
+    note,
+    setNote,
+    addProperty,
+    removeProperty,
+    updateProperty,
+    clearProperties,
+  };
+};
+
+// Hook برای مدیریت عکس‌ها
+export const useImageManager = () => {
+  const [images, setImages] = useState([]);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [isImageModalVisible, setIsImageModalVisible] = useState(false);
+
+  const addImages = (newImages) => {
+    setImages((prev) => [...prev, ...newImages]);
+  };
+
+  const deleteImage = (image) => {
+    setImages((prev) => prev.filter((img) => img.uri !== image.uri));
+  };
+
+  const setMainImage = (image) => {
+    setImages((prev) => {
+      const filtered = prev.filter((img) => img.uri !== image.uri);
+      return [image, ...filtered];
+    });
+  };
+
+  const openImagePreview = (image) => {
+    setSelectedImage(image);
+    setIsImageModalVisible(true);
+  };
+
+  const closeImagePreview = () => {
+    setSelectedImage(null);
+    setIsImageModalVisible(false);
+  };
+
+  return {
+    images,
+    selectedImage,
+    isImageModalVisible,
+    addImages,
+    deleteImage,
+    setMainImage,
+    openImagePreview,
+    closeImagePreview,
+  };
+};
+
+// Hook برای مدیریت ویدیوها (با VideoTrimmer جدید)
+export const useVideoManager = () => {
+  const [videos, setVideos] = useState([]);
+  const [selectedVideo, setSelectedVideo] = useState(null);
+  const [videoModalVisible, setVideoModalVisible] = useState(false);
+  const [selectedVideoUri, setSelectedVideoUri] = useState(null);
+  const [showTrimmer, setShowTrimmer] = useState(false);
+  const [trimmedVideoUri, setTrimmedVideoUri] = useState(null);
+
+  const addVideo = (video) => {
+    setVideos((prev) => [...prev, video]);
+  };
+
+  const deleteVideo = (video) => {
+    setVideos((prev) => prev.filter((v) => v.uri !== video.uri));
+  };
+
+  const openVideoPreview = (video) => {
+    setSelectedVideo(video);
+    setVideoModalVisible(true);
+  };
+
+  const closeVideoPreview = () => {
+    setSelectedVideo(null);
+    setVideoModalVisible(false);
+  };
+
+  const handleVideoSelected = (video) => {
+    console.log('Video selected in hook:', video);
+    setSelectedVideo(video);
+    setSelectedVideoUri(video.uri);
+    setShowTrimmer(true);
+  };
+
+  const handleTrimmedAndCompressed = (compressedVideoUri) => {
+    console.log('Compressed video URI in hook:', compressedVideoUri);
+    
+    if (compressedVideoUri) {
+      const newVideo = {
+        uri: compressedVideoUri,
+        mime: selectedVideo?.mime || 'video/mp4',
+        width: 1080,
+        height: 1080,
+      };
+      
+      setVideos((prev) => [...prev, newVideo]);
+      setTrimmedVideoUri(compressedVideoUri);
+    }
+    
+    setShowTrimmer(false);
+    setSelectedVideo(null);
+    setSelectedVideoUri(null);
+  };
+
+  const closeTrimmer = () => {
+    console.log('Closing trimmer');
+    setShowTrimmer(false);
+    setSelectedVideo(null);
+    setSelectedVideoUri(null);
+  };
+
+  return {
+    videos,
+    selectedVideo,
+    videoModalVisible,
+    selectedVideoUri,
+    showTrimmer,
+    trimmedVideoUri,
+    addVideo,
+    deleteVideo,
+    openVideoPreview,
+    closeVideoPreview,
+    setSelectedVideoUri,
+    handleVideoSelected,
+    handleTrimmedAndCompressed,
+    closeTrimmer,
+  };
+};
+
+// Hook برای مدیریت آپلود
+export const useUpload = () => {
+  const [beginUpload, setBeginUpload] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+
+  const startUpload = () => {
+    setBeginUpload(true);
+    setUploadProgress(0);
+  };
+
+  const updateProgress = (progress) => {
+    setUploadProgress(progress);
+  };
+
+  const finishUpload = () => {
+    setBeginUpload(false);
+    setUploadProgress(0);
+  };
+
+  return {
+    beginUpload,
+    uploadProgress,
+    startUpload,
+    updateProgress,
+    finishUpload,
+  };
+};
+
+
+
+
+
+
+
+
+
+
+
+////////before new worker 3 step /////////////////////
+
+
+
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useToast, Box, Text } from 'native-base';
+import React from 'react';
+
+// ==================== Hook برای مدیریت دسته بندی‌ها ====================
+export const useCategories = () => {
+  const [allCategories, setAllCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [catId, setCatId] = useState(null);
+  const toast = useToast();
+
+  const fetchCategories = async () => {
+    setLoadingCategories(true);
+    try {
+      const response = await axios.get('https://api.ajur.app/api/sub-category');
+      setAllCategories(response.data);
+    } catch (error) {
+      console.error('Error loading categories:', error);
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا در بارگذاری دسته بندی‌ها
+            </Text>
+          </Box>
+        ),
+      });
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  const selectCategory = (category) => {
+    setSelectedCategory(category);
+    setCatId(category.id);
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  return {
+    allCategories,
+    selectedCategory,
+    loadingCategories,
+    catId,
+    selectCategory,
+  };
+};
+
+// ==================== Hook برای مدیریت فیلدهای دسته بندی ====================
+export const useFields = (catId) => {
+  const [normalFields, setNormalFields] = useState([]);
+  const [predefineFields, setPredefineFields] = useState([]);
+  const [tickFields, setTickFields] = useState([]);
+  const [loadingFields, setLoadingFields] = useState(true);
+
+  useEffect(() => {
+    if (catId) {
+      setLoadingFields(true);
+      axios({
+        method: 'get',
+        url: 'https://api.ajur.app/api/category-fields',
+        params: { cat: catId },
+      })
+        .then((response) => {
+          setNormalFields(
+            response.data.normal_fields.sort((a, b) => (a.sort > b.sort ? 1 : -1))
+          );
+          setTickFields(response.data.tick_fields);
+          setPredefineFields(response.data.predefine_fields);
+          setLoadingFields(false);
+        })
+        .catch((error) => {
+          console.error('Error loading fields:', error);
+          setLoadingFields(false);
+        });
+    }
+  }, [catId]);
+
+  return {
+    normalFields,
+    predefineFields,
+    tickFields,
+    loadingFields,
+  };
+};
+
+// ==================== Hook برای مدیریت فرم ملک ====================
+export const usePropertyForm = () => {
+  const [properties, setProperties] = useState([]);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [note, setNote] = useState('');
+
+  const addProperty = (property) => {
+    setProperties((prev) => [...prev, property]);
+  };
+
+  const removeProperty = (propertyName) => {
+    setProperties((prev) => prev.filter((item) => item.name !== propertyName));
+  };
+
+  const updateProperty = (propertyName, value) => {
+    const existing = properties.find((p) => p.name === propertyName);
+    if (existing) {
+      setProperties((prev) =>
+        prev.map((p) => (p.name === propertyName ? { ...p, value } : p))
+      );
+    } else {
+      addProperty({ name: propertyName, value });
+    }
+  };
+
+  // ==================== تابع جدید: اضافه یا به‌روزرسانی property ====================
+  const upsertProperty = (property) => {
+    setProperties((prev) => {
+      const existingIndex = prev.findIndex((p) => p.name === property.name);
+      
+      if (existingIndex !== -1) {
+        // اگر property وجود دارد، مقدار را به‌روز کن
+        const updated = [...prev];
+        updated[existingIndex] = { ...updated[existingIndex], value: property.value };
+        return updated;
+      }
+      // اگر وجود ندارد، اضافه کن
+      return [...prev, property];
+    });
+  };
+
+  const clearProperties = () => {
+    setProperties([]);
+  };
+
+  return {
+    properties,
+    title,
+    setTitle,
+    description,
+    setDescription,
+    note,
+    setNote,
+    addProperty,
+    removeProperty,
+    updateProperty,
+    upsertProperty, // <-- تابع جدید اضافه شد
+    clearProperties,
+  };
+};
+
+// ==================== Hook برای مدیریت عکس‌ها ====================
+export const useImageManager = () => {
+  const [images, setImages] = useState([]);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [isImageModalVisible, setIsImageModalVisible] = useState(false);
+
+  const addImages = (newImages) => {
+    setImages((prev) => [...prev, ...newImages]);
+  };
+
+  const deleteImage = (image) => {
+    setImages((prev) => prev.filter((img) => img.uri !== image.uri));
+  };
+
+  const setMainImage = (image) => {
+    setImages((prev) => {
+      const filtered = prev.filter((img) => img.uri !== image.uri);
+      return [image, ...filtered];
+    });
+  };
+
+  const openImagePreview = (image) => {
+    setSelectedImage(image);
+    setIsImageModalVisible(true);
+  };
+
+  const closeImagePreview = () => {
+    setSelectedImage(null);
+    setIsImageModalVisible(false);
+  };
+
+  return {
+    images,
+    selectedImage,
+    isImageModalVisible,
+    addImages,
+    deleteImage,
+    setMainImage,
+    openImagePreview,
+    closeImagePreview,
+  };
+};
+
+// ==================== Hook برای مدیریت ویدیوها ====================
+export const useVideoManager = () => {
+  const [videos, setVideos] = useState([]);
+  const [selectedVideo, setSelectedVideo] = useState(null);
+  const [videoModalVisible, setVideoModalVisible] = useState(false);
+  const [selectedVideoUri, setSelectedVideoUri] = useState(null);
+  const [showTrimmer, setShowTrimmer] = useState(false);
+  const [trimmedVideoUri, setTrimmedVideoUri] = useState(null);
+
+  const addVideo = (video) => {
+    setVideos((prev) => [...prev, video]);
+  };
+
+  const deleteVideo = (video) => {
+    setVideos((prev) => prev.filter((v) => v.uri !== video.uri));
+  };
+
+  const openVideoPreview = (video) => {
+    setSelectedVideo(video);
+    setVideoModalVisible(true);
+  };
+
+  const closeVideoPreview = () => {
+    setSelectedVideo(null);
+    setVideoModalVisible(false);
+  };
+
+  const handleVideoSelected = (video) => {
+    console.log('Video selected in hook:', video);
+    setSelectedVideo(video);
+    setSelectedVideoUri(video.uri);
+    setShowTrimmer(true);
+  };
+
+  const handleTrimmedAndCompressed = (compressedVideoUri) => {
+    console.log('Compressed video URI in hook:', compressedVideoUri);
+    
+    if (compressedVideoUri) {
+      const newVideo = {
+        uri: compressedVideoUri,
+        mime: selectedVideo?.mime || 'video/mp4',
+        width: 1080,
+        height: 1080,
+      };
+      
+      setVideos((prev) => [...prev, newVideo]);
+      setTrimmedVideoUri(compressedVideoUri);
+    }
+    
+    setShowTrimmer(false);
+    setSelectedVideo(null);
+    setSelectedVideoUri(null);
+  };
+
+  const closeTrimmer = () => {
+    console.log('Closing trimmer');
+    setShowTrimmer(false);
+    setSelectedVideo(null);
+    setSelectedVideoUri(null);
+  };
+
+  return {
+    videos,
+    selectedVideo,
+    videoModalVisible,
+    selectedVideoUri,
+    showTrimmer,
+    trimmedVideoUri,
+    addVideo,
+    deleteVideo,
+    openVideoPreview,
+    closeVideoPreview,
+    setSelectedVideoUri,
+    handleVideoSelected,
+    handleTrimmedAndCompressed,
+    closeTrimmer,
+  };
+};
+
+// ==================== Hook برای مدیریت آپلود ====================
+export const useUpload = () => {
+  const [beginUpload, setBeginUpload] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+
+  const startUpload = () => {
+    setBeginUpload(true);
+    setUploadProgress(0);
+  };
+
+  const updateProgress = (progress) => {
+    setUploadProgress(progress);
+  };
+
+  const finishUpload = () => {
+    setBeginUpload(false);
+    setUploadProgress(0);
+  };
+
+  return {
+    beginUpload,
+    uploadProgress,
+    startUpload,
+    updateProgress,
+    finishUpload,
+  };
+};

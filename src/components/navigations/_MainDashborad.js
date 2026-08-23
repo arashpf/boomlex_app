@@ -188,25 +188,7 @@ const MainDashboard = () => {
     checkAuthToken();
   }, []);
 
-  // Handle Android back button to navigate between tabs
-  useEffect(() => {
-    const backAction = () => {
-      // Logic to navigate to the 'جستجو' tab from any other tab
-      // You would typically use a navigation ref here. For simplicity,
-      // we're showing the concept. In practice, you need access to navigation.
-      console.log('Back button pressed! Should go to Search tab.');
-      // Return true to prevent default back action (exit app)
-      // Return false to let default back action proceed
-      return true; // Prevent exiting app
-    };
-
-    const backHandler = BackHandler.addEventListener(
-      'hardwareBackPress',
-      backAction
-    );
-
-    return () => backHandler.remove();
-  }, []);
+ 
 
   if (isLoading) {
     return (
@@ -240,11 +222,15 @@ const MainDashboard = () => {
           name="پسندها" 
           component={createScreenWithPadding(Liked)}  
         />
-        <Tab.Screen 
-          name="جدید" 
-          component={isAuthenticated ? NewWorker : Rlogin}
-          options={{ unmountOnBlur: true }} 
-        />
+<Tab.Screen 
+  name="جدید" 
+  component={isAuthenticated ? NewWorker : Rlogin}
+  options={{ 
+    unmountOnBlur: true,
+    tabBarStyle: { display: 'none' },
+    tabBarVisible: false,
+  }} 
+/>
         <Tab.Screen
           name="دستیار هوشمند"
           component={createScreenWithPadding(AiHub)}

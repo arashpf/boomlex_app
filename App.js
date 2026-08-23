@@ -197,7 +197,15 @@ function MainDashborad () {
     >
       <Tab.Screen name="جستجو" component={Search} />
       <Tab.Screen name="نقشه" component={MainMap} />
-      <Tab.Screen name="ملک جدید" component={isAuthenticated ? NewWorker : Rlogin} />
+      {/* <Tab.Screen name="ملک جدید" component={isAuthenticated ? NewWorker : Rlogin} /> */}
+      <Tab.Screen 
+  name="ملک جدید" 
+  component={isAuthenticated ? NewWorker : Rlogin} 
+  options={{
+    tabBarStyle: { display: 'none' },
+    tabBarButton: () => null,
+  }}
+/>
       <Tab.Screen name="بهترین ها" component={Base} />
       <Tab.Screen name="املاک من" component={ControlPanel} />
     </Tab.Navigator>
@@ -262,7 +270,18 @@ function RDashborad() {
       })}
     >
        <Tab.Screen name="املاک من" component={Dashboard} />
-       <Tab.Screen name="ملک جدید" component={NewWorker} />
+       {/* <Tab.Screen name="ملک جدید" component={NewWorker} /> */}
+       
+       
+
+        <Tab.Screen 
+          name="ملک جدید" 
+          component={NewWorker}
+          options={{
+            tabBarStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
       <Tab.Screen name="پروفایل" component={Setting} /> 
       
       
