@@ -8794,6 +8794,11 @@ react-native-image-pan-zoom@^2.1.12:
   resolved "https://registry.npmjs.org/react-native-image-pan-zoom/-/react-native-image-pan-zoom-2.1.12.tgz"
   integrity sha512-BF66XeP6dzuANsPmmFsJshM2Jyh/Mo1t8FsGc1L9Q9/sVP8MJULDabB1hms+eAoqgtyhMr5BuXV3E1hJ5U5H6Q==
 
+react-native-image-picker@^8.2.1:
+  version "8.2.1"
+  resolved "https://registry.npmjs.org/react-native-image-picker/-/react-native-image-picker-8.2.1.tgz"
+  integrity sha512-FBeGYJGFDjMdGCcyubDJgBAPCQ4L1D3hwLXyUU91jY9ahOZMTbluceVvRmrEKqnDPFJ0gF1NVhJ0nr1nROFLdg==
+
 react-native-image-zoom-viewer@^3.0.1:
   version "3.0.1"
   resolved "https://registry.npmjs.org/react-native-image-zoom-viewer/-/react-native-image-zoom-viewer-3.0.1.tgz"
@@ -8914,6 +8919,11 @@ react-native-safe-modules@^1.0.3:
     react-freeze "^1.0.0"
     warn-once "^0.1.0"
 
+react-native-smart-keyboard-view@^1.0.1:
+  version "1.0.1"
+  resolved "https://registry.npmjs.org/react-native-smart-keyboard-view/-/react-native-smart-keyboard-view-1.0.1.tgz"
+  integrity sha512-5l/dnyJdlz/G5xwqfwn6L0Jo/L9vdgq+LR8iEFZ+nBnjKidhqPlefBohIdjIHQf1pyLnvRAqP7lb43wt4CsQug==
+
 react-native-spinkit@^1.5.1:
   version "1.5.1"
   resolved "https://registry.npmjs.org/react-native-spinkit/-/react-native-spinkit-1.5.1.tgz"
@@ -8961,6 +8971,11 @@ react-native-vector-icons@^9.2.0:
     prop-types "^15.7.2"
     yargs "^16.1.1"
 
+react-native-video-thumbnail@^1.0.1:
+  version "1.0.1"
+  resolved "https://registry.npmjs.org/react-native-video-thumbnail/-/react-native-video-thumbnail-1.0.1.tgz"
+  integrity sha512-yESO5PfZhGzXoqFWCNoz6hrqHfnGrMOSwDy1PYblUTMphv/sxgZogwzQySZMIt2WGH8UVLCjmPZtoXiZKZVP5w==
+
 react-native-video@^6.0.0-alpha.3:
   version "6.0.0-alpha.3"
   resolved "https://registry.npmjs.org/react-native-video/-/react-native-video-6.0.0-alpha.3.tgz"
@@ -8978,7 +8993,7 @@ react-native-webview@^13.13.1:
     escape-string-regexp "^4.0.0"
     invariant "2.2.4"
 
-react-native@*, react-native@^*, "react-native@^0.0.0-0 || 0.60 - 0.71 || 1000.0.0", "react-native@>= 0.50.0", "react-native@>= 0.64.3", react-native@>=0.40.0, react-native@>=0.44.1, react-native@>=0.46, react-native@>=0.50.0, react-native@>=0.55.0, react-native@>=0.57.0, react-native@>=0.59, react-native@>=0.6.0, react-native@>=0.60.0, react-native@>=0.64.0, react-native@>=0.65.0, react-native@0.70.6:
+react-native@*, react-native@^*, "react-native@^0.0.0-0 || 0.60 - 0.71 || 1000.0.0", "react-native@>= 0.50.0", "react-native@>= 0.64.3", react-native@>=0.40.0, react-native@>=0.44.1, react-native@>=0.46, react-native@>=0.50.0, react-native@>=0.55.0, react-native@>=0.57.0, react-native@>=0.59, react-native@>=0.6.0, react-native@>=0.60.0, react-native@>=0.64.0, react-native@>=0.65.0, react-native@>=0.72.0, react-native@0.70.6:
   version "0.70.6"
   resolved "https://registry.npmjs.org/react-native/-/react-native-0.70.6.tgz"
   integrity sha512-xtQdImPHnwgraEx3HIZFOF+D1hJ9bC5mfpIdUGoMHRws6OmvHAjmFpO6qfdnaQ29vwbmZRq7yf14sbury74R/w==
@@ -9038,7 +9053,7 @@ react-test-renderer@18.1.0:
     react-shallow-renderer "^16.15.0"
     scheduler "^0.22.0"
 
-react@*, "react@^16.0.0 || ^17.0.0 || ^18.0.0", "react@^16.8.0 || ^17.0.0 || ^18.0.0", "react@^16.8.0 || ^17.0.0-rc.1", "react@^16.8.0 || ^17.0.0-rc.1 || ^18.0.0", "react@^17 || ^18", react@^18.1.0, react@^18.3.1, "react@> 16.7.0", "react@>= 16.8.0", "react@>= 17.0.1", react@>=16.0, react@>=16.3.0, react@>=16.8.0, react@>=17.0.0, react@18.1.0:
+react@*, "react@^16.0.0 || ^17.0.0 || ^18.0.0", "react@^16.8.0 || ^17.0.0 || ^18.0.0", "react@^16.8.0 || ^17.0.0-rc.1", "react@^16.8.0 || ^17.0.0-rc.1 || ^18.0.0", "react@^17 || ^18", react@^18.1.0, react@^18.3.1, "react@> 16.7.0", "react@>= 16.8.0", "react@>= 17.0.1", react@>=16.0, react@>=16.3.0, react@>=16.8.0, react@>=17.0.0, react@>=18.2.0, react@18.1.0:
   version "18.1.0"
   resolved "https://registry.npmjs.org/react/-/react-18.1.0.tgz"
   integrity sha512-4oL8ivCz5ZEPyclFQXaNksK3adutVS8l2xzZU0cqEFrE9Sb7fC0EFK5uEk74wIreL1DERyjvsU915j1pcT2uEQ==

@@ -47,6 +47,13 @@ const SingleUpgrade = ({ route, navigation }) => {
     }
   }, [worker_id, userToken]);
 
+  useEffect(() => {
+    if (worker) {
+      console.log('📸 Worker thumb URL------------------------------:', worker.thumb);
+      console.log('📸 Full worker data:', worker);
+    }
+  }, [worker]);
+
   const loadUserToken = async () => {
     try {
       const token = await AsyncStorage.getItem('id_token');
@@ -308,7 +315,7 @@ const SingleUpgrade = ({ route, navigation }) => {
 
         Alert.alert('موفق', 'خرید با موفقیت انجام شد', [
           // { text: 'باشه', onPress: () => navigation.goBack() },
-          { text: 'باشه', onPress: () => navigation.replace('RDashborad') },
+          { text: 'باشه', onPress: () => navigation.replace('Dashboard') },
         ]);
       } else {
         Alert.alert('خطا', res.data.message || 'خطا در تایید خرید');
@@ -653,7 +660,8 @@ const SingleUpgrade = ({ route, navigation }) => {
               onPress={() => {
                 setShowFreeModal(false);
                 // navigation.goBack();
-                navigation.navigate('RDashborad');
+                // navigation.navigate('RDashborad');
+                navigation.replace('Dashboard') ;
                 
               }}
             >

@@ -1,13 +1,25 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, ScrollView, Text, BackHandler, PermissionsAndroid, TouchableOpacity,Alert,ActivityIndicator } from 'react-native';
+// NewWorker.js - COMPLETE WITH ALL FIXES (CLEANED)
+import React, { useState, useRef, useEffect ,useCallback} from 'react';
+import { 
+  View, 
+  ScrollView, 
+  Text, 
+  BackHandler, 
+  PermissionsAndroid, 
+  TouchableOpacity, 
+  Alert, 
+  ActivityIndicator, 
+  Keyboard,
+  Platform 
+} from 'react-native';
 import { FormControl, useToast, Box } from 'native-base';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Progress from 'react-native-progress';
 import axios from 'axios';
 import ImagePicker from 'react-native-image-crop-picker';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useIsFocused } from '@react-navigation/native';
-// import Spinner from 'react-native-spinkit';
+import NetInfo from '@react-native-community/netinfo';
+import { KeyboardAwareScrollView } from 'react-native-smart-keyboard-view';
 
 import styles from './newworkerparts/styles';
 import {
@@ -41,11 +53,18 @@ import {
 } from './newworkerparts/modals';
 
 const NewWorker = ({ route, navigation }) => {
+  const { mode, propertyId } = route.params || {};
   const toast = useToast();
   const inputRef = useRef(null);
   const [cellphone, setCellphone] = useState('000');
   
-  const { mode, propertyId } = route.params || {};
+  // ============ State برای مدیریت بارگذاری اولیه ============
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  
+  // ============ State برای بارگذاری ویدیو ============
+  const [isVideoPreviewLoading, setIsVideoPreviewLoading] = useState(false);
+  const [showVideoLoadingOverlay, setShowVideoLoadingOverlay] = useState(false);
   
   const [currentStep, setCurrentStep] = useState(1);
   
@@ -60,6 +79,8 @@ const NewWorker = ({ route, navigation }) => {
   
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [addressData, setAddressData] = useState(null);
+
+  const [isImagePickerLoading, setIsImagePickerLoading] = useState(false);
 
   const isFocused = useIsFocused();
 
@@ -87,15 +108,20 @@ const NewWorker = ({ route, navigation }) => {
     deleteImage, 
     setMainImage, 
     openImagePreview, 
-    closeImagePreview 
+    closeImagePreview,
+    updateImage,
+    updateImageStatus,
   } = useImageManager();
   
   const { 
     videos, 
+    getDisplayVideos,
     selectedVideo, 
     videoModalVisible, 
     selectedVideoUri,
     showTrimmer,
+    setShowTrimmer,
+    setSelectedVideoUri,
     addVideo, 
     deleteVideo, 
     openVideoPreview, 
@@ -103,6 +129,13 @@ const NewWorker = ({ route, navigation }) => {
     handleVideoSelected,
     handleTrimmedAndCompressed,
     closeTrimmer,
+    closeTrimmer2,
+    isCompressing,
+    compressingVideoUri,
+    startCompressing,
+    endCompressing,
+    updateVideoStatus,
+    markVideoError,
   } = useVideoManager();
   
   const { beginUpload, uploadProgress, startUpload, updateProgress, finishUpload } = useUpload();
@@ -120,36 +153,207 @@ const NewWorker = ({ route, navigation }) => {
     updateDraftData,
     uploadImage,
     uploadVideo,
-    deleteImage: deleteImageFromDraft,
-    deleteVideo: deleteVideoFromDraft,
+    deleteImage: deleteImageFromDraftAPI,
+    deleteVideo: deleteVideoFromDraftAPI,
     cancelUpload,
     finalize,
     deleteDraftData,
+    changeMainImage,
   } = useDraft({ mode, propertyId, categoryId: catId, navigation });
 
+  // ==================== توابع فشرده‌سازی ====================
+  const handleCompressionStart = () => {
+    startCompressing();
+  };
+  
+  const handleCompressionEnd = () => {
+    endCompressing();
+  };
+
+  // ============ Debug: Log image status changes ============
   useEffect(() => {
-    const initDraft = async () => {
-      if (!loadingCategories) {
+    console.log('📊 Images state changed:', images.length);
+    images.forEach((img, index) => {
+      console.log(`  Image ${index}: status=${img.uploadStatus || 'unknown'}, id=${img.id || 'no-id'}`);
+    });
+  }, [images]);
+
+  // ============ بررسی وضعیت اینترنت ============
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener(state => {
+      if (!state.isConnected) {
+        toast.show({
+          render: () => (
+            <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
+              <Text style={{ color: 'white', fontSize: 16 }}>
+                ⚠️ اتصال اینترنت شما قطع است
+              </Text>
+            </Box>
+          ),
+        });
+        
+        if (isVideoUploading) {
+          cancelUpload();
+          Alert.alert(
+            '⚠️ آپلود لغو شد',
+            'اتصال اینترنت قطع شد. آپلود ویدیو لغو شد.',
+            [{ text: 'OK' }]
+          );
+        }
+      }
+    });
+
+    return () => unsubscribe();
+  }, [isVideoUploading]);
+
+  // ==================== deleteImageFromDraft - FIXED ====================
+  const deleteImageFromDraft = useCallback(async (imageToDelete) => {
+    if (!draftId || !imageToDelete) return;
+    
+    console.log('🗑️ Deleting image:', imageToDelete);
+    console.log('📊 Image ID:', imageToDelete.id);
+    console.log('📊 Image URI:', imageToDelete.uri);
+    
+    try {
+      // ============ 1. Delete from server if it has an ID ============
+      if (imageToDelete.id) {
+        console.log('📤 Deleting from server, ID:', imageToDelete.id);
+        await deleteImageFromDraftAPI(imageToDelete.id);
+        console.log('✅ Image deleted from server:', imageToDelete.id);
+      } else {
+        console.log('⚠️ Image has no ID, only removing from local state');
+      }
+      
+      // ============ 2. Remove from local display (images state) ============
+      deleteImage(imageToDelete);
+      console.log('✅ Image removed from local display');
+      
+      // ============ 3. Update draft data on server ============
+      if (draftData) {
+        const currentImages = draftData.images || [];
+        console.log('📊 Current images in draft:', currentImages.length);
+        
+        const updatedImages = currentImages.filter(img => 
+          img.uri !== imageToDelete.uri && 
+          img.id !== imageToDelete.id
+        );
+        
+        console.log('📊 Updated images count:', updatedImages.length);
+        
+        // ✅ REMOVED: setDraftData(prev => ({ ...prev, images: updatedImages }));
+        // We just update via API, and draftData will be refreshed automatically
+        
+        await updateDraftData({ images: updatedImages });
+        console.log('✅ Draft updated on server');
+      } else {
+        console.log('⚠️ No draftData available, skipping server update');
+      }
+      
+      toast.show({
+        render: () => (
+          <Box bg="green.500" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              عکس با موفقیت حذف شد
+            </Text>
+          </Box>
+        ),
+      });
+      
+    } catch (error) {
+      console.error('❌ Error deleting image:', error);
+      console.error('❌ Error message:', error.message);
+      console.error('❌ Error stack:', error.stack);
+      
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا در حذف عکس: {error.message || 'خطای ناشناخته'}
+            </Text>
+          </Box>
+        ),
+      });
+    }
+  }, [draftId, draftData, deleteImage, deleteImageFromDraftAPI, updateDraftData]);
+
+  // ============ تابع لغو آپلود با پیام ============
+  const handleCancelUpload = () => {
+    Alert.alert(
+      '⚠️ لغو آپلود',
+      'آیا مطمئن هستید می‌خواهید آپلود ویدیو را لغو کنید؟',
+      [
+        { text: 'خیر', style: 'cancel' },
+        { 
+          text: 'بله، لغو کن', 
+          style: 'destructive',
+          onPress: () => {
+            cancelUpload();
+            toast.show({
+              render: () => (
+                <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
+                  <Text style={{ color: 'white', fontSize: 16 }}>
+                    آپلود ویدیو لغو شد
+                  </Text>
+                </Box>
+              ),
+            });
+          }
+        }
+      ]
+    );
+  };
+
+    // ============ force start from step 1 in edit mode ============
+
+
+  // ============ useEffect برای بارگذاری اولیه ============
+  useEffect(() => {
+    const initializeApp = async () => {
+      console.log('🔄 Starting initial loading...');
+      setIsInitialLoading(true);
+      
+      try {
+        const phone = await AsyncStorage.getItem('cellphone');
+        setCellphone(phone || '000');
+        
         const formData = {
-          title,
-          description,
-          note,
-          properties,
+          title: '',
+          description: '',
+          note: '',
+          properties: [],
         };
         await loadOrCreateDraft(formData);
+        
+        setIsDataLoaded(true);
+        console.log('✅ Initial loading complete');
+      } catch (error) {
+        console.error('❌ Error during initialization:', error);
+        toast.show({
+          render: () => (
+            <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+              <Text style={{ color: 'white', fontSize: 16 }}>
+                خطا در بارگذاری اطلاعات
+              </Text>
+            </Box>
+          ),
+        });
+      } finally {
+        setIsInitialLoading(false);
       }
     };
-    initDraft();
-  }, [loadingCategories]);
+    
+    initializeApp();
+  }, []);
 
+  // ============ پر کردن فرم با داده‌های Draft ============
   useEffect(() => {
-    if (draftData && isExistingDraft) {
-      // Pre-fill form with draft data
+    if (draftData && isExistingDraft && isDataLoaded) {
+      console.log('📝 Filling form with draft data...');
+      
       if (draftData.name) setTitle(draftData.name);
       if (draftData.description) setDescription(draftData.description);
       if (draftData.note) setNote(draftData.note);
       
-      // Parse properties
       if (draftData.json_properties) {
         try {
           const parsedProps = JSON.parse(draftData.json_properties);
@@ -161,55 +365,68 @@ const NewWorker = ({ route, navigation }) => {
         }
       }
       
-      // ==================== ADD THE DEBUG CODE HERE ====================
       if (draftData.images && draftData.images.length > 0) {
-        console.log('✅ Draft images found:', draftData.images.length);
         draftData.images.forEach(img => {
-          console.log('📸 Image URL from API:', img.url);
-          console.log('📁 Image filepath:', img.filepath);
-          console.log('🆔 Image ID:', img.id);
-          
-          // Make sure we have a valid URL
           let imageUrl = img.url;
           if (!imageUrl || !imageUrl.startsWith('http')) {
             imageUrl = `https://api.ajur.app/public/workers/images/${img.filepath}`;
           }
-          
           addImages([{ 
             uri: imageUrl, 
             mime: 'image/jpeg', 
-            id: img.id 
+            id: img.id,
+            uploadStatus: 'uploaded'
           }]);
         });
-      } else {
-        console.log('❌ No images in draft');
       }
-      // ==================== END OF DEBUG CODE ====================
       
-      // Load videos
       if (draftData.videos && draftData.videos.length > 0) {
         draftData.videos.forEach(video => {
+          const videoUrl = video.url || `https://api.ajur.app/public/workers/videos/${video.filepath}`;
           addVideo({ 
-            uri: video.url || `https://api.ajur.app/public/workers/videos/${video.filepath}`, 
+            uri: videoUrl,
+            thumbnail: video.thumbnail || null,
             mime: 'video/mp4', 
-            id: video.id 
+            id: video.id,
+            isFromDraft: true,
+            duration: video.duration || '00:00',
+            error: false,
+            uploadStatus: 'uploaded',
           });
         });
       }
       
-      // Load category
-      if (draftData.category_id) {
-        const cat = allCategories.find(c => c.id === draftData.category_id);
-        if (cat) {
-          selectCategory(cat);
+      if (draftData.address) {
+        let addressData = draftData.address;
+        if (typeof addressData === 'string') {
+          try {
+            addressData = JSON.parse(addressData);
+          } catch (e) {
+            console.log('Error parsing address:', e);
+          }
+        }
+        if (addressData && typeof addressData === 'object') {
+          setAddressData(addressData);
         }
       }
     }
-  }, [draftData, isExistingDraft]);
+  }, [draftData, isExistingDraft, isDataLoaded]);
 
+  // ============ انتخاب دسته‌بندی از Draft ============
+  useEffect(() => {
+    if (draftData && isExistingDraft && allCategories.length > 0 && draftData.category_id && isDataLoaded) {
+      const categoryId = Number(draftData.category_id);
+      const cat = allCategories.find(c => c.id === categoryId);
+      if (cat) {
+        selectCategory(cat);
+      }
+    }
+  }, [draftData, isExistingDraft, allCategories, isDataLoaded]);
+
+  // ============ ذخیره خودکار Draft ============
   useEffect(() => {
     const saveDraft = async () => {
-      if (draftId && !isEditMode) {
+      if (draftId && !isEditMode && isDataLoaded) {
         await updateDraftData({
           title,
           description,
@@ -219,10 +436,9 @@ const NewWorker = ({ route, navigation }) => {
         });
       }
     };
-    
     const timer = setTimeout(saveDraft, 1000);
     return () => clearTimeout(timer);
-  }, [title, description, note, properties, catId, draftId]);
+  }, [title, description, note, properties, catId, draftId, isDataLoaded]);
 
   useEffect(() => {
     if (isFocused) {
@@ -234,7 +450,6 @@ const NewWorker = ({ route, navigation }) => {
             tabBarVisible: false,
           });
         }
-        
         const grandParent = navigation.getParent()?.getParent();
         if (grandParent) {
           grandParent.setOptions({
@@ -246,23 +461,13 @@ const NewWorker = ({ route, navigation }) => {
         console.log('Error hiding tab bar:', e);
       }
     }
-
     return () => {
       try {
         const parent = navigation.getParent();
         if (parent) {
-          parent.setOptions({
-            tabBarStyle: { display: 'flex', height: undefined },
-            tabBarVisible: true,
-          });
-        }
-        
-        const grandParent = navigation.getParent()?.getParent();
-        if (grandParent) {
-          grandParent.setOptions({
-            tabBarStyle: { display: 'flex', height: undefined },
-            tabBarVisible: true,
-          });
+          parent.setOptions({ tabBarStyle: { display: 'flex', height: undefined }, tabBarVisible: true });
+          const gp = navigation.getParent()?.getParent();
+          if (gp) gp.setOptions({ tabBarStyle: { display: 'flex', height: undefined }, tabBarVisible: true });
         }
       } catch (e) {
         console.log('Error showing tab bar:', e);
@@ -289,19 +494,36 @@ const NewWorker = ({ route, navigation }) => {
 
   useEffect(() => {
     const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-      setShowCloseModal(true);
-      return true;
+      // If edit mode, just go back without any dialog
+      if (isEditMode) {
+        navigation.goBack();
+        return true;
+      }
+      
+      // If draft mode (new property or draft), show the close modal
+      if (!isEditMode) {
+        setShowCloseModal(true);
+        return true;
+      }
+      
+      // Default: don't handle back press (let system handle it)
+      return false;
     });
+  
     return () => backHandler.remove();
-  }, []);
+  }, [isEditMode, navigation]);
 
+
+
+
+
+
+
+  // ==================== توابع ====================
   const requestCameraPermission = async () => {
     try {
-      const hasPermission = await PermissionsAndroid.check(
-        PermissionsAndroid.PERMISSIONS.CAMERA,
-      );
+      const hasPermission = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA);
       if (hasPermission) return true;
-      
       const status = await PermissionsAndroid.request(
         PermissionsAndroid.PERMISSIONS.CAMERA,
         {
@@ -314,66 +536,186 @@ const NewWorker = ({ route, navigation }) => {
       );
       return status === PermissionsAndroid.RESULTS.GRANTED;
     } catch (error) {
-      console.error('Error requesting camera permission:', error);
       return false;
     }
   };
 
+  // ==================== pickImages - CLEANED ====================
   const pickImages = () => {
-    ImagePicker.openPicker({
-      multiple: true,
-      mediaType: 'photo',
-      compressImageMaxWidth: 1080,
-      compressImageMaxHeight: 1080,
-      compressImageQuality: 1,
-      forceJpg: true,
-      includeExif: true,
-      waitAnimationEnd: false,
-    })
+    if (isImagePickerLoading) {
+      console.log('⏳ Image picker is loading, please wait...');
+      return;
+    }
+
+    Keyboard.dismiss();
+    setIsImagePickerLoading(true);
+
+    setTimeout(() => {
+      console.log('📸 Opening image picker...');
+      
+      ImagePicker.openPicker({
+        multiple: true,
+        mediaType: 'photo',
+        compressImageMaxWidth: 1080,
+        compressImageMaxHeight: 1080,
+        compressImageQuality: 0.8,
+        forceJpg: true,
+        includeExif: false,
+        waitAnimationEnd: false,
+        cropping: false,
+        showsSelectedCount: true,
+      })
       .then(async (selectedImages) => {
+        setIsImagePickerLoading(false);
+        console.log('✅ Images selected:', selectedImages.length);
+        
+        if (!selectedImages || selectedImages.length === 0) {
+          console.log('⚠️ No images selected');
+          return;
+        }
+        
         const processedImages = selectedImages.map((img) => ({
           uri: img.path,
           width: img.width,
           height: img.height,
           mime: img.mime || 'image/jpeg',
+          uploadStatus: 'uploading',
         }));
-        
+
         addImages(processedImages);
-        
-        for (const img of processedImages) {
+        console.log('📊 Images added with status: uploading');
+
+        for (let i = 0; i < processedImages.length; i++) {
+          const img = processedImages[i];
+          console.log(`📤 Uploading image ${i + 1}/${processedImages.length}`);
+          
           try {
-            await uploadImage(img.uri, img.mime);
-            console.log('Image uploaded to draft:', img.uri);
+            const result = await uploadImage(img.uri, img.mime);
+            console.log('📤 Upload result:', result ? 'success' : 'null');
+            
+            let success = false;
+            let imageData = null;
+            
+            if (result && result.image && result.image.id) {
+              success = true;
+              imageData = result.image;
+              console.log('✅ Found image data in result.image');
+            } else if (result && result.images && result.images.length > 0) {
+              success = true;
+              const lastImage = result.images[result.images.length - 1];
+              imageData = {
+                id: lastImage.id,
+                url: `https://api.ajur.app/public/workers/images/${lastImage.filepath}`,
+                filepath: lastImage.filepath,
+              };
+              console.log('✅ Found image data in result.images');
+            } else if (result && result.id && result.filepath) {
+              success = true;
+              imageData = result;
+              console.log('✅ Found image data directly in result');
+            } else if (result && result.status === 200) {
+              success = true;
+              imageData = {
+                id: Date.now(),
+                url: img.uri,
+                filepath: `uploaded_${Date.now()}`,
+              };
+              console.log('⚠️ Status 200 but no image data, using fallback');
+            }
+            
+            if (success && imageData) {
+              updateImage(img.uri, {
+                id: imageData.id,
+                url: imageData.url || img.uri,
+                filepath: imageData.filepath || `local/${Date.now()}`,
+                uploadStatus: 'uploaded',
+              });
+              console.log('✅ Image uploaded successfully with ID:', imageData.id);
+              // showToast(`عکس ${i + 1} با موفقیت آپلود شد`, 'success');
+            } else {
+              console.warn('⚠️ Upload failed - no image data in response');
+              updateImageStatus(img.uri, 'error');
+              showToast('خطا در آپلود عکس: پاسخ نامعتبر', 'error');
+            }
+            
           } catch (error) {
-            console.error('Error uploading image to draft:', error);
-            deleteImage(img);
-            toast.show({
-              render: () => (
-                <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
-                  <Text style={{ color: 'white', fontSize: 16 }}>
-                    خطا در آپلود عکس
-                  </Text>
-                </Box>
-              ),
-            });
+            console.error('❌ Error uploading image:', error);
+            updateImageStatus(img.uri, 'error');
+            
+            let errorMessage = 'خطا در آپلود عکس';
+            if (error.message) {
+              if (error.message.includes('Network')) {
+                errorMessage = 'اتصال اینترنت خود را بررسی کنید';
+              } else if (error.message.includes('timeout')) {
+                errorMessage = 'زمان آپلود به پایان رسید';
+              } else if (error.response?.data?.message) {
+                errorMessage = error.response.data.message;
+              } else {
+                errorMessage = error.message;
+              }
+            }
+            showToast(errorMessage, 'error');
           }
         }
+        
+        console.log('✅ All images processed');
       })
       .catch(error => {
-        console.log('Error picking images:', error);
+        console.log('❌ Error picking images:', error);
+        setIsImagePickerLoading(false);
+        
         if (error.message !== 'User cancelled image selection') {
-          toast.show({
-            render: () => (
-              <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
-                <Text style={{ color: 'white', fontSize: 16 }}>
-                  خطا در انتخاب عکس
-                </Text>
-              </Box>
-            ),
-          });
+          showToast('خطا در انتخاب عکس: ' + (error.message || 'خطای ناشناخته'), 'error');
         }
+      })
+      .finally(() => {
+        setIsImagePickerLoading(false);
+        console.log('✅ Image picker closed');
       });
+    }, 200);
   };
+
+  // ==================== Retry Image Upload ====================
+  const retryImageUpload = useCallback(async (image) => {
+    if (!image) {
+      console.log('⚠️ No image provided for retry');
+      return;
+    }
+    
+    console.log('🔄 Retrying image upload:', image.uri);
+    updateImageStatus(image.uri, 'uploading');
+    
+    try {
+      const result = await uploadImage(image.uri, image.mime || 'image/jpeg');
+      console.log('📤 Retry result:', result ? 'success' : 'null');
+      
+      if (result && result.image) {
+        updateImage(image.uri, {
+          id: result.image.id,
+          url: result.image.url,
+          filepath: result.image.filepath,
+          uploadStatus: 'uploaded',
+        });
+        console.log('✅ Image retry successful');
+        // showToast('عکس با موفقیت آپلود شد', 'success');
+      } else {
+        throw new Error('Upload returned no result');
+      }
+    } catch (error) {
+      console.error('❌ Image retry failed:', error);
+      updateImageStatus(image.uri, 'error');
+      
+      let errorMessage = 'خطا در آپلود مجدد';
+      if (error.message?.includes('Network')) {
+        errorMessage = 'اتصال اینترنت خود را بررسی کنید';
+      } else if (error.message?.includes('timeout')) {
+        errorMessage = 'زمان آپلود به پایان رسید';
+      } else {
+        errorMessage = error.message || 'خطای ناشناخته';
+      }
+      showToast(errorMessage, 'error');
+    }
+  }, [uploadImage, updateImage, updateImageStatus]);
 
   const openCamera = async () => {
     const hasPermission = await requestCameraPermission();
@@ -391,25 +733,24 @@ const NewWorker = ({ route, navigation }) => {
         width: image.width,
         height: image.height,
         mime: image.mime || 'image/jpeg',
+        uploadStatus: 'uploading',
       };
-      
       addImages([processedImage]);
-      
+
       try {
-        await uploadImage(processedImage.uri, processedImage.mime);
-        console.log('Image uploaded to draft:', processedImage.uri);
+        const result = await uploadImage(processedImage.uri, processedImage.mime);
+        if (result && result.image) {
+          updateImage(processedImage.uri, {
+            id: result.image.id,
+            url: result.image.url,
+            filepath: result.image.filepath,
+            uploadStatus: 'uploaded',
+          });
+        }
       } catch (error) {
-        console.error('Error uploading image to draft:', error);
-        deleteImage(processedImage);
-        toast.show({
-          render: () => (
-            <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
-              <Text style={{ color: 'white', fontSize: 16 }}>
-                خطا در آپلود عکس
-              </Text>
-            </Box>
-          ),
-        });
+        console.error('❌ Error uploading image:', error);
+        updateImageStatus(processedImage.uri, 'error');
+        showToast('خطا در آپلود عکس', 'error');
       }
     } catch (error) {
       if (error.message !== 'User cancelled image selection') {
@@ -418,51 +759,185 @@ const NewWorker = ({ route, navigation }) => {
     }
   };
 
-  // ==================== Video Picker Functions ====================
-// ==================== Video Picker Functions ====================
-const pickVideos = () => {
-  console.log('pickVideos called');
-  ImagePicker.openPicker({
-    mediaType: 'video',
-  })
-    .then(async (video) => {
-      console.log('Video picked:', video);
-      const newVideo = {
-        uri: video.path,
-        mime: video.mime || 'video/mp4',
-        width: video.width || 1080,
-        height: video.height || 1080,
-      };
-      
-      // ==================== THIS IS THE KEY ====================
-      // Call handleVideoSelected to open the trimmer
-      // Instead of uploading directly
-      handleVideoSelected(newVideo);
-      
-      // The upload will happen after compression in VideoTrimmer
-    })
-    .catch(error => {
-      console.log('Error picking video:', error);
-      const errorMessage = error?.message || error?.toString() || 'خطای ناشناخته';
-      if (errorMessage !== 'User cancelled image selection') {
-        toast.show({
-          render: () => (
-            <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
-              <Text style={{ color: 'white', fontSize: 16 }}>
-                خطا در انتخاب ویدیو: {errorMessage}
-              </Text>
-            </Box>
-          ),
-        });
-      }
+  // Helper function for showing toasts
+  const showToast = (message, type = 'info') => {
+    const bgColor = type === 'success' ? 'green.500' : type === 'error' ? 'red.500' : 'orange.500';
+    toast.show({
+      render: () => (
+        <Box bg={bgColor} px="15" py="3" rounded="md" mb={5}>
+          <Text style={{ color: 'white', fontSize: 16 }}>{message}</Text>
+        </Box>
+      ),
     });
-};
+  };
+
+  // ============ Set Main Image ============
+// ============ Set Main Image - COMPLETE ============
+// ============ Set Main Image - COMPLETE ============
+// ============ Set Main Image - FIXED ============
+// ============ Set Main Image - FIXED ============
+// ============ Set Main Image - FIXED ============
+const handleSetMainImage = useCallback(async (image) => {
+  if (!image) return;
+  
+  console.log('🔄 Setting main image:', image.id || image.uri);
+  
+  // If image has an ID, call the API to change main image on server
+  if (image.id && draftId) {
+    try {
+      // Show loading indicator
+      toast.show({
+        render: () => (
+          <Box bg="blue.500" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              در حال تغییر عکس اصلی...
+            </Text>
+          </Box>
+        ),
+      });
+      
+      // Call API to change main image
+      await changeMainImage(image.id);
+      console.log('✅ Main image changed on server:', image.id);
+      
+      // Update local UI - move image to front
+      setMainImage(image);
+      
+      // toast.show({
+      //   render: () => (
+      //     <Box bg="green.500" px="15" py="3" rounded="md" mb={5}>
+      //       <Text style={{ color: 'white', fontSize: 16 }}>
+      //         عکس اصلی با موفقیت تغییر کرد
+      //       </Text>
+      //     </Box>
+      //   ),
+      // });
+      
+    } catch (error) {
+      console.error('❌ Error changing main image:', error);
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا در تغییر عکس اصلی: {error.message || 'خطای ناشناخته'}
+            </Text>
+          </Box>
+        ),
+      });
+    }
+  } else {
+    // If no ID (newly uploaded image without ID), just update UI
+    console.log('⚠️ Image has no ID, updating UI only');
+    setMainImage(image);
+  }
+}, [draftId, changeMainImage, setMainImage]);
+
+  // ============ pickVideos - FIXED ============
+  const pickVideos = () => {
+    if (isVideoPreviewLoading || showVideoLoadingOverlay) {
+      console.log('⏳ Video is loading, please wait...');
+      return;
+    }
+
+    console.log('📹 pickVideos called');
+    
+    setShowVideoLoadingOverlay(true);
+    setIsVideoPreviewLoading(true);
+
+    ImagePicker.openPicker({ mediaType: 'video' })
+      .then(async (video) => {
+        console.log('Video picked:', video);
+        
+        setShowVideoLoadingOverlay(false);
+        setShowTrimmer(true);
+        setSelectedVideoUri(video.path);
+        
+        let fileSize = 0;
+        let fileSizeMB = 0;
+        
+        try {
+          const response = await fetch(video.path);
+          const blob = await response.blob();
+          fileSize = blob.size;
+          fileSizeMB = (fileSize / 1024 / 1024).toFixed(2);
+
+          const newVideo = {
+            uri: video.path,
+            mime: video.mime || 'video/mp4',
+            width: video.width || 1080,
+            height: video.height || 1080,
+            size: fileSize,
+          };
+          handleVideoSelected(newVideo);
+          
+          console.log(`📊 File size: ${fileSizeMB} MB (${fileSize} bytes)`);
+          
+        } catch (error) {
+          console.log('Could not get file size:', error);
+          const newVideo = {
+            uri: video.path,
+            mime: video.mime || 'video/mp4',
+            width: video.width || 1080,
+            height: video.height || 1080,
+          };
+          handleVideoSelected(newVideo);
+        }
+        
+      })
+      .catch(error => {
+        console.log('Error picking video:', error);
+        
+        setShowVideoLoadingOverlay(false);
+        setShowTrimmer(false);
+        setIsVideoPreviewLoading(false);
+        
+        let errorMessage = 'خطای ناشناخته';
+        if (typeof error === 'string') errorMessage = error;
+        else if (error && typeof error === 'object') errorMessage = error.message || error.toString() || 'خطای ناشناخته';
+        
+        if (errorMessage !== 'User cancelled image selection') {
+          showToast('خطا در انتخاب ویدیو: ' + errorMessage, 'error');
+        }
+      })
+      .finally(() => {
+        setIsVideoPreviewLoading(false);
+        setShowVideoLoadingOverlay(false);
+        console.log('✅ Video picker unlocked');
+      });
+  };
+
+  // ============ Handle Video Upload ============
+  const handleUploadVideo = useCallback(async (videoUri, mimeType) => {
+    console.log('📤 Starting video upload:', videoUri);
+    
+    try {
+      updateVideoStatus(videoUri, 'uploading');
+      
+      const result = await uploadVideo(videoUri, mimeType);
+      
+      if (result) {
+        console.log('✅ Video uploaded successfully');
+        updateVideoStatus(videoUri, 'uploaded');
+      } else {
+        throw new Error('Upload returned no result');
+      }
+    } catch (error) {
+      console.error('❌ Video upload failed:', error);
+      markVideoError(videoUri);
+    }
+  }, [uploadVideo, updateVideoStatus, markVideoError]);
+
+  // ============ Retry Video Upload ============
+  const retryVideoUpload = useCallback(async (video) => {
+    if (!video) return;
+    console.log('🔄 Retrying video upload:', video.uri);
+    await handleUploadVideo(video.uri, video.mime);
+  }, [handleUploadVideo]);
 
   const handleSelectCategory = (category) => {
     selectCategory(category);
     setCategoryModalOpened(true);
     setShowCategoryModal(false);
-    
     if (draftId) {
       updateDraftData({ category_id: category.id });
     }
@@ -471,13 +946,24 @@ const pickVideos = () => {
   const handleAddressConfirm = (address) => {
     setAddressData(address);
     setShowAddressModal(false);
-    
     if (draftId) {
-      updateDraftData({ address: address });
+      updateDraftData({ address: address })
+        .then(() => console.log('✅ Address saved to draft'))
+        .catch((error) => console.error('❌ Error saving address:', error));
     }
   };
 
+  // const handleClose = () => {
+  //   setShowCloseModal(true);
+  // };
+
   const handleClose = () => {
+    // اگر حالت ادیت هست، مستقیم برو بیرون بدون پرسش
+    if (isEditMode) {
+      navigation.goBack();
+      return;
+    }
+    // در غیر این صورت (حالت جدید یا پیش‌نویس) مودال نمایش داده شود
     setShowCloseModal(true);
   };
 
@@ -520,39 +1006,15 @@ const pickVideos = () => {
 
   const goToStep2 = () => {
     if (images.length === 0) {
-      toast.show({
-        render: () => (
-          <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-            <Text style={{ color: 'white', fontSize: 16 }}>
-              لطفا حداقل یک عکس انتخاب کنید
-            </Text>
-          </Box>
-        ),
-      });
+      showToast('لطفا حداقل یک عکس انتخاب کنید', 'warning');
       return;
     }
     if (!title || title.length < 3) {
-      toast.show({
-        render: () => (
-          <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-            <Text style={{ color: 'white', fontSize: 16 }}>
-              عنوان باید حداقل ۳ حرف باشد
-            </Text>
-          </Box>
-        ),
-      });
+      showToast('عنوان باید حداقل ۳ حرف باشد', 'warning');
       return;
     }
     if (!description || description.length < 10) {
-      toast.show({
-        render: () => (
-          <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-            <Text style={{ color: 'white', fontSize: 16 }}>
-              لطفا توضیحات کامل‌تری وارد کنید (حداقل ۱۰ حرف)
-            </Text>
-          </Box>
-        ),
-      });
+      showToast('لطفا توضیحات کامل‌تری وارد کنید (حداقل ۱۰ حرف)', 'warning');
       return;
     }
     setCurrentStep(2);
@@ -562,205 +1024,244 @@ const pickVideos = () => {
     setCurrentStep(1);
   };
 
-  // ==================== Submit Function ====================
-// ==================== Submit Function ====================
-const handleSubmit = async () => {
-  // 1. Check video uploading
-  if (isVideoUploading) {
-    toast.show({
-      render: () => (
-        <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-          <Text style={{ color: 'white', fontSize: 16 }}>
-            لطفا تا پایان آپلود ویدیو صبر کنید
-          </Text>
-        </Box>
-      ),
-    });
-    return;
-  }
-
-  // 2. Check category
-  if (!selectedCategory) {
-    setShowCategoryModal(true);
-    toast.show({
-      render: () => (
-        <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-          <Text style={{ color: 'white', fontSize: 16 }}>لطفا دسته بندی را انتخاب کنید</Text>
-        </Box>
-      ),
-    });
-    return;
-  }
-
-  // 3. Check address
-  if (!addressData) {
-    toast.show({
-      render: () => (
-        <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-          <Text style={{ color: 'white', fontSize: 16 }}>لطفا موقعیت ملک را انتخاب کنید</Text>
-        </Box>
-      ),
-    });
-    return;
-  }
-
-  // 4. Check fields loaded
-  if (!normalFields || normalFields.length === 0) {
-    toast.show({
-      render: () => (
-        <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-          <Text style={{ color: 'white', fontSize: 16 }}>
-            لطفا ابتدا دسته بندی را انتخاب کنید تا فیلدها بارگذاری شوند
-          </Text>
-        </Box>
-      ),
-    });
-    return;
-  }
-
-  // 5. Check required fields
-  const requiredFields = normalFields.filter(f => f.special === 1);
-  const missingRequired = requiredFields.filter(
-    f => !properties.some(p => p.name === f.value && p.value && p.value !== '')
-  );
-
-  if (missingRequired.length > 0) {
-    const missingNames = missingRequired.map(f => f.value).join('، ');
-    toast.show({
-      render: () => (
-        <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-          <Text style={{ color: 'white', fontSize: 16 }}>
-            لطفا فیلدهای ستاره دار را پر کنید: {missingNames}
-          </Text>
-        </Box>
-      ),
-    });
-    return;
-  }
-
-  // 6. Update draft
-  if (draftId) {
-    try {
-      await updateDraftData({
-        title,
-        description,
-        note,
-        properties,
-        category_id: catId,
-        address: addressData,
-      });
-    } catch (error) {
-      console.error('Error updating draft:', error);
-      toast.show({
-        render: () => (
-          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
-            <Text style={{ color: 'white', fontSize: 16 }}>
-              خطا در ذخیره پیش‌نویس
-            </Text>
-          </Box>
-        ),
-      });
+  const handleSubmit = async () => {
+    if (!selectedCategory) {
+      setShowCategoryModal(true);
+      showToast('لطفا دسته بندی را انتخاب کنید', 'warning');
       return;
     }
-  } else {
-    toast.show({
-      render: () => (
-        <Box bg="orange.700" px="15" py="3" rounded="md" mb={5}>
-          <Text style={{ color: 'white', fontSize: 16 }}>
-            خطا: شناسه پیش‌نویس یافت نشد
-          </Text>
-        </Box>
-      ),
-    });
-    return;
-  }
 
-  // 7. Final submit
-  await submitPropertyWithAddress(addressData);
-};
+    if (!addressData) {
+      showToast('لطفا موقعیت ملک را انتخاب کنید', 'warning');
+      return;
+    }
+
+    if (isVideoUploading || isCompressing) {
+      showToast(
+        isCompressing ? 'لطفا تا پایان فشرده‌سازی ویدیو صبر کنید' : 'لطفا تا پایان آپلود ویدیو صبر کنید',
+        'warning'
+      );
+      return;
+    }
+
+    if (!normalFields || normalFields.length === 0) {
+      showToast('لطفا ابتدا دسته بندی را انتخاب کنید تا فیلدها بارگذاری شوند', 'warning');
+      return;
+    }
+
+    const requiredFields = normalFields.filter(f => f.special === '1');
+    const missingRequired = requiredFields.filter(f => !properties.some(p => p.name === f.value && p.value && p.value !== ''));
+    if (missingRequired.length > 0) {
+      const missingNames = missingRequired.map(f => f.value).join('، ');
+      showToast(`لطفا فیلدهای ستاره دار را پر کنید: ${missingNames}`, 'warning');
+      return;
+    }
+
+    const requiredTickFields = tickFields.filter(f => f.special === "1");
+    const missingTickFields = requiredTickFields.filter(f => !properties.some(p => p.name === f.value && (p.value === 1 || p.value === 0)));
+    if (missingTickFields.length > 0) {
+      const missingNames = missingTickFields.map(f => f.value).join('، ');
+      showToast(`لطفا وضعیت موارد زیر را مشخص کنید: ${missingNames}`, 'warning');
+      return;
+    }
+
+    if (draftId) {
+      try {
+        await updateDraftData({ title, description, note, properties, category_id: catId, address: addressData });
+      } catch (error) {
+        showToast('خطا در ذخیره پیش‌نویس', 'error');
+        return;
+      }
+    } else {
+      showToast('خطا: شناسه پیش‌نویس یافت نشد', 'error');
+      return;
+    }
+
+    await submitPropertyWithAddress(addressData);
+  };
+
+  // const submitPropertyWithAddress = async (address) => {
+  //   try {
+  //     startUpload();
+  //     const token = await AsyncStorage.getItem('id_token');
+      
+  //     // ============ IF DRAFT EXISTS ============
+  //     if (draftId) {
+  //       // Make sure the order is saved before finalizing
+  //       const sortedImages = [...images].sort((a, b) => (a.order || 0) - (b.order || 0));
+        
+  //       // Update draft with correct order
+  //       await updateDraftData({ 
+  //         images: sortedImages.map((img, index) => ({
+  //           ...img,
+  //           order: index
+  //         }))
+  //       });
+        
+  //       const finalized = await finalize({ 
+  //         category_id: catId, 
+  //         title, 
+  //         description, 
+  //         note, 
+  //         properties, 
+  //         phone: cellphone 
+  //       });
+  //       const workerId = finalized?.id || draftId;
+  //       await submitLocation(token, workerId, address);
+  //       finishUpload();
+  //       navigation.navigate('SingleUpgrade', { worker_id: workerId });
+  //       return;
+  //     }
+  
+  //     // ============ NEW PROPERTY ============
+  //     const formData = new FormData();
+      
+  //     // ============ FIX: Sort images by order ============
+  //     const sortedImages = [...images].sort((a, b) => (a.order || 0) - (b.order || 0));
+  //     console.log('📊 Images sorted by order:', sortedImages.map((img, i) => `Image ${i}: order=${img.order}`));
+      
+  //     sortedImages.forEach((img, index) => {
+  //       const imageUri = img.uri || img.url;
+  //       if (imageUri) {
+  //         formData.append('upload[]', { 
+  //           uri: imageUri, 
+  //           name: `image_${Date.now()}_${index}.jpg`, 
+  //           type: img.mime || 'image/jpeg' 
+  //         });
+  //       }
+  //     });
+  
+  //     if (videos.length > 0) {
+  //       videos.forEach((video, index) => {
+  //         formData.append('videos[]', { 
+  //           uri: video.uri, 
+  //           name: `video_${Date.now()}_${index}.mp4`, 
+  //           type: video.mime || 'video/mp4' 
+  //         });
+  //       });
+  //     } else {
+  //       formData.append('videos[]', null);
+  //     }
+  
+  //     const response = await axios.post('https://api.ajur.app/api/post-model-with-images', formData, {
+  //       params: {
+  //         token,
+  //         category_id: catId,
+  //         phone: cellphone,
+  //         title,
+  //         description,
+  //         note,
+  //         properties: JSON.stringify(properties),
+  //       },
+  //       onUploadProgress: (progressEvent) => {
+  //         const progress = Math.floor((progressEvent.loaded * 100) / progressEvent.total);
+  //         updateProgress(progress);
+  //       },
+  //     });
+  
+  //     const workerId = response.data.worker.id;
+  //     await submitLocation(token, workerId, address);
+  //     finishUpload();
+  //     navigation.navigate('SingleUpgrade', { worker_id: workerId });
+      
+  //   } catch (error) {
+  //     finishUpload();
+  //     console.error('❌ Submit error:', error);
+  //     showToast(error.response?.data?.message || 'خطا در ارسال اطلاعات', 'error');
+  //   }
+  // };
+
 
   const submitPropertyWithAddress = async (address) => {
     try {
       startUpload();
       const token = await AsyncStorage.getItem('id_token');
       
+      // ============ FIX: ENSURE ALL IMAGES HAVE ORDER PROPERTY ============
+      const imagesWithOrder = images.map((img, index) => ({
+        ...img,
+        order: img.order !== undefined ? img.order : index
+      }));
+      
+      // Sort by order
+      const sortedImages = [...imagesWithOrder].sort((a, b) => (a.order || 0) - (b.order || 0));
+      console.log('📊 Images sorted for submission:', sortedImages.map((img, i) => `Image ${i}: order=${img.order}, uri=${img.uri}`));
+      
       if (draftId) {
-        const finalized = await finalize({
-          category_id: catId,
-          title,
-          description,
-          note,
-          properties,
-          phone: cellphone,
+        // Update draft with correct order before finalizing
+        const reorderedImages = sortedImages.map((img, index) => ({
+          ...img,
+          order: index
+        }));
+        
+        await updateDraftData({ images: reorderedImages });
+        
+        const finalized = await finalize({ 
+          category_id: catId, 
+          title, 
+          description, 
+          note, 
+          properties, 
+          phone: cellphone 
         });
         const workerId = finalized?.id || draftId;
-        
         await submitLocation(token, workerId, address);
-        
         finishUpload();
         navigation.navigate('SingleUpgrade', { worker_id: workerId });
         return;
       }
-
+  
       const formData = new FormData();
       
-      images.forEach((img, index) => {
-        formData.append('upload[]', {
-          uri: img.uri,
-          name: `image_${Date.now()}_${index}.jpg`,
-          type: img.mime || 'image/jpeg',
-        });
+      // ============ SEND SORTED IMAGES ============
+      sortedImages.forEach((img, index) => {
+        const imageUri = img.uri || img.url;
+        if (imageUri) {
+          formData.append('upload[]', { 
+            uri: imageUri, 
+            name: `image_${Date.now()}_${index}.jpg`, 
+            type: img.mime || 'image/jpeg' 
+          });
+        }
       });
-
+  
       if (videos.length > 0) {
         videos.forEach((video, index) => {
-          formData.append('videos[]', {
-            uri: video.uri,
-            name: `video_${Date.now()}_${index}.mp4`,
-            type: video.mime || 'video/mp4',
+          formData.append('videos[]', { 
+            uri: video.uri, 
+            name: `video_${Date.now()}_${index}.mp4`, 
+            type: video.mime || 'video/mp4' 
           });
         });
       } else {
         formData.append('videos[]', null);
       }
-
-      const response = await axios.post(
-        'https://api.ajur.app/api/post-model-with-images',
-        formData,
-        {
-          params: {
-            token,
-            category_id: catId,
-            phone: cellphone,
-            title,
-            description,
-            note,
-            properties: JSON.stringify(properties),
-          },
-          onUploadProgress: (progressEvent) => {
-            const progress = Math.floor((progressEvent.loaded * 100) / progressEvent.total);
-            updateProgress(progress);
-          },
-        }
-      );
-
+  
+      const response = await axios.post('https://api.ajur.app/api/post-model-with-images', formData, {
+        params: {
+          token,
+          category_id: catId,
+          phone: cellphone,
+          title,
+          description,
+          note,
+          properties: JSON.stringify(properties),
+        },
+        onUploadProgress: (progressEvent) => {
+          const progress = Math.floor((progressEvent.loaded * 100) / progressEvent.total);
+          updateProgress(progress);
+        },
+      });
+  
       const workerId = response.data.worker.id;
       await submitLocation(token, workerId, address);
       finishUpload();
       navigation.navigate('SingleUpgrade', { worker_id: workerId });
       
     } catch (error) {
-      console.error('Error submitting property:', error);
       finishUpload();
-      toast.show({
-        render: () => (
-          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
-            <Text style={{ color: 'white', fontSize: 16 }}>
-              {error.response?.data?.message || 'خطا در ارسال اطلاعات'}
-            </Text>
-          </Box>
-        ),
-      });
+      console.error('❌ Submit error:', error);
+      showToast(error.response?.data?.message || 'خطا در ارسال اطلاعات', 'error');
     }
   };
 
@@ -771,7 +1272,7 @@ const handleSubmit = async () => {
         url: 'https://api.ajur.app/api/post-model-location',
         timeout: 1000 * 35,
         params: {
-          token: token,
+          token,
           lat: 35.6995,
           long: 51.3379,
           worker_id: workerId,
@@ -785,18 +1286,15 @@ const handleSubmit = async () => {
       });
 
       if (response.data.status == "200") {
-        toast.show({
-          render: () => (
-            <Box bg="green.500" px="15" py="3" rounded="md" mb={5}>
-              <Text style={{ color: 'white', fontSize: 16 }}>
-                آگهی شما با موفقیت ثبت شد
-              </Text>
-            </Box>
-          ),
-        });
+        // showToast('آگهی شما با موفقیت ثبت شد', 'success');
+
+        if (isEditMode) {
+          showToast('ملک شما با موفقیت ویرایش شد', 'success');
+        } else {
+          showToast('ملک شما با موفقیت ثبت شد', 'success');
+        }
       }
     } catch (error) {
-      console.error('Location API Error:', error);
       throw error;
     }
   };
@@ -808,11 +1306,7 @@ const handleSubmit = async () => {
 
   const formatLocationDisplay = (address) => {
     if (!address) return null;
-    return {
-      city: address.city,
-      neighbourhood: address.neighbourhood,
-      formatted: address.formatted
-    };
+    return { city: address.city, neighbourhood: address.neighbourhood, formatted: address.formatted };
   };
 
   const numToPersianForField = (num) => {
@@ -864,99 +1358,114 @@ const handleSubmit = async () => {
     return words.join(' و ').trim();
   };
 
-  if (beginUpload) {
+  // ============================================================
+  // ============ RETURN ============
+  // ============================================================
+
+  if (isInitialLoading || isLoadingDraft || !isDataLoaded) {
     return (
-      <View style={styles.progress_wrapper}>
-        <Progress.Bar width={350} progress={uploadProgress / 100} color="#a92b31" showsText={true} />
+      <View style={styles.fullLoadingContainer}>
+        <ActivityIndicator size="large" color="#a92b31" />
+        {isLoadingDraft && <Text style={styles.loadingSubText}>لطفاً صبر کنید</Text>}
       </View>
     );
   }
 
-  if (isLoadingDraft) {
+  if (showVideoLoadingOverlay) {
     return (
-      <View style={styles.progress_wrapper}>
-       
-        <ActivityIndicator size="small" color="white" />
-        <Text style={{ marginTop: 10, fontSize: 16, color: '#666' }}>در حال بارگذاری...</Text>
+      <View style={styles.fullLoadingContainer}>
+        <ActivityIndicator size="large" color="#a92b31" />
+      </View>
+    );
+  }
+
+  if (isImagePickerLoading) {
+    return (
+      <View style={styles.fullLoadingContainer}>
+        <ActivityIndicator size="large" color="#a92b31" />
+      </View>
+    );
+  }
+
+  if (beginUpload) {
+    return (
+      <View style={styles.fullLoadingContainer}>
+        <ActivityIndicator size="large" color="#a92b31" />
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: 'white' }}>
-      <StepIndicator 
-        currentStep={currentStep} 
-        onClose={handleClose} 
-        isEditMode={isEditMode}
-        isDraft={isExistingDraft}
-      />
+      <StepIndicator currentStep={currentStep} onClose={handleClose} isEditMode={isEditMode} isDraft={isExistingDraft} />
 
-      <ScrollView 
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 10 }}
+        contentContainerStyle={{ paddingBottom: 20 }}
+        showsVerticalScrollIndicator={false}
+        enableOnAndroid={true}
+        extraHeight={Platform.OS === 'ios' ? 100 : 80}
+        extraScrollHeight={Platform.OS === 'ios' ? 100 : 80}
+        viewIsInsideTabBar={true}
       >
         <View style={{ backgroundColor: 'white' }}>
           <FormControl>
             {currentStep === 1 && (
               <>
                 <TitleInput ref={inputRef} value={title} onChangeText={setTitle} />
-
                 <ImageUploader
                   images={images}
                   onAddImage={pickImages}
                   onOpenCamera={openCamera}
-                  onDeleteImage={deleteImage}
-                  onSetMainImage={setMainImage}
+                  onDeleteImage={deleteImageFromDraft}
+                  // onSetMainImage={setMainImage}
+                  onSetMainImage={handleSetMainImage}
                   onOpenPreview={openImagePreview}
+                  onRetryUpload={retryImageUpload}
                 />
-
-                <DescriptionInput
-                  description={description}
-                  setDescription={setDescription}
-                  note={note}
-                  setNote={setNote}
-                  showNote={false}
-                />
-                <View style={{ height: 110 }} />
+                <DescriptionInput description={description} setDescription={setDescription} note={note} setNote={setNote} showNote={false} />
               </>
             )}
 
             {currentStep === 2 && (
               <>
-                <CategorySelector
-                  selectedCategory={selectedCategory}
-                  onPress={() => {
-                    setCategoryModalOpened(true);
-                    setShowCategoryModal(true);
-                  }}
-                  formatCategoryName={formatCategoryName}
+                <View style={{ flexDirection: 'row', marginHorizontal: 8, marginBottom: 1 }}>
+                  <TouchableOpacity style={styles.backStepButton} onPress={goToStep1}>
+                    <Icon name="chevron-back-outline" size={24} color="#a92b31" />
+                    <Text style={styles.backStepButtonText}>مرحله قبل</Text>
+                  </TouchableOpacity>
+                </View>
+                <CategorySelector selectedCategory={selectedCategory} onPress={() => { setCategoryModalOpened(true); setShowCategoryModal(true); }} formatCategoryName={formatCategoryName} />
+
+                <VideoUploader
+                  videos={getDisplayVideos()}
+                  onAddVideo={pickVideos}
+                  onDeleteVideo={deleteVideo}
+                  onOpenPreview={openVideoPreview}
+                  onCloseVideoPreview={closeVideoPreview}
+                  videoModalVisible={videoModalVisible}
+                  selectedVideo={selectedVideo}
+                  paused={paused}
+                  showTrimmer={showTrimmer}
+                  selectedVideoUri={selectedVideoUri}
+                  onTrimmedAndCompressed={handleTrimmedAndCompressed}
+                  onCloseTrimmer={closeTrimmer}
+                  onCloseTrimmer2={closeTrimmer2}
+                  isVideoUploading={isVideoUploading}
+                  videoUploadProgress={videoUploadProgress}
+                  currentUploadVideoUri={currentUploadVideoUri}
+                  onCancelUpload={cancelUpload}
+                  onUploadVideo={handleUploadVideo}
+                  isCompressing={isCompressing}
+                  compressingVideoUri={compressingVideoUri}
+                  onCompressionStart={handleCompressionStart}
+                  onCompressionEnd={handleCompressionEnd}
+                  isLoading={isVideoPreviewLoading}
+                  onRetryUpload={retryVideoUpload}
                 />
 
-
-<VideoUploader
-  videos={videos}
-  onAddVideo={pickVideos}
-  onDeleteVideo={deleteVideo}
-  onOpenPreview={openVideoPreview}
-  onCloseVideoPreview={closeVideoPreview}
-  videoModalVisible={videoModalVisible}
-  selectedVideo={selectedVideo}
-  paused={paused}
-  showTrimmer={showTrimmer}
-  selectedVideoUri={selectedVideoUri}
-  onTrimmedAndCompressed={handleTrimmedAndCompressed}
-  onCloseTrimmer={closeTrimmer}
-  isVideoUploading={isVideoUploading}
-  videoUploadProgress={videoUploadProgress}
-  currentUploadVideoUri={currentUploadVideoUri}
-  onCancelUpload={cancelUpload}
-  onUploadVideo={uploadVideo} // ← This must be passed
-/>
-
-                <LocationSelector
-                  selectedLocation={formatLocationDisplay(addressData)}
-                  onPress={() => setShowAddressModal(true)}
-                />
+                <LocationSelector selectedLocation={formatLocationDisplay(addressData)} onPress={() => setShowAddressModal(true)} />
 
                 <Text style={styles.sectionTitle}>مشخصات ملک</Text>
                 <Text style={styles.sectionSubtitle}>
@@ -978,33 +1487,15 @@ const handleSubmit = async () => {
                   numToPersian={numToPersianForField}
                 />
 
-                <DescriptionInput
-                  description={description}
-                  setDescription={setDescription}
-                  note={note}
-                  setNote={setNote}
-                  showDescription={false}
-                />
-
-                <View style={{ flexDirection: 'row', marginHorizontal: 10, marginBottom: 20 }}>
-                  <TouchableOpacity style={styles.backStepButton} onPress={goToStep1}>
-                    <Icon name="chevron-back-outline" size={24} color="#a92b31" />
-                    <Text style={styles.backStepButtonText}>مرحله قبل</Text>
-                  </TouchableOpacity>
-                </View>
+                <DescriptionInput description={description} setDescription={setDescription} note={note} setNote={setNote} showDescription={false} />
               </>
             )}
           </FormControl>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
-      {currentStep === 1 && (
-        <NextStepButton onPress={goToStep2} loading={false} />
-      )}
-
-      {currentStep === 2 && (
-        <SubmitButton onPress={handleSubmit} loading={beginUpload || isVideoUploading} />
-      )}
+      {currentStep === 1 && <NextStepButton onPress={goToStep2} loading={false} />}
+      {currentStep === 2 && <SubmitButton onPress={handleSubmit} loading={beginUpload} isVideoProcessing={isVideoUploading || isCompressing} isEditMode={isEditMode} />}
 
       <CategoryModal
         isVisible={showCategoryModal}
@@ -1012,11 +1503,7 @@ const handleSubmit = async () => {
         loading={loadingCategories}
         selectedCategory={selectedCategory}
         onSelectCategory={handleSelectCategory}
-        onClose={() => {
-          if (selectedCategory) {
-            setShowCategoryModal(false);
-          }
-        }}
+        onClose={() => { if (selectedCategory) setShowCategoryModal(false); }}
         isForced={false}
         formatCategoryName={formatCategoryName}
       />
@@ -1026,40 +1513,20 @@ const handleSubmit = async () => {
         image={selectedImage}
         onClose={closeImagePreview}
         onDelete={() => {
-          deleteImage(selectedImage);
+          deleteImageFromDraft(selectedImage);
           closeImagePreview();
         }}
         onSetMain={() => {
-          setMainImage(selectedImage);
+          handleSetMainImage(selectedImage); 
+          
           closeImagePreview();
         }}
       />
 
-      <AlertModal
-        isVisible={showAlert}
-        onCancel={() => setShowAlert(false)}
-        onConfirm={handleBackConfirm}
-      />
-
-      <CloseModal
-        isVisible={showCloseModal}
-        onCancel={handleCloseCancel}
-        onSave={handleCloseSave}
-        onDelete={handleCloseDelete}
-      />
-
-      <NoImageAlertModal
-        isVisible={showNoImageAlert}
-        onCancel={() => setShowNoImageAlert(false)}
-        onConfirm={handleNoImageConfirm}
-      />
-
-      <AddressModal
-        isVisible={showAddressModal}
-        onClose={() => setShowAddressModal(false)}
-        onConfirm={handleAddressConfirm}
-        isLoading={beginUpload}
-      />
+      <AlertModal isVisible={showAlert} onCancel={() => setShowAlert(false)} onConfirm={handleBackConfirm} />
+      <CloseModal isVisible={showCloseModal} onCancel={handleCloseCancel} onSave={handleCloseSave} onDelete={handleCloseDelete} />
+      <NoImageAlertModal isVisible={showNoImageAlert} onCancel={() => setShowNoImageAlert(false)} onConfirm={handleNoImageConfirm} />
+      <AddressModal isVisible={showAddressModal} onClose={() => setShowAddressModal(false)} onConfirm={handleAddressConfirm} isLoading={beginUpload} />
     </View>
   );
 };

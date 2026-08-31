@@ -78,7 +78,7 @@ const DashboardHeader = forwardRef((props, ref) => {
 
       {!isSearchFocused ? (
         <TouchableOpacity style={styles.filterButton} onPress={onToggleFilter}>
-          <Icon name="options-outline" size={24} color="#333" />
+          <Icon name="person-outline" size={24} color="#333" />
         </TouchableOpacity>
       ) : (
         <TouchableOpacity style={styles.filterButton} onPress={onCloseSearchPress}>

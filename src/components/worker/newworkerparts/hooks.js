@@ -1,6 +1,10 @@
+// hooks.js - COMPLETE WITH ALL FIXES + CHANGE MAIN IMAGE
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useToast, Box, Text } from 'native-base';
+import {
+  Alert
+} from 'react-native';
 import React from 'react';
 
 // ==================== API Imports for Draft ====================
@@ -14,6 +18,7 @@ import {
   deleteDraft,
   finalizeDraft,
   getPropertyById,
+  changeMainImage as changeMainImageApi, // Add this
 } from './api';
 
 // ==================== Hook برای مدیریت دسته بندی‌ها ====================
@@ -30,7 +35,6 @@ export const useCategories = () => {
       const response = await axios.get('https://api.ajur.app/api/sub-category');
       setAllCategories(response.data);
     } catch (error) {
-      console.error('Error loading categories:', error);
       toast.show({
         render: () => (
           <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
@@ -87,7 +91,6 @@ export const useFields = (catId) => {
           setLoadingFields(false);
         })
         .catch((error) => {
-          console.error('Error loading fields:', error);
           setLoadingFields(false);
         });
     }
@@ -160,14 +163,20 @@ export const usePropertyForm = () => {
   };
 };
 
-// ==================== Hook برای مدیریت عکس‌ها ====================
+// ==================== Hook برای مدیریت عکس‌ها - FIXED ====================
 export const useImageManager = () => {
   const [images, setImages] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
   const [isImageModalVisible, setIsImageModalVisible] = useState(false);
 
   const addImages = (newImages) => {
-    setImages((prev) => [...prev, ...newImages]);
+    // Add images with order property
+    const imagesWithOrder = newImages.map((img, index) => ({
+      ...img,
+      order: images.length + index,
+      uploadStatus: img.uploadStatus || 'uploading'
+    }));
+    setImages((prev) => [...prev, ...imagesWithOrder]);
   };
 
   const deleteImage = (image) => {
@@ -175,9 +184,16 @@ export const useImageManager = () => {
   };
 
   const setMainImage = (image) => {
+    if (!image) return;
+  
     setImages((prev) => {
-      const filtered = prev.filter((img) => img.uri !== image.uri);
-      return [image, ...filtered];
+      const rest = prev.filter(
+        (img) => img.uri !== image.uri && img.id !== image.id
+      );
+      return [
+        { ...image, order: 0, isMain: true },
+        ...rest.map((img, i) => ({ ...img, order: i + 1, isMain: false })),
+      ];
     });
   };
 
@@ -191,6 +207,56 @@ export const useImageManager = () => {
     setIsImageModalVisible(false);
   };
 
+  const updateImage = (oldUri, newData) => {
+    console.log('🔄 updateImage called:', { oldUri, newData });
+    setImages((prev) => {
+      const updated = prev.map((img) => {
+        if (img.uri === oldUri) {
+          console.log('✅ Found matching image, updating:', img.uri);
+          return { ...img, ...newData };
+        }
+        return img;
+      });
+      return updated;
+    });
+  };
+
+  const updateImageStatus = (uri, status) => {
+    console.log('🔄 updateImageStatus called:', { uri, status });
+    setImages((prev) => {
+      const updated = prev.map((img) => {
+        if (img.uri === uri) {
+          console.log('✅ Updating status for image:', uri, 'to', status);
+          return { ...img, uploadStatus: status };
+        }
+        return img;
+      });
+      return updated;
+    });
+  };
+
+  const updateImageById = (id, newData) => {
+    console.log('🔄 updateImageById called:', { id, newData });
+    setImages((prev) => {
+      const updated = prev.map((img) => {
+        if (img.id === id) {
+          console.log('✅ Found image by ID:', id);
+          return { ...img, ...newData };
+        }
+        return img;
+      });
+      return updated;
+    });
+  };
+
+  const getImageByUri = (uri) => {
+    return images.find(img => img.uri === uri);
+  };
+
+  const getImageById = (id) => {
+    return images.find(img => img.id === id);
+  };
+
   return {
     images,
     selectedImage,
@@ -200,17 +266,24 @@ export const useImageManager = () => {
     setMainImage,
     openImagePreview,
     closeImagePreview,
+    updateImage,
+    updateImageStatus,
+    updateImageById,
+    getImageByUri,
+    getImageById,
   };
 };
 
-// ==================== Hook برای مدیریت ویدیوها ====================
+// ==================== Hook برای مدیریت ویدیوها - FIXED ====================
 export const useVideoManager = () => {
   const [videos, setVideos] = useState([]);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [videoModalVisible, setVideoModalVisible] = useState(false);
   const [selectedVideoUri, setSelectedVideoUri] = useState(null);
   const [showTrimmer, setShowTrimmer] = useState(false);
-  const [trimmedVideoUri, setTrimmedVideoUri] = useState(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressingVideoUri, setCompressingVideoUri] = useState(null);
+  const [tempProcessingVideo, setTempProcessingVideo] = useState(null);
 
   const addVideo = (video) => {
     setVideos((prev) => [...prev, video]);
@@ -218,6 +291,9 @@ export const useVideoManager = () => {
 
   const deleteVideo = (video) => {
     setVideos((prev) => prev.filter((v) => v.uri !== video.uri));
+    if (tempProcessingVideo && tempProcessingVideo.uri === video.uri) {
+      setTempProcessingVideo(null);
+    }
   };
 
   const openVideoPreview = (video) => {
@@ -230,16 +306,30 @@ export const useVideoManager = () => {
     setVideoModalVisible(false);
   };
 
-  // In hooks.js - useVideoManager
-const handleVideoSelected = (video) => {
-  console.log('Video selected in hook:', video);
-  setSelectedVideo(video);
-  setSelectedVideoUri(video.uri);
-  setShowTrimmer(true); // ← This opens the VideoTrimmer modal
-};
+  const handleVideoSelected = (video) => {
+    console.log('🎬 Video selected in hook:', video);
+    setSelectedVideo(video);
+    setSelectedVideoUri(video.uri);
+    setShowTrimmer(true);
+    
+    const processingVideo = {
+      uri: video.uri,
+      mime: video.mime || 'video/mp4',
+      width: video.width || 1080,
+      height: video.height || 1080,
+      isFromDraft: false,
+      isProcessing: true,
+      error: false,
+      uploadStatus: 'processing',
+    };
+    setTempProcessingVideo(processingVideo);
+    setCompressingVideoUri(video.uri);
+  };
 
   const handleTrimmedAndCompressed = (compressedVideoUri) => {
-    console.log('Compressed video URI in hook:', compressedVideoUri);
+    console.log('📤 Compressed video URI in hook:', compressedVideoUri);
+    
+    setTempProcessingVideo(null);
     
     if (compressedVideoUri) {
       const newVideo = {
@@ -247,39 +337,92 @@ const handleVideoSelected = (video) => {
         mime: selectedVideo?.mime || 'video/mp4',
         width: 1080,
         height: 1080,
+        isFromDraft: false,
+        isProcessing: false,
+        error: false,
+        uploadStatus: 'uploading',
       };
-      
       setVideos((prev) => [...prev, newVideo]);
-      setTrimmedVideoUri(compressedVideoUri);
     }
     
     setShowTrimmer(false);
     setSelectedVideo(null);
     setSelectedVideoUri(null);
+    setCompressingVideoUri(null);
+    setIsCompressing(false);
+  };
+
+  const startCompressing = () => {
+    console.log('📹 startCompressing called');
+    setIsCompressing(true);
+  };
+
+  const endCompressing = () => {
+    console.log('📹 endCompressing called');
+    setIsCompressing(false);
   };
 
   const closeTrimmer = () => {
-    console.log('Closing trimmer');
+    console.log('❌ Closing trimmer - removing video');
+    setTempProcessingVideo(null);
     setShowTrimmer(false);
     setSelectedVideo(null);
     setSelectedVideoUri(null);
+    setCompressingVideoUri(null);
+    setIsCompressing(false);
+  };
+
+  const closeTrimmer2 = () => {
+    setShowTrimmer(false);
+  };
+
+  const updateVideoStatus = (uri, status) => {
+    setVideos((prev) =>
+      prev.map((v) =>
+        v.uri === uri ? { ...v, uploadStatus: status, isProcessing: status === 'uploading', error: status === 'error' } : v
+      )
+    );
+  };
+
+  const markVideoError = (uri) => {
+    setVideos((prev) =>
+      prev.map((v) =>
+        v.uri === uri ? { ...v, uploadStatus: 'error', isProcessing: false, error: true } : v
+      )
+    );
+  };
+
+  const getDisplayVideos = () => {
+    const result = [...videos];
+    if (tempProcessingVideo) {
+      result.push(tempProcessingVideo);
+    }
+    return result;
   };
 
   return {
     videos,
+    getDisplayVideos,
     selectedVideo,
     videoModalVisible,
     selectedVideoUri,
+    setSelectedVideoUri,
     showTrimmer,
-    trimmedVideoUri,
+    setShowTrimmer,
+    isCompressing,
+    compressingVideoUri,
     addVideo,
     deleteVideo,
     openVideoPreview,
     closeVideoPreview,
-    setSelectedVideoUri,
     handleVideoSelected,
     handleTrimmedAndCompressed,
     closeTrimmer,
+    closeTrimmer2,
+    startCompressing,
+    endCompressing,
+    updateVideoStatus,
+    markVideoError,
   };
 };
 
@@ -325,23 +468,70 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
   const [cancelVideoUpload, setCancelVideoUpload] = useState(false);
 
   const loadOrCreateDraft = async (formData) => {
+    console.log('🔄 loadOrCreateDraft called');
+    console.log('📤 mode:', mode, 'propertyId:', propertyId);
+    
     setIsLoading(true);
     try {
       if (mode === 'edit' && propertyId) {
+        console.log('📤 EDIT MODE: Fetching property by ID:', propertyId);
         setIsEditMode(true);
-        const property = await getPropertyById(propertyId);
-        if (property) {
-          setDraftId(property.id);
-          setDraftData(property);
-          setIsExistingDraft(true);
-          setIsLoading(false);
-          return property;
+        
+        try {
+          const property = await getPropertyById(propertyId);
+          console.log('✅ Property fetched:', property);
+          
+          if (property) {
+            setDraftId(property.id);
+            setDraftData(property);
+            setIsExistingDraft(true);
+            setIsLoading(false);
+            return property;
+          } else {
+            console.log('⚠️ Property not found, creating new draft');
+            const newDraft = await saveDraft({
+              category_id: categoryId || null,
+              title: formData?.title || '',
+              description: formData?.description || '',
+              note: formData?.note || '',
+              properties: formData?.properties || [],
+            });
+            
+            if (newDraft) {
+              setDraftId(newDraft.id);
+              setDraftData(newDraft);
+              setIsExistingDraft(false);
+              setIsLoading(false);
+              return newDraft;
+            }
+          }
+        } catch (fetchError) {
+          console.error('❌ Error fetching property:', fetchError);
+          console.log('⚠️ Falling back to new draft');
+          const newDraft = await saveDraft({
+            category_id: categoryId || null,
+            title: formData?.title || '',
+            description: formData?.description || '',
+            note: formData?.note || '',
+            properties: formData?.properties || [],
+          });
+          
+          if (newDraft) {
+            setDraftId(newDraft.id);
+            setDraftData(newDraft);
+            setIsExistingDraft(false);
+            setIsLoading(false);
+            return newDraft;
+          }
         }
       }
 
+      console.log('📤 NEW MODE: Getting user draft');
       const draft = await getUserDraft();
+      console.log('📤 getUserDraft result:', draft);
       
       if (draft) {
+        console.log('✅ Existing draft found');
         setDraftId(draft.id);
         setDraftData(draft);
         setIsExistingDraft(true);
@@ -349,6 +539,7 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
         return draft;
       }
 
+      console.log('📤 No draft found, creating new draft');
       const newDraft = await saveDraft({
         category_id: categoryId || null,
         title: formData?.title || '',
@@ -356,6 +547,7 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
         note: formData?.note || '',
         properties: formData?.properties || [],
       });
+      console.log('✅ New draft created:', newDraft);
 
       if (newDraft) {
         setDraftId(newDraft.id);
@@ -365,15 +557,18 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
         return newDraft;
       }
 
+      console.log('⚠️ Failed to create draft');
       setIsLoading(false);
       return null;
+      
     } catch (error) {
-      console.error('Error loading/creating draft:', error);
+      console.error('❌ Error loading/creating draft:', error);
+      
       toast.show({
         render: () => (
           <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
             <Text style={{ color: 'white', fontSize: 16 }}>
-              خطا در بارگذاری پیش‌نویس
+              خطا در بارگذاری پیش‌نویس: {error.message || 'خطای ناشناخته'}
             </Text>
           </Box>
         ),
@@ -385,7 +580,6 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
 
   const updateDraftData = async (data) => {
     if (!draftId) {
-      console.error('No draft ID found for update');
       return null;
     }
     try {
@@ -396,35 +590,57 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
       setDraftData(updated);
       return updated;
     } catch (error) {
-      console.error('Error updating draft:', error);
       throw error;
     }
   };
 
-  const uploadImage = async (imageUri, mimeType) => {
+  // ==================== CHANGE MAIN IMAGE - NEW ====================
+  const changeMainImage = async (imageId) => {
     if (!draftId) {
-      console.error('No draft ID for image upload');
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا: شناسه پیش‌نویس یافت نشد
+            </Text>
+          </Box>
+        ),
+      });
       return null;
     }
+    
+    if (!imageId) {
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا: شناسه عکس یافت نشد
+            </Text>
+          </Box>
+        ),
+      });
+      return null;
+    }
+    
     try {
-      const result = await uploadImageToDraft(draftId, imageUri, mimeType);
+      const result = await changeMainImageApi(draftId, imageId);
+      console.log('✅ Main image changed successfully:', result);
       return result;
     } catch (error) {
-      console.error('Error uploading image:', error);
+      console.error('❌ Error changing main image:', error);
       throw error;
     }
   };
 
-  // ==================== UPLOAD VIDEO (FIXED) ====================
-  const uploadVideo = async (videoUri, mimeType) => {
-    console.log('========== UPLOAD VIDEO CALLED ==========');
-    console.log('Draft ID:', draftId);
-    console.log('Video URI:', videoUri);
-    console.log('MIME Type:', mimeType);
+  // ==================== UPLOAD IMAGE ====================
+  const uploadImage = async (imageUri, mimeType) => {
+    console.log('📤 ========== UPLOAD IMAGE HOOK ==========');
+    console.log('📤 imageUri:', imageUri);
+    console.log('📤 mimeType:', mimeType);
+    console.log('📤 draftId:', draftId);
     
-    // Check if draftId exists
     if (!draftId) {
-      console.error('❌ No draft ID for video upload');
+      console.error('❌ No draft ID for image upload');
       toast.show({
         render: () => (
           <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
@@ -437,9 +653,93 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
       return null;
     }
 
-    // Check if videoUri exists
+    if (!imageUri) {
+      console.error('❌ No image URI provided');
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا: عکسی انتخاب نشده است
+            </Text>
+          </Box>
+        ),
+      });
+      return null;
+    }
+
+    try {
+      const result = await uploadImageToDraft(draftId, imageUri, mimeType);
+      console.log('📤 Result from API:', JSON.stringify(result, null, 2));
+      
+      if (!result) {
+        console.warn('⚠️ Upload returned null/undefined');
+        return null;
+      }
+      
+      if (result.image && result.image.id) {
+        console.log('✅ Image upload successful (new format):', result.image);
+        return { image: result.image };
+      }
+      
+      if (result.images && Array.isArray(result.images) && result.images.length > 0) {
+        const lastImage = result.images[result.images.length - 1];
+        const imageData = {
+          id: lastImage.id,
+          url: `https://api.ajur.app/public/workers/images/${lastImage.filepath}`,
+          filepath: lastImage.filepath,
+        };
+        console.log('✅ Image upload successful (old format):', imageData);
+        return { image: imageData };
+      }
+      
+      if (result.id && result.filepath) {
+        console.log('✅ Image upload successful (direct format):', result);
+        return { image: result };
+      }
+      
+      console.warn('⚠️ Unknown response format. Available keys:', Object.keys(result));
+      console.warn('⚠️ Full response:', JSON.stringify(result, null, 2));
+      
+      if (result.status === 200) {
+        console.log('⚠️ Status is 200 but no image data found. Creating fallback.');
+        return { 
+          image: { 
+            id: Date.now(), 
+            url: imageUri, 
+            filepath: `uploaded_${Date.now()}` 
+          } 
+        };
+      }
+      
+      return null;
+      
+    } catch (error) {
+      console.error('❌ Error uploading image:', error);
+      console.error('❌ Error details:', error.response?.data || error.message);
+      throw error;
+    }
+  };
+
+  // ==================== UPLOAD VIDEO ====================
+  const uploadVideo = async (videoUri, mimeType) => {
+    console.log('========== UPLOAD VIDEO CALLED ==========');
+    console.log('Draft ID:', draftId);
+    console.log('Video URI:', videoUri);
+    
+    if (!draftId) {
+      toast.show({
+        render: () => (
+          <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              خطا: شناسه پیش‌نویس یافت نشد
+            </Text>
+          </Box>
+        ),
+      });
+      return null;
+    }
+
     if (!videoUri) {
-      console.error('❌ No video URI provided');
       toast.show({
         render: () => (
           <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
@@ -452,21 +752,17 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
       return null;
     }
 
-    console.log('✅ Draft ID exists, starting upload...');
-    
     setIsVideoUploading(true);
     setUploadProgress(0);
     setCurrentUploadVideoUri(videoUri);
     setCancelVideoUpload(false);
 
     try {
-      console.log('📤 Calling uploadVideoToDraft API...');
       const result = await uploadVideoToDraft(
         draftId,
         videoUri,
         mimeType,
         (progress) => {
-          console.log(`📊 Upload progress: ${progress}%`);
           if (cancelVideoUpload) {
             throw new Error('Upload cancelled');
           }
@@ -478,6 +774,17 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
       setIsVideoUploading(false);
       setUploadProgress(100);
       setCurrentUploadVideoUri(null);
+      
+      toast.show({
+        render: () => (
+          <Box bg="green.500" px="15" py="3" rounded="md" mb={5}>
+            <Text style={{ color: 'white', fontSize: 16 }}>
+              ✅ ویدیو با موفقیت آپلود شد
+            </Text>
+          </Box>
+        ),
+      });
+      
       return result;
       
     } catch (error) {
@@ -491,18 +798,26 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
         return null;
       }
       
-      // Show error message
-      const errorMessage = error.response?.data?.message || error.message || 'خطا در آپلود ویدیو';
+      let errorMessage = 'خطا در آپلود ویدیو';
+      if (error.message && error.message.includes('timeout')) {
+        errorMessage = 'زمان آپلود به پایان رسید. لطفاً دوباره تلاش کنید.';
+      } else if (error.message && error.message.includes('Network')) {
+        errorMessage = 'اتصال اینترنت خود را بررسی کنید.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+      
       toast.show({
         render: () => (
           <Box bg="red.700" px="15" py="3" rounded="md" mb={5}>
             <Text style={{ color: 'white', fontSize: 16 }}>
-              {errorMessage}
+              ❌ {errorMessage}
             </Text>
           </Box>
         ),
       });
-      return null;
+      
+      throw new Error(errorMessage);
     }
   };
 
@@ -515,42 +830,36 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
 
   const deleteImage = async (imageId) => {
     if (!draftId) {
-      console.error('No draft ID for image delete');
       return null;
     }
     try {
       const result = await deleteImageFromDraft(imageId);
       return result;
     } catch (error) {
-      console.error('Error deleting image:', error);
       throw error;
     }
   };
 
   const deleteVideo = async (videoId) => {
     if (!draftId) {
-      console.error('No draft ID for video delete');
       return null;
     }
     try {
       const result = await deleteVideoFromDraft(videoId);
       return result;
     } catch (error) {
-      console.error('Error deleting video:', error);
       throw error;
     }
   };
 
   const finalize = async (data) => {
     if (!draftId) {
-      console.error('No draft ID to finalize');
       return null;
     }
     try {
       const result = await finalizeDraft(draftId, data);
       return result;
     } catch (error) {
-      console.error('Error finalizing draft:', error);
       throw error;
     }
   };
@@ -566,7 +875,6 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
       setIsExistingDraft(false);
       return result;
     } catch (error) {
-      console.error('Error deleting draft:', error);
       throw error;
     }
   };
@@ -589,5 +897,6 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
     cancelUpload,
     finalize,
     deleteDraftData,
+    changeMainImage, // Add this
   };
 };

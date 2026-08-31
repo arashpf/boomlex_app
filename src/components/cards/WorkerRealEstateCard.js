@@ -155,7 +155,11 @@ const WorkerRealEstateCard = ({
     closeModal();
     switch (option) {
       case 'share': handleShare(); break;
-      case 'edit': navigation.navigate('SingleEdit', {itemId: data.id}); break;
+      // case 'edit': navigation.navigate('SingleEdit', {itemId: data.id}); break;
+      case 'edit': navigation.navigate('NewWorker', { 
+        mode: 'edit', 
+        propertyId: data.id 
+      });; break;
       case 'preview': navigation.navigate('WorkerSingle', {itemId: data.id}); break;
       case 'stats': navigation.navigate('SingleChart', {itemId: data.id}); break;
       case 'boost': navigation.navigate('SingleUpgrade', {worker_id: data.id}); break;

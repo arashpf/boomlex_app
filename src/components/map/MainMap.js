@@ -11,29 +11,7 @@ import FloatingComponents from './parts/FloatingComponents';
 import NewFooterCarousel from './parts/NewFooterCarousel';
 import useMapLogic from './parts/MapLogic';
 
-// 🚀 CRITICAL: Disable ALL console logs that are killing performance
-const originalConsoleLog = console.log;
-const originalConsoleWarn = console.warn;
-const originalConsoleError = console.error;
-
-// Only allow essential logs
-console.log = (...args) => {
-  const message = args[0] || '';
-  // Only allow performance-related logs
-  if (typeof message === 'string' && (
-    message.includes('🎯 Rendering') || 
-    message.includes('⚡ Markers rendered') ||
-    message.includes('📍 Visible Markers') ||
-    message.includes('🔄 MainMap rendered')
-  )) {
-    originalConsoleLog.apply(console, args);
-  }
-  // Block all other logs
-};
-
-console.warn = () => {}; // Disable all warnings
-console.error = () => {}; // Disable all errors
-
+// 
 const MainMap = React.memo((props) => {
   // Add local state as fallback
   const [localIsFooterExpanded, setLocalIsFooterExpanded] = useState(false);

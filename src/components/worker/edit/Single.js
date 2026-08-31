@@ -6,7 +6,8 @@ import {
   ImageBackground,
   Text,
   StyleSheet,
-  Dimensions
+  Dimensions,
+  Alert
 } from 'react-native';
 import {
   NativeBaseProvider,
@@ -321,15 +322,23 @@ const Single = ({route, navigation}) => {
   }
 
   const renderEditWorker = () => {
-    console.log('render edit section please!');
-    navigation.navigate('EditWorker', {
-      catId: details.category_id, 
-      catName: details.category_name,
-      details,
-      old_images: pictures,
-      old_videos: videos,
-      itemId: itemId,
+
+    
+
+    navigation.navigate('NewWorker', { 
+      mode: 'edit', 
+      propertyId: itemId  // ← this is the worker_id
     });
+
+    // console.log('render edit section please!');
+    // navigation.navigate('EditWorker', {
+    //   catId: details.category_id, 
+    //   catName: details.category_name,
+    //   details,
+    //   old_images: pictures,
+    //   old_videos: videos,
+    //   itemId: itemId,
+    // });
   }
 
   const onPressDestroy = () => {

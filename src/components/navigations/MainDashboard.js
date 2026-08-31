@@ -1,4 +1,3 @@
-// src/components/MainDashboard.js
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -18,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Import screens
 import Search from '../Search';
-import MainMap from '../map/MainMap';
+// import MainMap from '../map/MainMap';
 import NewWorker from '../worker/NewWorker';
 import AiHub from '../ai/AiHub';
 import Base from '../Base';

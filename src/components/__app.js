@@ -1,6 +1,11 @@
+console.log('🔍 BEFORE ANY IMPORTS - APP.JS LOADED');
+console.log('🔴🔴🔴 APP.JS LOADED 🔴🔴🔴');
+console.warn('🟡 WARNING FROM APP.JS');
+console.error('🔴 ERROR FROM APP.JS');
+
 import 'react-native-url-polyfill/auto';
 import React, {useState, useEffect} from 'react';
-import {View, Text, Alert,I18nManager,LogBox,StatusBar,Linking} from 'react-native';
+import {View, Text, Alert,I18nManager,LogBox,StatusBar,Linking,StyleSheet,TouchableOpacity} from 'react-native';
 import {NavigationContainer,useNavigation,useNavigationContainerRef} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -12,14 +17,13 @@ import messaging from '@react-native-firebase/messaging';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 
+
+
 I18nManager.allowRTL(false);
 I18nManager.forceRTL(false);
 
 
 
-// if (__DEV__) {
-//   LogBox.ignoreAllLogs(); // Ignores all logs and warnings in debug builds
-// }
 
 import axios from 'axios';
 
@@ -39,13 +43,19 @@ import Rvalidation from './src/components/realstate/auth/validation';
 import RealEstate from './src/components/realstate/front/single';
 
 
+import SingleMagazinePost from './src/components/magazine/SingleMagazinePost';
+
 import Report from './src/components/worker/report';
 
 
 import SingleEdit from './src/components/worker/edit/Single';
 import SingleChart from './src/components/worker/charts/index';
 
+import SingleUpgrade from './src/components/worker/upgrade/index';
+
 // realestate tabs components
+
+import MainDashboard from './src/components/navigations/MainDashboard';
 
 import Dashboard from './src/components/realstate/dashboard';
 import Setting from './src/components/realstate/setting';
@@ -69,15 +79,103 @@ import Privacy from './src/components/sidebar/Privacy';
 
 // Marketing section
 
+import FileBank from './src/components/filebank/index';
+import NoteBook from './src/components/notebook/index';
 import RMarketing from './src/components/realstate/marketing/single';
 import Mainmap from './src/components/Mainmap';
+
+import ComissionCalculator from './src/components/comissioncalculator/index';
+
+
+import WebViewScreen from './src/components/WebViewScreen';
+
+import UpdateModal from "./src/UpdateModal";
+
+import CitySelection from './src/components/CitySelection';
+
+
+
+
 
 
 
 const Stack = createNativeStackNavigator();
+
 const Tab = createBottomTabNavigator();
 
-function MainDashborad() {
+function CustomTabBar({ state, descriptors, navigation }) {
+  return (
+    <View style={styles.tabBarContainer}>
+      {state.routes.map((route, index) => {
+        const { options } = descriptors[route.key];
+        const label =
+          options.tabBarLabel !== undefined
+            ? options.tabBarLabel
+            : options.title !== undefined
+            ? options.title
+            : route.name;
+
+        const isFocused = state.index === index;
+
+        const onPress = () => {
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+
+          if (!isFocused && !event.defaultPrevented) {
+            navigation.navigate(route.name);
+          }
+        };
+
+        const onLongPress = () => {
+          navigation.emit({
+            type: 'tabLongPress',
+            target: route.key,
+          });
+        };
+
+        const getIconName = () => {
+          switch (route.name) {
+            case 'جستجو':
+              return 'search';
+            case 'نقشه':
+              return 'map';
+            case 'ملک جدید':
+              return 'add-circle';
+            case 'بهترین ها':
+              return 'trophy';
+            case 'املاک من':
+              return 'person';
+            default:
+              return 'circle';
+          }
+        };
+
+        return (
+          <TouchableOpacity
+            key={route.key}
+            accessibilityRole="button"
+            accessibilityState={isFocused ? { selected: true } : {}}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            style={styles.tabButton}
+          >
+          
+
+            <Ionicons name={getIconName()} size={24} color={isFocused ? '#ffffff' : '#4a6572'} />
+            <Text style={[styles.label, { color: isFocused ? '#ffffff' : '#4a6572' }]}>
+              {label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+function MainDashborad () {
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,73 +195,26 @@ function MainDashborad() {
     checkAuthToken();
   }, []);
 
-  
-  return (
+
+
+     return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-          headerShown: false,
-         tabBarIcon: ({ focused, color, size }) => {
-           let iconName;
-
-           if (route.name === 'املاک من') {
-             iconName = focused
-               ? 'ios-person'
-               : 'ios-person-outline';
-           } else if (route.name === 'جستجو') {
-             iconName = focused ? 'ios-search' : 'ios-search-outline';
-           }  else if (route.name === 'ملک جدید') {
-             iconName = focused ? 'add-circle' : 'add-circle-outline';
-           }else if (route.name === 'نقشه') {
-            iconName = focused ? 'location' : 'location-outline';
-          }
-           else if (route.name === 'بهترین ها') {
-            iconName = focused ? 'ios-trophy' : 'ios-trophy-outline';
-          }
-
-          
-         
-
-           // You can return any component that you like here!
-           return <Ionicons name={iconName} size={size} color={color} />;
-         },
-         tabBarActiveTintColor: '#b92a31',
-         tabBarInactiveTintColor: '#222',
-
-       })}
-      >
-
-         <Tab.Screen name="جستجو"
-          component={Search}
-          options={{ unmountOnBlur: true }} 
-           />
-
+      tabBar={props => <CustomTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
+    >
+      <Tab.Screen name="جستجو" component={Search} />
+      <Tab.Screen name="نقشه" component={MainMap} />
+      {/* <Tab.Screen name="ملک جدید" component={isAuthenticated ? NewWorker : Rlogin} /> */}
       <Tab.Screen 
-      name="نقشه" 
-      component={MainMap}
-      options={{ unmountOnBlur: true }} // Reset when tab changes
-      />
-
-      <Tab.Screen name="ملک جدید"  
-        options={{
-        unmountOnBlur: true, // Forces the component to unmount on tab change
-        }} 
-        component={ isAuthenticated ? NewWorker : Rlogin}
-        />
-      
+  name="ملک جدید" 
+  component={isAuthenticated ? NewWorker : Rlogin} 
+  options={{
+    tabBarStyle: { display: 'none' },
+    tabBarButton: () => null,
+  }}
+/>
       <Tab.Screen name="بهترین ها" component={Base} />
-     
-      
-      
-      {/* <Tab.Screen name="ملک جدید" component={NewWorker} /> */}
-
-      
-      
-      <Tab.Screen name="املاک من" component={ControlPanel} 
-        options={{
-        unmountOnBlur: true, // Forces the component to unmount on tab change
-        }} 
-  />
-
+      <Tab.Screen name="املاک من" component={ControlPanel} />
     </Tab.Navigator>
   );
 }
@@ -221,13 +272,25 @@ function RDashborad() {
 
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: 'black',
+        tabBarActiveTintColor: '#a92b31',
         tabBarInactiveTintColor: 'gray',
       })}
     >
        <Tab.Screen name="املاک من" component={Dashboard} />
+       {/* <Tab.Screen name="ملک جدید" component={NewWorker} /> */}
+       
+       
+
+        <Tab.Screen 
+          name="ملک جدید" 
+          component={NewWorker}
+          options={{
+            // tabBarStyle: { display: 'none' },
+            // tabBarButton: () => null,
+          }}
+        />
       <Tab.Screen name="پروفایل" component={Setting} /> 
-      <Tab.Screen name="ملک جدید" component={NewWorker} />
+      
       
     </Tab.Navigator>
   );
@@ -914,7 +977,7 @@ const linking = {
             >
             <Stack.Screen
               name="Base"
-              component={MainDashborad} 
+              component={MainDashboard} 
               options={{title: 'base section'}}
             />
 
@@ -943,12 +1006,45 @@ const linking = {
             />
 
 
+            <Stack.Screen
+              name="SingleUpgrade"
+              component={SingleUpgrade}
+              options={{title: 'SingleUpgrade'}}
+            />
+
+
+
 
             <Stack.Screen
             name="RMarketing"
             component={RMarketing}
             options={{ headerShown: false }}
             />
+
+
+            <Stack.Screen
+            name="FileBank"
+            component={FileBank}
+            options={{ headerShown: false }}
+            />
+
+            <Stack.Screen
+            name="ComissionCalculator"
+            component={ComissionCalculator}
+            options={{ headerShown: false }}
+            />
+
+            
+
+            <Stack.Screen
+            name="NoteBook"
+            component={NoteBook}
+            options={{ headerShown: false }}
+            />
+
+            
+
+            
 
 
 
@@ -976,6 +1072,12 @@ const linking = {
               options={{title: 'Entro section'}}
             />
 
+              <Stack.Screen
+                name="CitySelection"
+                component={CitySelection}
+                options={{title: 'انتخاب شهر'}}
+              />
+
             <Stack.Screen
               name="ControlPanel"
               component={ControlPanel}
@@ -999,6 +1101,25 @@ const linking = {
               component={MainMap}
               options={{title: 'MainMap'}}
             />
+
+              {/* <Stack.Screen
+              name="SingleMagazinePost"
+              component={SingleMagazinePost}
+              initialParams={{itemId: 1072}}
+              options={{title: 'SingleMagazinePost'}}
+            /> */}
+
+            <Stack.Screen 
+              name="SingleMagazinePost" 
+              component={SingleMagazinePost} 
+              options={({ route }) => ({ 
+                title: 'بازگشت',
+                headerBackTitle: 'بازگشت',
+                headerShown: true 
+              })}
+            />
+
+            
 
             <Stack.Screen
               name="WorkerSingle"
@@ -1092,10 +1213,17 @@ const linking = {
               options={{title: 'edit & review section ', headerShown: false}}
             />
 
+            <Stack.Screen 
+              name="WebViewScreen" 
+              component={WebViewScreen}
+              options={{ headerShown: false }}
+            />
+
 
           </Stack.Navigator>
 
         </NavigationContainer>
+        <UpdateModal /> 
       </NativeBaseProvider>
       </CityProvider>
       </GestureHandlerRootView>
@@ -1105,5 +1233,38 @@ const linking = {
   ;
 
 }
+
+const styles = StyleSheet.create({
+  tabBarContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    height: 70,
+    borderTopWidth: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderRadius: 30,
+    margin: 10,
+    marginBottom: 15,
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    bottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  tabButton: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  label: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+});
 
 export default App;

@@ -1,3 +1,5 @@
+
+
 import 'react-native-url-polyfill/auto';
 import React, {useState, useEffect} from 'react';
 import {View, Text, Alert,I18nManager,LogBox,StatusBar,Linking,StyleSheet,TouchableOpacity} from 'react-native';
@@ -10,6 +12,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import messaging from '@react-native-firebase/messaging';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+
 
 
 I18nManager.allowRTL(false);
@@ -28,7 +32,7 @@ import Search from './src/components/Search';
 import ControlPanel from './src/components/ControlPanel';
 import Landing from './src/components/Landing';
 // import MarkerTypes from './src/components/MarkerTypes';
-import MainMap from './src/components/map/MainMap';
+// import MainMap from './src/components/map/MainMap';
 import Nearests from './src/components/Nearests';
 import WorkerSingle from './src/components/worker/WorkerSingle';
 import Rlogin from './src/components/realstate/auth/login';
@@ -48,7 +52,7 @@ import SingleUpgrade from './src/components/worker/upgrade/index';
 
 // realestate tabs components
 
-import MainDashboard from './src/components/navigations/MainDashboard';
+ import MainDashboard from './src/components/navigations/MainDashboard';
 
 import Dashboard from './src/components/realstate/dashboard';
 import Setting from './src/components/realstate/setting';
@@ -196,7 +200,7 @@ function MainDashborad () {
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen name="جستجو" component={Search} />
-      <Tab.Screen name="نقشه" component={MainMap} />
+      {/* <Tab.Screen name="نقشه" component={MainMap} /> */}
       {/* <Tab.Screen name="ملک جدید" component={isAuthenticated ? NewWorker : Rlogin} /> */}
       <Tab.Screen 
   name="ملک جدید" 
@@ -245,49 +249,49 @@ function MainDashborad () {
 //   );
 // }
 
-function RDashborad() {  
+// function RDashborad() {  
  
 
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
+//   return (
+//     <Tab.Navigator
+//       screenOptions={({ route }) => ({
+//         headerShown: false,
+//         tabBarIcon: ({ focused, color, size }) => {
+//           let iconName;
 
-          if (route.name === 'املاک من') {
-            iconName = focused ? 'file-tray-full' : 'file-tray-full-outline';
-          } else if (route.name === 'پروفایل') {
-            iconName = focused ? 'ios-person' : 'ios-person-outline';
-          } else if (route.name === 'ملک جدید') {
-            iconName = focused ? 'add-circle' : 'add-circle-outline';
-          }
+//           if (route.name === 'املاک من') {
+//             iconName = focused ? 'file-tray-full' : 'file-tray-full-outline';
+//           } else if (route.name === 'پروفایل') {
+//             iconName = focused ? 'ios-person' : 'ios-person-outline';
+//           } else if (route.name === 'ملک جدید') {
+//             iconName = focused ? 'add-circle' : 'add-circle-outline';
+//           }
 
-          return <Ionicons name={iconName} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: '#a92b31',
-        tabBarInactiveTintColor: 'gray',
-      })}
-    >
-       <Tab.Screen name="املاک من" component={Dashboard} />
-       {/* <Tab.Screen name="ملک جدید" component={NewWorker} /> */}
+//           return <Ionicons name={iconName} size={size} color={color} />;
+//         },
+//         tabBarActiveTintColor: '#a92b31',
+//         tabBarInactiveTintColor: 'gray',
+//       })}
+//     >
+//        <Tab.Screen name="املاک من" component={Dashboard} />
+//        {/* <Tab.Screen name="ملک جدید" component={NewWorker} /> */}
        
        
 
-        <Tab.Screen 
-          name="ملک جدید" 
-          component={NewWorker}
-          options={{
-            tabBarStyle: { display: 'none' },
-            tabBarButton: () => null,
-          }}
-        />
-      <Tab.Screen name="پروفایل" component={Setting} /> 
+//         <Tab.Screen 
+//           name="ملک جدید" 
+//           component={NewWorker}
+//           options={{
+//             // tabBarStyle: { display: 'none' },
+//             // tabBarButton: () => null,
+//           }}
+//         />
+//       <Tab.Screen name="پروفایل" component={Setting} /> 
       
       
-    </Tab.Navigator>
-  );
-}
+//     </Tab.Navigator>
+//   );
+// }
 
 
 const App = () => {
@@ -935,7 +939,8 @@ const linking = {
       WorkerSingle: 'worker/:id',
       RealEstate: 'realestates/:id',
       RMarketing: 'marketing',
-      RDashborad: 'panel',
+      // RDashborad: 'panel',
+      // Dashborad: 'panel',
       // Add other screens as needed
     }
   }
@@ -972,6 +977,14 @@ const linking = {
               name="Base"
               component={MainDashboard} 
               options={{title: 'base section'}}
+            />
+
+            
+
+            <Stack.Screen
+            name="Dashboard"
+            component={Dashboard}
+            options={{ headerShown: false }}
             />
 
             <Stack.Screen
@@ -1041,11 +1054,19 @@ const linking = {
 
 
 
-            <Stack.Screen
+            {/* <Stack.Screen
             name="RDashborad"
             component={RDashborad}
             options={{ headerShown: false }}
+            /> */}
+
+<Stack.Screen
+            name="Setting"
+            component={Setting}
+            options={{ headerShown: false }}
             />
+
+
 
             <Stack.Screen
               name="Rlogin"
@@ -1089,11 +1110,11 @@ const linking = {
               options={{title: 'Landing'}}
             />
 
-            <Stack.Screen
+            {/* <Stack.Screen
               name="MainMap"
               component={MainMap}
               options={{title: 'MainMap'}}
-            />
+            /> */}
 
               {/* <Stack.Screen
               name="SingleMagazinePost"

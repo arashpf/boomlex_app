@@ -1,6 +1,10 @@
 /**
  * @format
  */
+//  import './src/LogTest';
+
+// =============================================================
+
 import 'react-native-gesture-handler'; // MUST BE FIRST IMPORT
 import {AppRegistry} from 'react-native';
 import App from './App';

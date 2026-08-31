@@ -1,367 +1,3 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions,
-  ImageBackground,
-} from 'react-native';
-import { 
-  Box, 
-  Button, 
-  Input,
-} from 'native-base';
-import Modal from 'react-native-modal';
-import Icon from 'react-native-vector-icons/Ionicons';
-import Spinner from 'react-native-spinkit';
-import styles from './styles';
-
-const { width, height } = Dimensions.get('window');
-
-// مودال انتخاب دسته بندی (فول اسکرین)
-export const CategoryModal = ({
-  isVisible,
-  categories,
-  loading,
-  selectedCategory,
-  onSelectCategory,
-  onClose,
-  isForced,
-  formatCategoryName,
-}) => {
-  return (
-    <Modal
-      isVisible={isVisible}
-      onBackdropPress={() => {
-        if (!isForced && selectedCategory) {
-          onClose();
-        }
-      }}
-      style={styles.fullScreenModal}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-      backdropOpacity={0}
-      useNativeDriver={true}
-      hideModalContentWhileAnimating={true}
-    >
-      <View style={styles.fullScreenModalContainer}>
-        <View style={styles.fullScreenModalHeader}>
-          <Text style={styles.fullScreenModalTitle}>انتخاب دسته بندی</Text>
-          {!isForced && selectedCategory && (
-            <TouchableOpacity onPress={onClose} style={styles.fullScreenCloseButton}>
-              <Icon name="close" size={28} color="#333" />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {loading ? (
-          <View style={styles.categoryLoadingContainer}>
-            <Spinner size={40} type="Circle" color="#a92b31" />
-            <Text style={styles.categoryLoadingText}>در حال بارگذاری...</Text>
-          </View>
-        ) : (
-          <ScrollView 
-            style={styles.fullScreenCategoryList}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.fullScreenCategoryListContent}
-          >
-            {categories.map((cat) => (
-              <TouchableOpacity
-                key={cat.id}
-                style={[
-                  styles.fullScreenCategoryItem,
-                  selectedCategory?.id === cat.id && styles.fullScreenCategoryItemSelected,
-                ]}
-                onPress={() => onSelectCategory(cat)}
-              >
-                <View style={styles.fullScreenCategoryItemContent}>
-                  <Text
-                    style={[
-                      styles.fullScreenCategoryName,
-                      selectedCategory?.id === cat.id && styles.fullScreenCategoryNameSelected,
-                    ]}
-                  >
-                    {formatCategoryName(cat.name)}
-                  </Text>
-                  {selectedCategory?.id === cat.id && (
-                    <Icon name="checkmark-circle" size={28} color="#a92b31" />
-                  )}
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        )}
-
-        {isForced && (
-          <View style={styles.fullScreenModalFooter}>
-            <Text style={styles.fullScreenModalFooterText}>لطفاً یک دسته بندی را انتخاب کنید</Text>
-          </View>
-        )}
-      </View>
-    </Modal>
-  );
-};
-
-// مودال ورودی فیلدها
-export const FieldModal = ({
-  isVisible,
-  field,
-  value,
-  onChangeText,
-  onConfirm,
-  onClose,
-  numToPersian,
-}) => {
-  return (
-    <Modal
-      animationType="fade"
-      onBackdropPress={onClose}
-      style={styles.modal}
-      isVisible={isVisible}
-    >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <View style={styles.headerButtons}>
-            <TouchableOpacity onPress={onConfirm} style={styles.confirmHeaderButton}>
-              <Text style={styles.confirmHeaderButtonText}>تایید</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>×</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-        
-        <View style={styles.modalContent}>
-          <Button full light style={styles.valueButton}>
-            <Text style={styles.valueText}>
-              {field?.value} - {field?.unit}
-            </Text>
-          </Button>
-          <Text style={styles.descriptionText}>{numToPersian()}</Text>
-          <Input
-            autoFocus
-            keyboardType="numeric"
-            style={styles.inputField}
-            placeholder="مقدار را وارد کنید"
-            returnKeyLabel="search"
-            maxLength={14}
-            onChangeText={onChangeText}
-            onSubmitEditing={onConfirm}
-            _focus={{
-              backgroundColor: 'white',
-              borderColor: '#b92a31',
-              borderWidth: 2,
-            }}
-          />
-        </View>
-      </View>
-    </Modal>
-  );
-};
-
-// مودال پیش‌نمایش عکس
-export const ImagePreviewModal = ({
-  isVisible,
-  image,
-  onClose,
-  onDelete,
-  onSetMain,
-}) => {
-  return (
-    <Modal
-      isVisible={isVisible}
-      onBackdropPress={onClose}
-      style={styles.modal}
-    >
-      <Box flex={1} bg="black" justifyContent="center" alignItems="center">
-        <Button
-          position="absolute"
-          top={2}
-          left={5}
-          size="sm"
-          variant="unstyled"
-          onPress={onClose}
-          style={{ zIndex: 10000 }}
-          _text={{ color: 'white' }}
-        >
-          <Icon style={{ color: 'white', fontSize: 40, backgroundColor: 'black', borderRadius: 5 }} name="ios-close" />
-        </Button>
-
-        <ImageBackground
-          source={{ uri: image?.uri }}
-          style={styles.fullScreenImage}
-          resizeMode="contain"
-        />
-
-        <Box flexDirection="row" justifyContent="space-around" mt={5} width="80%">
-          <Button colorScheme="red" onPress={onDelete}>
-            حذف این عکس
-          </Button>
-          <Button colorScheme="blue" onPress={onSetMain}>
-            انتخاب برای عکس اصلی
-          </Button>
-        </Box>
-      </Box>
-    </Modal>
-  );
-};
-
-// مودال هشدار برای خروج
-export const AlertModal = ({
-  isVisible,
-  onCancel,
-  onConfirm,
-}) => {
-  return (
-    <Modal
-      isVisible={isVisible}
-      onBackdropPress={onCancel}
-      style={{ justifyContent: 'center', margin: 20 }}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-    >
-      <View style={{ 
-        backgroundColor: 'white', 
-        borderRadius: 16, 
-        padding: 24,
-        alignItems: 'center'
-      }}>
-        <Icon name="warning-outline" size={60} color="#ff6b6b" />
-        <Text style={{ 
-          fontSize: 20, 
-          fontWeight: 'bold', 
-          fontFamily: 'iransans',
-          marginTop: 16,
-          color: '#333'
-        }}>
-          خروج از صفحه
-        </Text>
-        <Text style={{ 
-          fontSize: 16, 
-          fontFamily: 'iransans',
-          marginTop: 8,
-          marginBottom: 24,
-          color: '#666',
-          textAlign: 'center'
-        }}>
-          آیا مطمئن هستید که می‌خواهید خارج شوید؟ اطلاعات وارد شده ذخیره نخواهد شد.
-        </Text>
-        <View style={{ 
-          flexDirection: 'row', 
-          justifyContent: 'space-around', 
-          width: '100%' 
-        }}>
-          <Button 
-            onPress={onCancel}
-            style={{ 
-              flex: 1, 
-              marginRight: 8, 
-              backgroundColor: '#e0e0e0' 
-            }}
-          >
-            <Text style={{ color: '#333' }}>انصراف</Text>
-          </Button>
-          <Button 
-            onPress={onConfirm}
-            style={{ 
-              flex: 1, 
-              marginLeft: 8, 
-              backgroundColor: '#ff6b6b' 
-            }}
-          >
-            <Text style={{ color: 'white' }}>خروج</Text>
-          </Button>
-        </View>
-      </View>
-    </Modal>
-  );
-};
-
-// مودال هشدار برای بدون عکس
-export const NoImageAlertModal = ({
-  isVisible,
-  onCancel,
-  onConfirm,
-}) => {
-  return (
-    <Modal
-      isVisible={isVisible}
-      onBackdropPress={onCancel}
-      style={{ justifyContent: 'center', margin: 20 }}
-      animationIn="fadeIn"
-      animationOut="fadeOut"
-    >
-      <View style={{ 
-        backgroundColor: 'white', 
-        borderRadius: 16, 
-        padding: 24,
-        alignItems: 'center'
-      }}>
-        <Icon name="image-outline" size={60} color="#ffa94d" />
-        <Text style={{ 
-          fontSize: 20, 
-          fontWeight: 'bold', 
-          fontFamily: 'iransans',
-          marginTop: 16,
-          color: '#333'
-        }}>
-          ثبت ملک بدون عکس
-        </Text>
-        <Text style={{ 
-          fontSize: 16, 
-          fontFamily: 'iransans',
-          marginTop: 8,
-          marginBottom: 24,
-          color: '#666',
-          textAlign: 'center'
-        }}>
-          ملک با عکس های مناسب به مراتب بیشتر دیده و به آن توجه خواهد شد
-        </Text>
-        <View style={{ 
-          flexDirection: 'row', 
-          justifyContent: 'space-around', 
-          width: '100%' 
-        }}>
-          <Button 
-            onPress={onCancel}
-            style={{ 
-              flex: 1, 
-              marginRight: 8, 
-              backgroundColor: '#e0e0e0' 
-            }}
-          >
-            <Text style={{ color: '#333' }}>نه صبر کن</Text>
-          </Button>
-          <Button 
-            onPress={onConfirm}
-            style={{ 
-              flex: 1, 
-              marginLeft: 8, 
-              backgroundColor: '#ff6b6b' 
-            }}
-          >
-            <Text style={{ color: 'white' }}>آره، اطمینان دارم</Text>
-          </Button>
-        </View>
-      </View>
-    </Modal>
-  );
-};
-
-
-
-
-
-
-
-
-
-
-
-//////////// before new worker 3 step //////////////
-
-
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -383,12 +19,11 @@ import {
 } from 'native-base';
 import Modal from 'react-native-modal';
 import Icon from 'react-native-vector-icons/Ionicons';
-import Spinner from 'react-native-spinkit';
+
 import axios from 'axios';
-import styles from './styles'; // <-- این خط رو اضافه کنید
+import styles from './styles';
 
 const { width, height } = Dimensions.get('window');
-
 
 // ==================== مودال انتخاب دسته بندی (فول اسکرین) ====================
 export const CategoryModal = ({
@@ -417,7 +52,6 @@ export const CategoryModal = ({
       hideModalContentWhileAnimating={true}
     >
       <View style={styles.fullScreenModalContainer}>
-        {/* Header */}
         <View style={styles.categoryModalHeader}>
           <Text style={styles.categoryModalTitle}>انتخاب دسته بندی</Text>
           {!isForced && selectedCategory && (
@@ -427,7 +61,6 @@ export const CategoryModal = ({
           )}
         </View>
 
-        {/* دیوایدر */}
         <View style={styles.categoryModalDivider}>
           <View style={styles.categoryModalDividerLine} />
           <View style={styles.categoryModalDividerDot} />
@@ -436,7 +69,7 @@ export const CategoryModal = ({
 
         {loading ? (
           <View style={styles.categoryLoadingContainer}>
-            <Spinner size={40} type="Circle" color="#a92b31" />
+            {/* <Spinner size={40} type="Circle" color="#a92b31" /> */}
             <Text style={styles.categoryLoadingText}>در حال بارگذاری...</Text>
           </View>
         ) : (
@@ -452,10 +85,10 @@ export const CategoryModal = ({
                 style={({ pressed }) => [
                   styles.categoryModalItem,
                   selectedCategory?.id === cat.id && styles.categoryModalItemSelected,
-                  pressed && { opacity: 0.6 } // بازخورد هنگام فشار
+                  pressed && { opacity: 0.6 }
                 ]}
                 onPress={() => onSelectCategory(cat)}
-                delayLongPress={200} // کاهش تاخیر
+                delayLongPress={200}
                 android_ripple={{ color: 'rgba(169, 43, 49, 0.1)', borderless: false }}
               >
                 <View style={styles.categoryModalItemContent}>
@@ -742,7 +375,7 @@ export const NoImageAlertModal = ({
   );
 };
 
-// ==================== مودال آدرس (جایگزین NewWorker3) ====================
+// ==================== مودال آدرس ====================
 export const AddressModal = ({
   isVisible,
   onClose,
@@ -752,7 +385,6 @@ export const AddressModal = ({
   const scrollViewRef = useRef(null);
   const toast = useToast();
   
-  // Address form states
   const [addressFormatted, setAddressFormatted] = useState('');
   const [addressRegion, setAddressRegion] = useState('');
   const [addressNeighbourhood, setAddressNeighbourhood] = useState('');
@@ -760,19 +392,16 @@ export const AddressModal = ({
   const [addressMunicipalityZone, setAddressMunicipalityZone] = useState('');
   const [addressState, setAddressState] = useState('');
   
-  // Data states
   const [availableCities, setAvailableCities] = useState([]);
   const [filteredCities, setFilteredCities] = useState([]);
   const [availableNeighborhoods, setAvailableNeighborhoods] = useState([]);
   const [filteredNeighborhoods, setFilteredNeighborhoods] = useState([]);
   
-  // Modal states
   const [cityModalVisible, setCityModalVisible] = useState(false);
   const [neighborhoodModalVisible, setNeighborhoodModalVisible] = useState(false);
   const [citySearchQuery, setCitySearchQuery] = useState('');
   const [neighborhoodSearchQuery, setNeighborhoodSearchQuery] = useState('');
   
-  // UI states
   const [btnStatus, setBtnStatus] = useState(false);
   const [errors, setErrors] = useState({
     city: '',
@@ -781,7 +410,6 @@ export const AddressModal = ({
   });
   const [loadingLocations, setLoadingLocations] = useState(true);
 
-  // Load locations when modal opens
   useEffect(() => {
     if (isVisible) {
       loadAvailableLocations();
@@ -806,7 +434,6 @@ export const AddressModal = ({
     }
   };
 
-  // Filter cities based on search query
   useEffect(() => {
     if (citySearchQuery.trim() === '') {
       setFilteredCities(availableCities);
@@ -818,7 +445,6 @@ export const AddressModal = ({
     }
   }, [citySearchQuery, availableCities]);
 
-  // Filter neighborhoods based on search query and selected city
   useEffect(() => {
     let filtered = [];
     
@@ -841,7 +467,6 @@ export const AddressModal = ({
     setFilteredNeighborhoods(filtered);
   }, [addressCity, availableNeighborhoods, neighborhoodSearchQuery]);
 
-  // Update formatted address when city or neighborhood changes
   useEffect(() => {
     updateFormattedAddress();
   }, [addressCity, addressNeighbourhood]);
@@ -914,7 +539,6 @@ export const AddressModal = ({
 
     setBtnStatus(true);
     
-    // Send address data to parent
     onConfirm({
       formatted: addressFormatted,
       region: addressRegion,
@@ -940,7 +564,6 @@ export const AddressModal = ({
     });
   };
 
-  // City Selection Modal
   const renderCityModal = () => (
     <Modal
       isVisible={cityModalVisible}
@@ -1003,7 +626,6 @@ export const AddressModal = ({
     </Modal>
   );
 
-  // Neighborhood Selection Modal
   const renderNeighborhoodModal = () => (
     <Modal
       isVisible={neighborhoodModalVisible}
@@ -1116,7 +738,6 @@ export const AddressModal = ({
             </Text>
           </View>
 
-          {/* City Selection */}
           <View style={styles.addressFormField}>
             <Text style={styles.addressLabel}>انتخاب شهر *</Text>
             <TouchableOpacity 
@@ -1139,7 +760,6 @@ export const AddressModal = ({
             ) : null}
           </View>
 
-          {/* Neighborhood Selection */}
           <View style={styles.addressFormField}>
             <Text style={styles.addressLabel}>انتخاب محله *</Text>
             <TouchableOpacity 
@@ -1168,7 +788,6 @@ export const AddressModal = ({
             ) : null}
           </View>
 
-          {/* Full Address */}
           <View style={styles.addressFormField}>
             <Text style={styles.addressLabel}>آدرس کامل *</Text>
             <View style={styles.addressHint}>
@@ -1218,6 +837,101 @@ export const AddressModal = ({
 
         {renderCityModal()}
         {renderNeighborhoodModal()}
+      </View>
+    </Modal>
+  );
+};
+
+// ==================== مودال بستن صفحه (NEW) ====================
+export const CloseModal = ({
+  isVisible,
+  onCancel,
+  onSave,
+  onDelete,
+}) => {
+  return (
+    <Modal
+      isVisible={isVisible}
+      onBackdropPress={onCancel}
+      style={{ justifyContent: 'center', margin: 20 }}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+    >
+      <View style={{ 
+        backgroundColor: 'white', 
+        borderRadius: 16, 
+        padding: 24,
+        alignItems: 'center'
+      }}>
+        <Icon name="warning-outline" size={60} color="#ff6b6b" />
+        <Text style={{ 
+          fontSize: 20, 
+          fontWeight: 'bold', 
+          fontFamily: 'iransans',
+          marginTop: 16,
+          color: '#333'
+        }}>
+          خروج از صفحه
+        </Text>
+        <Text style={{ 
+          fontSize: 16, 
+          fontFamily: 'iransans',
+          marginTop: 8,
+          marginBottom: 24,
+          color: '#666',
+          textAlign: 'center'
+        }}>
+          آیا می‌خواهید پیش‌نویس را ذخیره کنید یا حذف کنید؟
+        </Text>
+        <View style={{ 
+          flexDirection: 'row', 
+          justifyContent: 'space-around', 
+          width: '100%',
+          flexWrap: 'wrap',
+        }}>
+          <Button 
+            onPress={onSave}
+            style={{ 
+              flex: 1, 
+              marginRight: 4, 
+              backgroundColor: '#4CAF50',
+              paddingVertical: 12,
+              borderRadius: 8,
+            }}
+          >
+            <Text style={{ color: 'white', fontFamily: 'iransans', fontSize: 14 }}>
+              ذخیره پیش‌نویس
+            </Text>
+          </Button>
+          <Button 
+            onPress={onDelete}
+            style={{ 
+              flex: 1, 
+              marginLeft: 4, 
+              backgroundColor: '#ff6b6b',
+              paddingVertical: 12,
+              borderRadius: 8,
+            }}
+          >
+            <Text style={{ color: 'white', fontFamily: 'iransans', fontSize: 14 }}>
+              حذف کامل
+            </Text>
+          </Button>
+        </View>
+        <Button 
+          onPress={onCancel}
+          style={{ 
+            marginTop: 12,
+            backgroundColor: '#e0e0e0',
+            paddingVertical: 10,
+            borderRadius: 8,
+            width: '100%',
+          }}
+        >
+          <Text style={{ color: '#333', fontFamily: 'iransans', fontSize: 14 }}>
+            انصراف
+          </Text>
+        </Button>
       </View>
     </Modal>
   );

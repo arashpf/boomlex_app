@@ -187,6 +187,7 @@ export const FieldModal = ({
 };
 
 // ==================== مودال پیش‌نمایش عکس ====================
+// In ImagePreviewModal component
 export const ImagePreviewModal = ({
   isVisible,
   image,
@@ -195,11 +196,7 @@ export const ImagePreviewModal = ({
   onSetMain,
 }) => {
   return (
-    <Modal
-      isVisible={isVisible}
-      onBackdropPress={onClose}
-      style={styles.modal}
-    >
+    <Modal isVisible={isVisible} onBackdropPress={onClose} style={styles.modal}>
       <Box flex={1} bg="black" justifyContent="center" alignItems="center">
         <Button
           position="absolute"
@@ -224,7 +221,13 @@ export const ImagePreviewModal = ({
           <Button colorScheme="red" onPress={onDelete}>
             حذف این عکس
           </Button>
-          <Button colorScheme="blue" onPress={onSetMain}>
+          <Button 
+            colorScheme="blue" 
+            onPress={() => {
+              console.log('🔄 Setting as main image from modal:', image);
+              onSetMain();
+            }}
+          >
             انتخاب برای عکس اصلی
           </Button>
         </Box>

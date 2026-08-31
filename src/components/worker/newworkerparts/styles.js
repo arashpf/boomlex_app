@@ -371,9 +371,13 @@ descriptionInputFocused: {
   },
   videoPlayer: {
     width: '100%',
-    height: 200,
+    height: '100%',
     backgroundColor: 'black',
-    marginBottom: 16,
+    position: 'absolute', // ← اضافه کنید
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   videoModalFooter: {
     flexDirection: 'row',
@@ -388,6 +392,79 @@ descriptionInputFocused: {
     marginHorizontal: 5,
   },
 
+
+  // ==================== Video Preview Full Screen ====================
+videoModalFullContainer: {
+  flex: 1,
+  backgroundColor: 'black',
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+
+videoModalFullPlayer: {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  width: '100%',
+  height: '100%',
+  backgroundColor: 'black',
+},
+
+videoModalCloseButton: {
+  position: 'absolute',
+  top: 50,
+  right: 20,
+  zIndex: 20,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  padding: 10,
+  borderRadius: 30,
+  width: 48,
+  height: 48,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+
+videoModalFullTitle: {
+  position: 'absolute',
+  top: 55,
+  left: 0,
+  right: 0,
+  textAlign: 'center',
+  color: 'white',
+  fontSize: 17,
+  fontWeight: 'bold',
+  fontFamily: 'iransans',
+  zIndex: 20,
+  backgroundColor: 'rgba(0,0,0,0.3)',
+  paddingVertical: 8,
+  paddingHorizontal: 16,
+  alignSelf: 'center',
+  borderRadius: 8,
+},
+
+videoModalFullHeader: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  paddingHorizontal: 20,
+  paddingTop: 50,
+  paddingBottom: 12,
+  backgroundColor: 'rgba(0,0,0,0.4)',
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  zIndex: 10,
+},
+
+videoModalFullHeaderTitle: {
+  fontSize: 17,
+  fontWeight: 'bold',
+  fontFamily: 'iransans',
+  color: 'white',
+},
   // ==================== Video Trimmer Modal ====================
   trimmerModalContainer: {
     flex: 1,
@@ -861,6 +938,8 @@ descriptionInputFocused: {
   },
   required: {
     color: 'red',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 
   // ==================== Normal Modal (Legacy - kept for compatibility) ====================
@@ -956,19 +1035,32 @@ descriptionInputFocused: {
 
   // ==================== Floating Label Input Styles ====================
 // ==================== Floating Label Input Styles ====================
+// styles.js - Update floatingContainer to add space on the left
+
 floatingContainer: {
   marginHorizontal: 10,
-  marginVertical: 8,
-  paddingHorizontal: 14,
-  paddingVertical: 12,
-  borderRadius: 12,
+  marginVertical: 6,
+  paddingHorizontal: 12,
+  paddingVertical: 8,
+  paddingLeft: 40,   // ← Change from paddingRight to paddingLeft
+  borderRadius: 10,
   borderWidth: 1.5,
   borderColor: '#d0d0d0',
   backgroundColor: 'white',
-  minHeight: 60,
+  minHeight: 48,
   justifyContent: 'center',
   position: 'relative',
 },
+
+floatingClearButton: {
+  position: 'absolute',
+  left: 10,     // ← Change from 'right' to 'left'
+  top: '50%',
+  transform: [{ translateY: -11 }],
+  zIndex: 10,
+  padding: 4,
+},
+
 floatingContainerFocused: {
   borderColor: '#bc323b',
   borderWidth: 2,
@@ -1006,25 +1098,20 @@ floatingLabelUnit: {
 floatingInputRow: {
   flexDirection: 'row',
   alignItems: 'center',
-  paddingTop: 4,
+  paddingTop: 2,
 },
 floatingInput: {
   flex: 1,
-  fontSize: 16,
+  fontSize: 15,             // ← کاهش از 16 به 15
   fontFamily: 'iransans',
   color: '#333',
-  paddingVertical: 6,
+  paddingVertical: 4,       // ← کاهش از 6 به 4
   paddingHorizontal: 4,
   textAlign: 'right',
-  minHeight: 35,
+  minHeight: 28,            // ← کاهش از 35 به 28
 },
 
-// Clear Button - سمت چپ
-floatingClearButton: {
-  padding: 4,
-  marginRight: 4,
-  zIndex: 2,
-},
+
 
 // Hint - نمایش عدد به حروف
 // Hint - نمایش عدد به حروف با ارتفاع ثابت
@@ -1442,5 +1529,662 @@ submitButtonText: {
   color: 'white',
 },
 
+// ==================== Video Thumbnail Styles ====================
+videoThumbnailWrapper: {
+  margin: 5,
+  borderRadius: 8,
+  overflow: 'hidden',
+  position: 'relative',
+},
+videoThumbnail: {
+  height: 100,
+  width: 100,
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+videoStatusOverlay: {
+  flex: 1,
+  width: '100%',
+  height: '100%',
+  backgroundColor: 'rgba(0,0,0,0.3)',
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+videoProgressText: {
+  fontSize: 14,
+  fontWeight: 'bold',
+  color: 'white',
+  fontFamily: 'iransans',
+},
+addButtonText: {
+  fontSize: 12,
+  color: 'gray',
+  fontFamily: 'iransans',
+  marginTop: 4,
+},
+
+// ==================== Video Duration Badge ====================
+videoDurationBadge: {
+  position: 'absolute',
+  top: 6,
+  right: 6,
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: 'rgba(0,0,0,0.7)',
+  paddingHorizontal: 6,
+  paddingVertical: 2,
+  borderRadius: 4,
+},
+videoDurationText: {
+  fontSize: 11,
+  color: 'white',
+  fontFamily: 'iransans',
+  marginLeft: 2,
+},
+
+// ==================== Video Options Modal ====================
+videoModalInfo: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingVertical: 16,
+  paddingHorizontal: 4,
+  borderBottomWidth: 0.5,
+  borderBottomColor: '#f0f0f0',
+  marginBottom: 8,
+},
+videoModalInfoText: {
+  fontSize: 15,
+  fontFamily: 'iransans',
+  color: '#333',
+  marginLeft: 12,
+},
+videoModalInfoTextError: {
+  color: '#ff6b6b',
+},
+
+// ==================== Retry Modal ====================
+retryModalContainer: {
+  backgroundColor: 'white',
+  borderTopLeftRadius: 20,
+  borderTopRightRadius: 20,
+  paddingHorizontal: 20,
+  paddingTop: 12,
+  paddingBottom: 30,
+},
+retryModalGrabber: {
+  width: 40,
+  height: 4,
+  backgroundColor: '#e0e0e0',
+  borderRadius: 2,
+  alignSelf: 'center',
+  marginBottom: 16,
+},
+retryModalItem: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingVertical: 14,
+  borderBottomWidth: 0.5,
+  borderBottomColor: '#f0f0f0',
+},
+retryModalItemDanger: {
+  borderBottomWidth: 0,
+},
+retryModalItemText: {
+  fontSize: 16,
+  fontFamily: 'iransans',
+  color: '#333',
+  marginLeft: 12,
+},
+retryModalItemDangerText: {
+  fontSize: 16,
+  fontFamily: 'iransans',
+  color: '#ff6b6b',
+  marginLeft: 12,
+},
+retryModalCancel: {
+  marginTop: 12,
+  paddingVertical: 14,
+  alignItems: 'center',
+  borderRadius: 12,
+  backgroundColor: '#f5f5f5',
+},
+retryModalCancelText: {
+  fontSize: 16,
+  fontFamily: 'iransans',
+  color: '#666',
+  fontWeight: 'bold',
+},
+
+videoPlaceholder: {
+  backgroundColor: '#a92b31',
+  justifyContent: 'center',
+  alignItems: 'center',
+  borderRadius: 8,
+  width: 100,
+  height: 100,
+},
+videoPlaceholderText: {
+  fontSize: 12,
+  color: 'white',
+  fontFamily: 'iransans',
+  marginTop: 4,
+},
+
+// ==================== Video Preview Full Screen ====================
+videoModalFullContainer: {
+  flex: 1,
+  backgroundColor: 'black',
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+
+videoModalFullPlayer: {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  width: '100%',
+  height: '100%',
+  backgroundColor: 'black',
+},
+
+videoModalCloseButton: {
+  position: 'absolute',
+  top: 50,
+  right: 20,
+  zIndex: 20,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  padding: 10,
+  borderRadius: 30,
+  width: 48,
+  height: 48,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+
+videoModalFullTitle: {
+  position: 'absolute',
+  top: 55,
+  left: 0,
+  right: 0,
+  textAlign: 'center',
+  color: 'white',
+  fontSize: 17,
+  fontWeight: 'bold',
+  fontFamily: 'iransans',
+  zIndex: 20,
+  backgroundColor: 'rgba(0,0,0,0.3)',
+  paddingVertical: 8,
+  paddingHorizontal: 16,
+  alignSelf: 'center',
+  borderRadius: 8,
+},
+
+// styles.js - اضافه کردن در انتهای فایل
+
+// ==================== Loading Screen ====================
+loadingContainer: {
+  flex: 1,
+  justifyContent: 'center',
+  alignItems: 'center',
+  backgroundColor: 'white',
+  paddingHorizontal: 20,
+},
+
+loadingText: {
+  fontSize: 18,
+  fontFamily: 'iransans',
+  color: '#666',
+  marginTop: 16,
+},
+
+loadingSubText: {
+  fontSize: 14,
+  fontFamily: 'iransans',
+  color: '#999',
+  marginTop: 8,
+},
+
+fullLoadingContainer: {
+  flex: 1,
+  width: '100%',
+  height: '100%',
+  justifyContent: 'center',
+  alignItems: 'center',
+  backgroundColor: 'white',
+},
+
+
+// ==================== Tick Field Selector ====================
+tickFieldContainer: {
+  marginHorizontal: 10,
+  marginVertical: 6,
+  paddingHorizontal: 12,
+  paddingVertical: 10,
+  borderRadius: 10,
+  borderWidth: 1.5,
+  borderColor: '#d0d0d0',
+  backgroundColor: 'white',
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+},
+
+tickFieldLabel: {
+  fontSize: 15,
+  fontFamily: 'iransans',
+  color: '#333',
+  fontWeight: '500',
+  flex: 1,
+  textAlign: 'right',
+},
+
+tickFieldOptions: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+},
+
+tickFieldOption: {
+  paddingHorizontal: 16,
+  paddingVertical: 6,
+  margin:5,
+  borderRadius: 8,
+  borderWidth: 1.5,
+  borderColor: '#d0d0d0',
+  // backgroundColor: '#f5f5f5',
+  minWidth: 60,
+  alignItems: 'center',
+},
+
+tickFieldOptionSelected: {
+  borderColor: '#a92b31',
+  // backgroundColor: '#fef0f1',
+},
+
+tickFieldOptionText: {
+  fontSize: 14,
+  fontFamily: 'iransans',
+  color: '#666',
+},
+
+tickFieldOptionTextSelected: {
+  color: '#a92b31',
+  fontWeight: 'bold',
+},
+
+// ==================== Extra Fields Toggle Button ====================
+  // styles.js - Add these styles (put them in the appropriate section)
+
+// ==================== Extra Fields Box (Divar Style) ====================
+// styles.js - اضافه کنید یا جایگزین کنید
+
+extraFieldsBox: {
+  marginHorizontal: 10,
+  marginVertical: 6,
+  paddingVertical: 12,
+  paddingHorizontal: 16,
+  borderRadius: 10,
+  borderWidth: 1.5,
+  borderColor: '#e0e0e0',
+  backgroundColor: 'white',
+},
+
+extraFieldsBoxContent: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+},
+
+extraFieldsBoxTitle: {
+  fontSize: 15,
+  fontFamily: 'iransans',
+  color: '#333',
+  fontWeight: '500',
+},
+
+extraFieldsBoxLeft: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 4,
+},
+
+extraFieldsBoxAction: {
+  fontSize: 14,
+  fontFamily: 'iransans',
+  color: '#a92b31',
+  fontWeight: '500',
+},
+
+extraFieldsBoxBadge: {
+  backgroundColor: '#a92b31',
+  paddingHorizontal: 10,
+  paddingVertical: 3,
+  borderRadius: 12,
+},
+
+extraFieldsBoxBadgeText: {
+  fontSize: 12,
+  fontFamily: 'iransans',
+  color: 'white',
+  fontWeight: '500',
+},
+
+// ==================== Extra Fields Modal ====================
+extraFieldsModalContainer: {
+  flex: 1,
+  backgroundColor: 'white',
+  marginTop: 40,
+  borderTopLeftRadius: 20,
+  borderTopRightRadius: 20,
+},
+
+extraFieldsModalHeader: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  paddingHorizontal: 20,
+  paddingVertical: 16,
+  borderBottomWidth: 1,
+  borderBottomColor: '#f0f0f0',
+},
+
+extraFieldsModalTitle: {
+  fontSize: 18,
+  fontWeight: 'bold',
+  fontFamily: 'iransans',
+  color: '#333',
+},
+
+extraFieldsModalClose: {
+  padding: 4,
+},
+
+extraFieldsModalContent: {
+  flex: 1,
+  paddingHorizontal: 4,
+  paddingTop: 8,
+},
+
+extraFieldsModalFooter: {
+  paddingHorizontal: 20,
+  paddingVertical: 16,
+  paddingBottom: 30,
+  borderTopWidth: 1,
+  borderTopColor: '#f0f0f0',
+},
+
+extraFieldsModalConfirm: {
+  backgroundColor: '#a92b31',
+  paddingVertical: 14,
+  borderRadius: 12,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+
+extraFieldsModalConfirmText: {
+  color: 'white',
+  fontSize: 16,
+  fontWeight: 'bold',
+  fontFamily: 'iransans',
+},
+
+// ==================== Predefined Label ====================
+predefinedLabel: {
+  padding: 10,
+  fontWeight: '600',
+  textAlign: 'right',
+  fontFamily: 'iransans',
+  fontSize: 15,
+  color: '#333',
+},
+
+// ==================== Required Star ====================
+required: {
+  color: 'red',
+  fontSize: 16,
+  fontWeight: 'bold',
+},
+
+// ==================== Tick Field Container ====================
+tickFieldContainer: {
+  marginHorizontal: 10,
+  marginVertical: 6,
+  paddingHorizontal: 12,
+  paddingVertical: 10,
+  borderRadius: 10,
+  borderWidth: 1.5,
+  borderColor: '#d0d0d0',
+  backgroundColor: 'white',
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+},
+
+tickFieldLabel: {
+  fontSize: 15,
+  fontFamily: 'iransans',
+  color: '#333',
+  fontWeight: '500',
+  flex: 1,
+  textAlign: 'right',
+},
+
+tickFieldOptions: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+},
+
+tickFieldOption: {
+  paddingHorizontal: 16,
+  paddingVertical: 6,
+  margin: 5,
+  borderRadius: 8,
+  borderWidth: 1.5,
+  borderColor: '#d0d0d0',
+  minWidth: 60,
+  alignItems: 'center',
+},
+
+tickFieldOptionSelected: {
+  borderColor: '#a92b31',
+},
+
+tickFieldOptionText: {
+  fontSize: 14,
+  fontFamily: 'iransans',
+  color: '#666',
+},
+
+tickFieldOptionTextSelected: {
+  color: '#a92b31',
+  fontWeight: 'bold',
+},
+
+// ==================== Loading Container ====================
+fullLoadingContainer: {
+  flex: 1,
+  width: '100%',
+  height: '100%',
+  justifyContent: 'center',
+  alignItems: 'center',
+  backgroundColor: 'white',
+},
+
+loadingContainer: {
+  flex: 1,
+  justifyContent: 'center',
+  alignItems: 'center',
+  backgroundColor: 'white',
+  paddingHorizontal: 20,
+},
+
+loadingText: {
+  fontSize: 18,
+  fontFamily: 'iransans',
+  color: '#666',
+  marginTop: 16,
+},
+
+loadingSubText: {
+  fontSize: 14,
+  fontFamily: 'iransans',
+  color: '#999',
+  marginTop: 8,
+},
+
+// ==================== Floating Container ====================
+floatingContainer: {
+  marginHorizontal: 10,
+  marginVertical: 6,
+  paddingHorizontal: 12,
+  paddingVertical: 8,
+  paddingLeft: 40,
+  borderRadius: 10,
+  borderWidth: 1.5,
+  borderColor: '#d0d0d0',
+  backgroundColor: 'white',
+  minHeight: 48,
+  justifyContent: 'center',
+  position: 'relative',
+},
+
+floatingContainerFocused: {
+  borderColor: '#bc323b',
+  borderWidth: 2,
+  shadowColor: '#bc323b',
+  shadowOpacity: 0.08,
+  shadowRadius: 4,
+  elevation: 2,
+},
+
+floatingLabelWrapper: {
+  position: 'absolute',
+  right: 14,
+  zIndex: 1,
+  backgroundColor: 'white',
+  borderRadius: 4,
+},
+
+floatingLabel: {
+  fontFamily: 'iransans',
+  fontWeight: '600',
+  textAlign: 'right',
+  backgroundColor: 'white',
+  paddingHorizontal: 4,
+  paddingVertical: 2,
+  borderRadius: 3,
+  overflow: 'hidden',
+},
+
+floatingLabelUnit: {
+  fontSize: 9,
+  color: '#555',
+  fontWeight: '400',
+},
+
+floatingInputRow: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingTop: 2,
+},
+
+floatingInput: {
+  flex: 1,
+  fontSize: 15,
+  fontFamily: 'iransans',
+  color: '#333',
+  paddingVertical: 4,
+  paddingHorizontal: 4,
+  textAlign: 'right',
+  minHeight: 28,
+},
+
+floatingClearButton: {
+  position: 'absolute',
+  left: 10,
+  top: '50%',
+  transform: [{ translateY: -11 }],
+  zIndex: 10,
+  padding: 4,
+},
+
+floatingHint: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  height: 20,
+  marginTop: 1,
+  paddingTop: 1,
+  marginRight: 20,
+},
+
+floatingHintText: {
+  fontSize: 13,
+  fontFamily: 'iransans',
+  color: '#888',
+  marginLeft: 6,
+  flex: 1,
+  textAlign: 'right',
+},
+
+// styles.js - ADD THESE NEW STYLES at the end of the file
+
+  // ==================== Image Status Overlay ====================
+  imageStatusOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  imageRetryButton: {
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderRadius: 30,
+    padding: 4,
+  },
+
+  // ==================== Video Progress Overlay ====================
+  videoProgressOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  videoProgressCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(169, 43, 49, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'white',
+  },
+
+  videoProgressPercent: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: 'white',
+    fontFamily: 'iransans',
+  },
+
+  videoRetryButton: {
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderRadius: 30,
+    padding: 4,
+  },
 
 });

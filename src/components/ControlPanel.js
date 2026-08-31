@@ -85,7 +85,7 @@ const ControlPanel = ({navigation}) => {
       if (token == null) {
         navigation.navigate('Rlogin');
       } else {
-        navigation.navigate('RDashborad');
+        navigation.navigate('Dashboard');
         // TODO: have to go to real estate dashborad but for testing right now
         // i use Base for the purpose of testing
       }
@@ -572,7 +572,7 @@ const ControlPanel = ({navigation}) => {
       if (token == null) {
         navigation.navigate('Rlogin');
       } else {
-        navigation.navigate('RDashborad');
+        navigation.navigate('Dashboard');
       }
     });
   };
@@ -829,7 +829,7 @@ const ControlPanel = ({navigation}) => {
               rounded="md"
               flexDirection="row"
               justifyContent="flex-end">
-              <Text style={styles.cpanelText}>version 12.0.7</Text>
+              <Text style={styles.cpanelText}>version 12.0.9</Text>
               <Icon style={styles.cpanelIcons} name="ios-cafe-outline" />
             </Box>
           </TouchableOpacity>
