@@ -341,8 +341,12 @@ export default function AIAssistantHub({navigation}) {
           </View>
         </View>
 
+
+
         {/* Magazine Posts Component */}
-        {/* <MagazinePosts navigation={navigation} /> */}
+
+        
+        <MagazinePosts navigation={navigation} />
       </ScrollView>
        <NewWorkerFab
       navigation={navigation} // Add this line

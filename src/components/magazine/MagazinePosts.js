@@ -16,8 +16,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width } = Dimensions.get('window');
-// ✅ Fixed consistent height for all items
-const ITEM_HEIGHT = 380; // Fixed height to prevent layout shifts
+const ITEM_HEIGHT = 380;
 
 const MagazinePosts = ({ navigation }) => {
   const [posts, setPosts] = useState([]);
@@ -28,7 +27,7 @@ const MagazinePosts = ({ navigation }) => {
   const [categoryId, setCategoryId] = useState(null);
   const [seenPostIds, setSeenPostIds] = useState(new Set());
 
-  // ✅ Load category_id and seen posts from AsyncStorage when component mounts
+  // Load category_id and seen posts from AsyncStorage
   useEffect(() => {
     const loadStorageData = async () => {
       try {
@@ -48,7 +47,7 @@ const MagazinePosts = ({ navigation }) => {
     loadStorageData();
   }, []);
 
-  // ✅ Save seen post IDs to AsyncStorage
+  // Save seen post IDs to AsyncStorage
   const saveSeenPostIds = async (newSeenIds) => {
     try {
       await AsyncStorage.setItem('magazine_seen_posts', JSON.stringify([...newSeenIds]));
@@ -57,7 +56,7 @@ const MagazinePosts = ({ navigation }) => {
     }
   };
 
-  // ✅ Helper function to remove duplicates
+  // Helper function to remove duplicates
   const removeDuplicatePosts = (postsArray) => {
     const seenIds = new Set();
     return postsArray.filter(post => {
@@ -69,17 +68,7 @@ const MagazinePosts = ({ navigation }) => {
     });
   };
 
-  // ✅ Helper function to shuffle array (for randomization)
-  const shuffleArray = (array) => {
-    const newArray = [...array];
-    for (let i = newArray.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-    }
-    return newArray;
-  };
-
-  // ✅ Filter out seen posts and prioritize new ones
+  // ✅ FIXED: Filter out seen posts - NO shuffling
   const filterAndSortPosts = (postsArray, seenIds) => {
     const newPosts = [];
     const seenPosts = [];
@@ -92,10 +81,8 @@ const MagazinePosts = ({ navigation }) => {
       }
     });
 
-    const shuffledNewPosts = shuffleArray(newPosts);
-    const shuffledSeenPosts = shuffleArray(seenPosts);
-
-    return [...shuffledNewPosts, ...shuffledSeenPosts];
+    // Show new posts first, then seen posts - in API order
+    return [...newPosts, ...seenPosts];
   };
 
   const fetchPosts = useCallback(async (pageNum = 1, isRefreshing = false) => {
@@ -126,8 +113,9 @@ const MagazinePosts = ({ navigation }) => {
         const cleanData = removeDuplicatePosts(data);
         
         if (pageNum === 1) {
-          const filteredAndSortedPosts = filterAndSortPosts(cleanData, seenPostIds);
-          setPosts(filteredAndSortedPosts);
+          // ✅ Filter but don't shuffle
+          const filteredPosts = filterAndSortPosts(cleanData, seenPostIds);
+          setPosts(filteredPosts);
         } else {
           setPosts(prevPosts => {
             const mergedPosts = [...prevPosts, ...cleanData];
@@ -146,7 +134,7 @@ const MagazinePosts = ({ navigation }) => {
     }
   }, [categoryId, seenPostIds]);
 
-  // ✅ Reset posts when category changes
+  // Reset posts when category changes
   useEffect(() => {
     setPosts([]);
     setPage(1);
@@ -160,7 +148,7 @@ const MagazinePosts = ({ navigation }) => {
     return () => clearTimeout(timeoutId);
   }, [categoryId, fetchPosts]);
 
-  // ✅ Share functionality
+  // Share functionality
   const handleShare = async (post) => {
     try {
       const postUrl = `https://mag.ajur.app/${post.slug}`;
@@ -191,7 +179,7 @@ const MagazinePosts = ({ navigation }) => {
     fetchPosts(1, true);
   };
 
-  // ✅ Improved post tap handler
+  // Post tap handler
   const handlePostPress = useCallback(async (item) => {
     const newSeenIds = new Set(seenPostIds);
     newSeenIds.add(item.id);
@@ -224,7 +212,7 @@ const MagazinePosts = ({ navigation }) => {
     return 'نویسنده ناشناس';
   };
 
-  // ✅ Fixed renderItem with consistent height
+  // Fixed renderItem with consistent height
   const renderItem = useCallback(({ item }) => {
     const featuredMedia =
       item._embedded &&
@@ -305,12 +293,10 @@ const MagazinePosts = ({ navigation }) => {
     return null;
   };
 
-  // ✅ Fixed keyExtractor
   const keyExtractor = useCallback((item) => {
     return `post_${item.id}`;
   }, []);
 
-  // ✅ Fixed getItemLayout with consistent height
   const getItemLayout = useCallback((data, index) => ({
     length: ITEM_HEIGHT,
     offset: ITEM_HEIGHT * index,
@@ -344,7 +330,7 @@ const MagazinePosts = ({ navigation }) => {
         data={posts}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
-        getItemLayout={getItemLayout} // ✅ This prevents layout shifts
+        getItemLayout={getItemLayout}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.3}
         ListFooterComponent={renderFooter}
@@ -359,7 +345,7 @@ const MagazinePosts = ({ navigation }) => {
         initialNumToRender={5}
         maxToRenderPerBatch={5}
         windowSize={5}
-        removeClippedSubviews={false} // ✅ Disabled to prevent layout issues
+        removeClippedSubviews={false}
         showsVerticalScrollIndicator={false}
       />
     </View>
@@ -420,7 +406,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    height: ITEM_HEIGHT - 16, // ✅ Fixed height minus margin
+    height: ITEM_HEIGHT - 16,
   },
   touchableArea: {
     flex: 1,
@@ -430,7 +416,7 @@ const styles = StyleSheet.create({
   },
   postImage: {
     width: '100%',
-    height: 180, // ✅ Fixed image height
+    height: 180,
   },
   postImagePlaceholder: {
     backgroundColor: '#f0f0f0',
@@ -464,7 +450,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 'auto', // ✅ Push to bottom for consistent layout
+    marginTop: 'auto',
   },
   postDate: {
     fontSize: 12,

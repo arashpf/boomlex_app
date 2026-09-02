@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect } from 'react';
 export const useServerFilterLogic = (onFiltersChange, options = {}) => {
   const { 
     dynamicTickFields = [],
-    initialCategory = null
+    initialCategory = null,
+    fieldValues = {}  // ✅ Added fieldValues parameter
   } = options;
 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -41,7 +42,7 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
       filters.category_id = selectedCategory.id;
     }
   
-    // CRITICAL FIX: Use 'neighborhoods' as comma-separated string
+    // Use 'neighborhoods' as comma-separated string
     if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
       const neighborhoodIds = selectedNeighborhoods.map(n => n.id).filter(id => id);
       if (neighborhoodIds.length > 0) {
@@ -54,6 +55,34 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
       filters.features = selectedFeatures.map(f => f.name || f.value);
     }
   
+    // ✅ Add field values (price, metrage, etc.) to filters
+    Object.entries(fieldValues).forEach(([fieldName, value]) => {
+      if (typeof value === 'object') {
+        // Handle range values (min/max)
+        if (value.min && value.min !== '' && value.min !== '0') {
+          filters[`${fieldName}_min`] = value.min;
+        }
+        if (value.max && value.max !== '' && value.max !== '0') {
+          filters[`${fieldName}_max`] = value.max;
+        }
+      } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
+        // Handle single values
+        filters[fieldName] = value;
+      }
+    });
+  
+    // ✅ Add range filters (from FilterModal)
+    if (rangeFilters && rangeFilters.length > 0) {
+      rangeFilters.forEach(filter => {
+        if (filter.low && filter.low !== '' && filter.low !== '0') {
+          filters[`${filter.id}_min`] = filter.low;
+        }
+        if (filter.high && filter.high !== '' && filter.high !== '0') {
+          filters[`${filter.id}_max`] = filter.high;
+        }
+      });
+    }
+  
     const sortMap = {
       'newest': 'created_at',
       'oldest': 'created_at_asc', 
@@ -61,9 +90,19 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
     };
     filters.sort_by = sortMap[sortBy] || 'created_at';
   
+    // Remove empty values
+    Object.keys(filters).forEach(key => {
+      if (filters[key] === null || 
+          filters[key] === undefined || 
+          filters[key] === '' ||
+          (Array.isArray(filters[key]) && filters[key].length === 0)) {
+        delete filters[key];
+      }
+    });
+  
     console.log('🔧 API Filters prepared:', filters);
     return filters;
-  }, [selectedCategory, selectedNeighborhoods, selectedFeatures, rangeFilters, sortBy]);
+  }, [selectedCategory, selectedNeighborhoods, selectedFeatures, rangeFilters, sortBy, fieldValues]); // ✅ Added fieldValues to dependencies
 
   const applyFilters = useCallback(() => {
     const filters = getApiFilters();
@@ -74,8 +113,6 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
     setSelectedCategory(category);
     setActiveFilterSection('main');
     setSelectedFeatures([]);
-    // Optionally reset neighborhoods when category changes
-    // setSelectedNeighborhoods([]);
   };
 
   const handleNeighborhoodToggle = (neighborhood) => {
@@ -100,16 +137,27 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
   };
 
   const handleRangeFilterChange = (fieldId, type, value) => {
-    setRangeFilters(prev =>
-      prev.map(f =>
-        f.id === fieldId
-          ? {
-              ...f,
-              [type]: value === '' ? '' : parseFloat(value) || '',
-            }
-          : f
-      )
-    );
+    setRangeFilters(prev => {
+      const existing = prev.find(f => f.id === fieldId);
+      if (existing) {
+        return prev.map(f =>
+          f.id === fieldId
+            ? {
+                ...f,
+                [type]: value === '' ? '' : parseFloat(value) || '',
+              }
+            : f
+        );
+      } else {
+        // Create new range filter
+        const newFilter = {
+          id: fieldId,
+          low: type === 'low' ? (value === '' ? '' : parseFloat(value) || '') : '',
+          high: type === 'high' ? (value === '' ? '' : parseFloat(value) || '') : '',
+        };
+        return [...prev, newFilter];
+      }
+    });
   };
 
   const handleSortChange = (newSortBy) => {
@@ -119,21 +167,29 @@ export const useServerFilterLogic = (onFiltersChange, options = {}) => {
   const handleResetAll = () => {
     setSelectedNeighborhoods([]);
     setSelectedFeatures([]);
-    setRangeFilters(
-      rangeFilters.map(field => ({
-        ...field,
-        low: '',
-        high: '',
-      }))
-    );
+    setRangeFilters([]);
     setSortBy('newest');
   };
 
   const hasActiveFilters = () => {
-    return selectedNeighborhoods.length > 0 ||
-      selectedFeatures.length > 0 ||
-      (rangeFilters && rangeFilters.some(filter => filter.low !== '' || filter.high !== '')) ||
-      sortBy !== 'newest';
+    // Check if there are any active filters
+    const hasNeighborhoods = selectedNeighborhoods.length > 0;
+    const hasFeatures = selectedFeatures.length > 0;
+    const hasRangeFilters = rangeFilters.some(filter => 
+      (filter.low && filter.low !== '' && filter.low !== '0') || 
+      (filter.high && filter.high !== '' && filter.high !== '0')
+    );
+    const hasFieldValues = Object.keys(fieldValues).some(key => {
+      const val = fieldValues[key];
+      if (typeof val === 'object') {
+        return (val.min && val.min !== '' && val.min !== '0') || 
+               (val.max && val.max !== '' && val.max !== '0');
+      }
+      return val !== '' && val !== null && val !== undefined && val !== '0';
+    });
+    const hasSort = sortBy !== 'newest';
+    
+    return hasNeighborhoods || hasFeatures || hasRangeFilters || hasFieldValues || hasSort;
   };
 
   const getSortDisplayText = (sortValue = null) => {

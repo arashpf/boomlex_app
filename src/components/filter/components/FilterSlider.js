@@ -1,5 +1,5 @@
 // components/FilterSlider.js
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -31,54 +31,228 @@ const FilterSlider = ({
   activeFieldFilters = [],
   onFieldFilterRemove,
   categoryFields = {},
+  onFieldFilterPress,
+  onNeighborhoodPress,
 }) => {
   
   const scrollViewRef = useRef(null);
+  const isFirstLoad = useRef(true);
+  const scrollTimeoutRef = useRef(null);
 
-  const formatFieldDisplayText = (field) => {
-    let displayText = '';
-    
-    if (field.isRange) {
-      const { min, max } = field.value || {};
-      
-      if (min && min !== '' && min !== '0' && max && max !== '' && max !== '0') {
-        displayText = `${field.name}: از ${formatNumberWithWords(min)} تا ${formatNumberWithWords(max)}`;
-      } else if (min && min !== '' && min !== '0') {
-        displayText = `${field.name}: از ${formatNumberWithWords(min)}`;
-      } else if (max && max !== '' && max !== '0') {
-        displayText = `${field.name}: تا ${formatNumberWithWords(max)}`;
-      }
-    } else {
-      const fieldConfig = (categoryFields.predefine || []).find(f => f.slug === field.slug);
-      if (fieldConfig) {
-        const selectedOption = fieldConfig.options?.find(opt => 
-          opt.value === field.value || opt.id === field.value
-        );
-        if (selectedOption) {
-          displayText = `${field.name}: ${selectedOption.label || selectedOption.value || selectedOption.name}`;
-        } else if (field.value) {
-          displayText = `${field.name}: ${field.value}`;
-        }
-      } else {
-        displayText = field.name;
-      }
-    }
-    
-    if (field.unit && displayText) {
-      displayText += ` ${field.unit}`;
-    }
-    
-    return displayText;
+  // Helper to find field name by slug
+  const findFieldName = (slug) => {
+    const allFields = [
+      ...(categoryFields.normal || []),
+      ...(categoryFields.tick || []),
+      ...(categoryFields.predefine || [])
+    ];
+    const field = allFields.find(f => f.slug === slug);
+    return field?.name || field?.value || slug;
   };
 
-  // همیشه اسکرول به راست (آخرین آیتم)
-  useEffect(() => {
-    if (scrollViewRef.current) {
-      setTimeout(() => {
-        scrollViewRef.current?.scrollToEnd({ animated: true });
-      }, 100);
+  // Helper to find field unit by slug
+  const findFieldUnit = (slug) => {
+    const allFields = [
+      ...(categoryFields.normal || []),
+      ...(categoryFields.tick || []),
+      ...(categoryFields.predefine || [])
+    ];
+    const field = allFields.find(f => f.slug === slug);
+    return field?.unit || '';
+  };
+
+  // Get all fields that should be displayed as chips
+  const getAllDisplayFields = () => {
+    const allFields = [
+      ...(categoryFields.normal || []),
+      ...(categoryFields.tick || []),
+      ...(categoryFields.predefine || [])
+    ];
+    return allFields;
+  };
+
+  // Format display text - ONLY field name, no value, no unit
+  const getFieldDisplayText = (field, value) => {
+    const fieldName = field.name || findFieldName(field.slug);
+    
+    let displayText = fieldName;
+    let hasValue = false;
+    
+    if (value !== undefined && value !== null && value !== '') {
+      const isRange = field.type === 'normal_range' || field.type === 'range';
+      if (isRange) {
+        const { min, max } = value || {};
+        if ((min && min !== '' && min !== '0') || (max && max !== '' && max !== '0')) {
+          hasValue = true;
+        }
+      } else {
+        if (value !== '' && value !== null && value !== undefined && value !== '0') {
+          hasValue = true;
+        }
+      }
     }
-  }, [activeFiltersCount, selectedCategory, selectedNeighborhoods, selectedFeatures]);
+    
+    displayText = fieldName;
+    
+    return { displayText, hasValue };
+  };
+
+  // Check if a field is active (has X button)
+  const isFieldActive = (slug) => {
+    return activeFieldFilters.some(f => f.slug === slug);
+  };
+
+  // Render all field chips
+  const renderAllFieldChips = () => {
+    const allFields = getAllDisplayFields();
+    if (allFields.length === 0) return null;
+
+    const sortedFields = [...allFields].sort((a, b) => {
+      const aValue = fieldValues[a.slug];
+      const bValue = fieldValues[b.slug];
+      const aHasValue = aValue !== undefined && aValue !== null && aValue !== '';
+      const bHasValue = bValue !== undefined && bValue !== null && bValue !== '';
+      
+      if (aHasValue && !bHasValue) return -1;
+      if (!aHasValue && bHasValue) return 1;
+      
+      const sortA = parseInt(a.sort) || 999;
+      const sortB = parseInt(b.sort) || 999;
+      return sortA - sortB;
+    });
+
+    return sortedFields.map((field) => {
+      const value = fieldValues[field.slug];
+      const { displayText, hasValue } = getFieldDisplayText(field, value);
+      const isActive = isFieldActive(field.slug);
+      
+      const shouldShowActive = isActive && hasValue;
+      
+      return (
+        <TouchableOpacity
+          key={`field-${field.slug}`}
+          style={[
+            styles.filterChip,
+            shouldShowActive ? styles.fieldChipActive : styles.fieldChipInactive,
+          ]}
+          onPress={() => onFieldFilterPress && onFieldFilterPress(field)}
+          activeOpacity={0.7}
+        >
+          <Text 
+            style={[
+              styles.filterChipText,
+              shouldShowActive ? styles.fieldChipActiveText : styles.fieldChipInactiveText,
+            ]}
+          >
+            {displayText}
+          </Text>
+          {shouldShowActive && (
+            <TouchableOpacity 
+              onPress={(e) => {
+                e.stopPropagation();
+                onFieldFilterRemove && onFieldFilterRemove(field.slug);
+              }}
+              style={styles.removeButton}
+            >
+              <Icon name="close" size={18} color="#b92a31" />
+            </TouchableOpacity>
+          )}
+        </TouchableOpacity>
+      );
+    });
+  };
+
+  // Render neighborhood chip
+  const renderNeighborhoodChip = () => {
+    const hasValue = selectedNeighborhoods && selectedNeighborhoods.length > 0;
+    
+    const displayText = 'محله';
+    
+    return (
+      <TouchableOpacity
+        key="neighborhood-chip"
+        style={[
+          styles.filterChip,
+          hasValue ? styles.fieldChipActive : styles.fieldChipInactive,
+        ]}
+        onPress={() => onNeighborhoodPress && onNeighborhoodPress()}
+        activeOpacity={0.7}
+      >
+        <Text 
+          style={[
+            styles.filterChipText,
+            hasValue ? styles.fieldChipActiveText : styles.fieldChipInactiveText,
+          ]}
+        >
+          {displayText}
+        </Text>
+        {hasValue && (
+          <TouchableOpacity 
+            onPress={(e) => {
+              e.stopPropagation();
+              if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+                onNeighborhoodRemove && onNeighborhoodRemove(selectedNeighborhoods[0]);
+              }
+            }}
+            style={styles.removeButton}
+          >
+            <Icon name="close" size={16} color="#b92a31" />
+          </TouchableOpacity>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  // ✅ اسکرول به ابتدا (سمت راست)
+  const scrollToStart = () => {
+    if (scrollViewRef.current) {
+      scrollViewRef.current?.scrollToEnd({ animated: false });
+    }
+  };
+
+  // ✅ تابع برای اسکرول با تاخیر
+  const delayedScroll = (delay = 300) => {
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+    scrollTimeoutRef.current = setTimeout(() => {
+      scrollToStart();
+    }, delay);
+  };
+
+  // ✅ وقتی چیپ‌ها تغییر می‌کنند، به سمت راست اسکرول کن
+  useEffect(() => {
+    delayedScroll(300);
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, [activeFiltersCount, selectedCategory, selectedNeighborhoods, selectedFeatures, activeFieldFilters]);
+
+  // ✅ وقتی categoryFields تغییر کرد (فیلدها لود شدند)، اسکرول کن
+  useEffect(() => {
+    const allFields = getAllDisplayFields();
+    if (allFields.length > 0) {
+      delayedScroll(400);
+    }
+  }, [categoryFields]);
+
+  // ✅ وقتی fieldValues تغییر کرد، اسکرول کن
+  useEffect(() => {
+    delayedScroll(350);
+  }, [fieldValues]);
+
+  // ✅ در اولین بار با تاخیر بیشتر
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (scrollViewRef.current && isFirstLoad.current) {
+        scrollToStart();
+        isFirstLoad.current = false;
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <View style={styles.filterSlider}>
@@ -89,19 +263,100 @@ const FilterSlider = ({
         style={styles.selectedFiltersScroll}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* چیپ‌ها به ترتیب از راست به چپ (آخرین آیتم دکمه فیلترهاست) */}
-        
-        {/* Clear All Button */}
-        {activeFiltersCount > 1 && (
-          <TouchableOpacity 
+        {/* دکمه فیلترها - اولین آیتم (سمت راست) */}
+        <TouchableOpacity 
+          style={styles.filterButton}
+          onPress={onFilterModalOpen}
+        >
+          <Text style={styles.filterButtonText}>فیلترها</Text>
+          {activeFiltersCount > 0 && (
+            <View style={styles.filterCountBadge}>
+              <Text style={styles.filterCountText}>
+                {activeFiltersCount}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {/* Sort Filter */}
+        {sortBy && sortBy !== 'newest' && (
+          <TouchableOpacity
             style={styles.filterChip}
-            onPress={onResetAll}
+            onPress={() => onFilterModalOpen()}
           >
-            <Text style={styles.filterChipText}>حذف همه</Text>
-            <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
+            <Text style={styles.filterChipText}>مرتب‌سازی: {getSortDisplayText()}</Text>
+            <TouchableOpacity 
+              onPress={(e) => {
+                e.stopPropagation();
+                onSortRemove();
+              }}
+            >
+              <Icon name="close" size={16} color="blue" style={styles.chipIcon} />
+            </TouchableOpacity>
           </TouchableOpacity>
         )}
-        
+
+        {/* Range Filters */}
+        {rangeFilters && rangeFilters.map((filter) => {
+          if (filter.low !== '' || filter.high !== '') {
+            let label = `${filter.name}: `;
+            
+            if (filter.low !== '' && filter.high !== '') {
+              label += `${formatNumberWithWords(filter.low)} تا ${formatNumberWithWords(filter.high)} ${filter.unit || ''}`;
+            } else if (filter.low !== '') {
+              label += `از ${formatNumberWithWords(filter.low)} ${filter.unit || ''}`;
+            } else if (filter.high !== '') {
+              label += `تا ${formatNumberWithWords(filter.high)} ${filter.unit || ''}`;
+            }
+            
+            return (
+              <TouchableOpacity
+                key={`range-${filter.id}`}
+                style={styles.filterChip}
+                onPress={() => onFilterModalOpen()}
+              >
+                <Text style={styles.filterChipText}>{label}</Text>
+                <TouchableOpacity 
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    onRangeFilterRemove(filter.id, 'low', '');
+                  }}
+                >
+                  <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
+                </TouchableOpacity>
+              </TouchableOpacity>
+            );
+          }
+          return null;
+        }).filter(Boolean)}
+
+        {/* ALL FIELD CHIPS */}
+        {renderAllFieldChips()}
+
+        {/* Selected Features */}
+        {selectedFeatures && selectedFeatures.map((feature) => (
+          <TouchableOpacity
+            key={`feature-${feature.value || feature.id}`}
+            style={styles.filterChip}
+            onPress={() => onFilterModalOpen()}
+          >
+            <Text style={styles.filterChipText}>
+              دارای {feature.name || feature.value || feature.label}
+            </Text>
+            <TouchableOpacity 
+              onPress={(e) => {
+                e.stopPropagation();
+                onFeatureRemove(feature);
+              }}
+            >
+              <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
+            </TouchableOpacity>
+          </TouchableOpacity>
+        ))}
+
+        {/* Neighborhood Chip */}
+        {renderNeighborhoodChip()}
+
         {/* Selected Category */}
         {selectedCategory && (
           <TouchableOpacity 
@@ -122,104 +377,16 @@ const FilterSlider = ({
           </TouchableOpacity>
         )}
 
-        {/* Selected Neighborhoods */}
-        {selectedNeighborhoods && selectedNeighborhoods.map((neighborhood) => (
-          <TouchableOpacity
-            key={`neighborhood-${neighborhood.id}`}
+        {/* Clear All Button */}
+        {activeFiltersCount > 1 && (
+          <TouchableOpacity 
             style={styles.filterChip}
-            onPress={() => onNeighborhoodRemove(neighborhood)}
+            onPress={onResetAll}
           >
-            <Text style={styles.filterChipText}>
-              محله: {neighborhood.name || neighborhood.label || neighborhood.title}
-            </Text>
-            <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
-          </TouchableOpacity>
-        ))}
-
-        {/* Selected Features */}
-        {selectedFeatures && selectedFeatures.map((feature) => (
-          <TouchableOpacity
-            key={`feature-${feature.value || feature.id}`}
-            style={styles.filterChip}
-            onPress={() => onFeatureRemove(feature)}
-          >
-            <Text style={styles.filterChipText}>
-              دارای {feature.name || feature.value || feature.label}
-            </Text>
-            <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
-          </TouchableOpacity>
-        ))}
-
-        {/* Range Filters */}
-        {rangeFilters && rangeFilters.map((filter) => {
-          if (filter.low !== '' || filter.high !== '') {
-            let label = `${filter.name}: `;
-            
-            if (filter.low !== '' && filter.high !== '') {
-              label += `${formatNumberWithWords(filter.low)} تا ${formatNumberWithWords(filter.high)} ${filter.unit || ''}`;
-            } else if (filter.low !== '') {
-              label += `از ${formatNumberWithWords(filter.low)} ${filter.unit || ''}`;
-            } else if (filter.high !== '') {
-              label += `تا ${formatNumberWithWords(filter.high)} ${filter.unit || ''}`;
-            }
-            
-            return (
-              <TouchableOpacity
-                key={`range-${filter.id}`}
-                style={styles.filterChip}
-                onPress={() => onRangeFilterRemove(filter.id, 'low', '')}
-              >
-                <Text style={styles.filterChipText}>{label}</Text>
-                <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
-              </TouchableOpacity>
-            );
-          }
-          return null;
-        }).filter(Boolean)}
-
-        {/* Sort Filter */}
-        {sortBy && sortBy !== 'newest' && (
-          <TouchableOpacity
-            style={styles.filterChip}
-            onPress={onSortRemove}
-          >
-            <Text style={styles.filterChipText}>مرتب‌سازی: {getSortDisplayText()}</Text>
+            <Text style={styles.filterChipText}>حذف همه</Text>
             <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
           </TouchableOpacity>
         )}
-
-        {/* Field Filters */}
-        {activeFieldFilters && activeFieldFilters.map((field) => {
-          const displayText = formatFieldDisplayText(field);
-          if (displayText) {
-            return (
-              <TouchableOpacity
-                key={`field-${field.slug}`}
-                style={styles.filterChip}
-                onPress={() => onFieldFilterRemove(field.slug)}
-              >
-                <Text style={styles.filterChipText}>{displayText}</Text>
-                <Icon name="close" size={16} color="#b92a31" style={styles.chipIcon} />
-              </TouchableOpacity>
-            );
-          }
-          return null;
-        }).filter(Boolean)}
-
-        {/* دکمه فیلترها - همیشه آخرین آیتم (سمت راست) */}
-        <TouchableOpacity 
-          style={styles.filterButton}
-          onPress={onFilterModalOpen}
-        >
-          <Text style={styles.filterButtonText}>فیلترها</Text>
-          {activeFiltersCount > 0 && (
-            <View style={styles.filterCountBadge}>
-              <Text style={styles.filterCountText}>
-                {activeFiltersCount}
-              </Text>
-            </View>
-          )}
-        </TouchableOpacity>
       </ScrollView>
     </View>
   );
@@ -229,9 +396,8 @@ const styles = StyleSheet.create({
   filterSlider: {
     flexDirection: 'row',
     alignItems: 'center',
-    // backgroundColor: 'red',
     paddingVertical: 2,
-    paddingHorizontal: 12,
+    paddingHorizontal: 2,
     borderBottomWidth: 1,
     borderBottomColor: '#e9ecef',
     minHeight: 60,
@@ -239,35 +405,57 @@ const styles = StyleSheet.create({
   selectedFiltersScroll: {
     flex: 1,
   },
+  // ✅ راست‌چین - محتوا از راست شروع می‌شود
   scrollContent: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     alignItems: 'center',
     paddingHorizontal: 1,
   },
-  // استایل یکسان برای همه چیپ‌ها
+  // Base chip style - Gray border by default
   filterChip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'white',
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: '#b92a31',
-    marginRight: 8,
+    borderColor: '#cccccc',
+    marginLeft: 8,
     height: 40,
+  },
+  // Active field chip (Red border)
+  fieldChipActive: {
+    borderColor: '#b92a31',
+    borderWidth: 2,
+  },
+  fieldChipActiveText: {
+    color: '#b92a31',
+    fontWeight: 'bold',
+  },
+  // Inactive field chip (Gray border)
+  fieldChipInactive: {
+    borderColor: '#cccccc',
+    borderWidth: 1.5,
+  },
+  fieldChipInactiveText: {
+    color: '#666666',
   },
   filterChipText: {
     fontSize: 14,
-    color: '#b92a31',
     fontFamily: 'iransans',
     fontWeight: '500',
-    marginRight: 8,
+    marginLeft: 4,
+    marginRight:4
   },
   chipIcon: {
-    marginLeft: 4,
+    marginRight: 2,
+    marginLeft:2
   },
-  // استایل دکمه فیلترها
+  removeButton: {
+    padding: 1,
+    marginLeft:5
+  },
   filterButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -278,7 +466,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#b92a31',
-    marginRight: 8,
+    marginLeft: 8,
     position: 'relative',
     height: 40,
   },

@@ -43,6 +43,8 @@ import {filterApi} from './filter/services/filterApi';
 const Search = ({navigation, route}) => {
   const [loading, set_loading] = useState(true);
   const [loadingWorkers, setLoadingWorkers] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isApplyingSearchFilter, setIsApplyingSearchFilter] = useState(false); // ✅ NEW
   const [userInitialLat, set_userInitialLat] = useState(null);
   const [userInitialLong, set_userInitialLong] = useState(null);
   const [title1, set_title1] = useState('');
@@ -83,6 +85,10 @@ const Search = ({navigation, route}) => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const [selectedCity, setSelectedCity] = useState(null);
+
+  // Field values for filters
+  const [fieldValues, setFieldValues] = useState({});
+  const [activeFieldFilters, setActiveFieldFilters] = useState([]);
 
   const latestCityRef = useRef(selectedCity);
   useEffect(() => {
@@ -189,62 +195,89 @@ const Search = ({navigation, route}) => {
     }
   }, [sub_cats, route?.params?.searchParams]);
 
+  // ✅ UPDATED: handleSearchResultSelect with loading state
   const handleSearchResultSelect = searchData => {
     console.log('Search result selected:', searchData);
 
     const {category, categoryName, neighborhood, city} = searchData;
+
+    // ✅ Show loading indicator
+    setIsApplyingSearchFilter(true);
+    setLoadingWorkers(true);
 
     if (city && city.id !== selectedCity?.id) {
       handleCitySelect(city);
     }
 
     setTimeout(async () => {
-      let foundCategory = null;
+      try {
+        let foundCategory = null;
 
-      if (category && Array.isArray(category)) {
-        foundCategory = sub_cats.find(cat => {
-          return (
-            JSON.stringify(cat.category_array) === JSON.stringify(category)
-          );
-        });
-      }
-
-      if (!foundCategory && categoryName) {
-        foundCategory = sub_cats.find(
-          cat => cat.title === categoryName || cat.name === categoryName,
-        );
-      }
-
-      if (foundCategory) {
-        console.log('Found matching category from SearchBars:', foundCategory);
-        
-        setSelectedCategory(null);
-        setSelectedCategory(foundCategory);
-        
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        if (neighborhood && filterComponentRef.current) {
-          console.log('Setting new neighborhood:', neighborhood.name);
-          
-          const neighborhoodToSet = {
-            id: neighborhood.id,
-            name: neighborhood.name,
-            ...neighborhood
-          };
-          
-          await filterComponentRef.current.setSelectedNeighborhood(neighborhoodToSet);
-          console.log('Neighborhood set successfully');
-        } else {
-          console.log('No neighborhood to set or FilterComponent not ready');
+        if (category && Array.isArray(category)) {
+          foundCategory = sub_cats.find(cat => {
+            return (
+              JSON.stringify(cat.category_array) === JSON.stringify(category)
+            );
+          });
         }
-        
-        ToastAndroid.show(
-          `فیلتر برای ${foundCategory.title} اعمال شد`,
-          ToastAndroid.SHORT,
-        );
-      } else {
-        console.log('No matching category found for:', categoryName);
-        ToastAndroid.show('دسته‌بندی یافت نشد', ToastAndroid.SHORT);
+
+        if (!foundCategory && categoryName) {
+          foundCategory = sub_cats.find(
+            cat => cat.title === categoryName || cat.name === categoryName,
+          );
+        }
+
+        if (foundCategory) {
+          console.log('Found matching category from SearchBars:', foundCategory);
+          
+          setSelectedCategory(null);
+          setSelectedCategory(foundCategory);
+          
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          if (neighborhood && filterComponentRef.current) {
+            console.log('Setting new neighborhood:', neighborhood.name);
+            
+            const neighborhoodToSet = {
+              id: neighborhood.id,
+              name: neighborhood.name,
+              ...neighborhood
+            };
+            
+            await filterComponentRef.current.setSelectedNeighborhood(neighborhoodToSet);
+            console.log('Neighborhood set successfully');
+          }
+          
+          ToastAndroid.show(
+            `فیلتر برای ${foundCategory.title} اعمال شد`,
+            ToastAndroid.SHORT,
+          );
+        } else {
+          console.log('No matching category found for:', categoryName);
+          
+          // ✅ If only neighborhood, apply just the neighborhood
+          if (neighborhood && filterComponentRef.current) {
+            const neighborhoodToSet = {
+              id: neighborhood.id,
+              name: neighborhood.name,
+              ...neighborhood
+            };
+            await filterComponentRef.current.setSelectedNeighborhood(neighborhoodToSet);
+            ToastAndroid.show(
+              `فیلتر برای محله ${neighborhood.name} اعمال شد`,
+              ToastAndroid.SHORT,
+            );
+          } else {
+            ToastAndroid.show('دسته‌بندی یافت نشد', ToastAndroid.SHORT);
+          }
+        }
+      } catch (error) {
+        console.error('Error applying search filter:', error);
+        ToastAndroid.show('خطا در اعمال فیلتر', ToastAndroid.SHORT);
+      } finally {
+        // ✅ Hide loading indicator
+        setIsApplyingSearchFilter(false);
+        setLoadingWorkers(false);
       }
     }, 500);
   };
@@ -530,6 +563,7 @@ const Search = ({navigation, route}) => {
     console.log('🔄 Retry button pressed - resetting and reloading...');
     setConnectionTimeout(false);
     set_loading(true);
+    setIsInitialLoading(true);
     setErrorModalVisible(false);
     setRetryCount(prev => prev + 1);
     loadData(selectedCity);
@@ -552,7 +586,6 @@ const Search = ({navigation, route}) => {
 
       console.log('📡 Fetching workers with filters:', filters);
 
-      // Add timeout to the API call
       const timeoutPromise = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('timeout')), 10000);
       });
@@ -595,7 +628,6 @@ const Search = ({navigation, route}) => {
       setInitialWorkers([]);
       setSpecialItem(null);
       
-      // Check for timeout
       if (err.message === 'timeout') {
         ToastAndroid.show('ارتباط با سرور برقرار نشد', ToastAndroid.LONG);
         setConnectionTimeout(true);
@@ -611,8 +643,8 @@ const Search = ({navigation, route}) => {
     try {
       setConnectionTimeout(false);
       set_loading(true);
+      setIsInitialLoading(true);
       
-      // Set timeout for the entire operation
       const timeoutPromise = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('timeout')), 15000);
       });
@@ -624,7 +656,6 @@ const Search = ({navigation, route}) => {
           city = JSON.parse(cityString);
           setSelectedCity(city);
         } else {
-          // If no city selected, still try to load without city
           console.log('No city selected, loading without city filter');
         }
       }
@@ -677,9 +708,11 @@ const Search = ({navigation, route}) => {
       await loadInitialWorkers(lat, long);
       set_loading(false);
       setConnectionTimeout(false);
+      setIsInitialLoading(false);
     } catch (err) {
       console.error('LoadData error:', err);
       set_loading(false);
+      setIsInitialLoading(false);
       
       if (err.message === 'timeout') {
         setConnectionTimeout(true);
@@ -702,27 +735,35 @@ const Search = ({navigation, route}) => {
       });
 
       const process = fields =>
-        Array.isArray(fields)
-          ? fields
-              .filter(f => f && f.value)
-              .map(f => ({
-                id: f.id,
-                name: f.value,
-                value: f.value,
-                label: f.value,
-                slug: f.slug,
-                unit: f.unit,
-                type: f.type,
-                min_range: f.min_range,
-                max_range: f.max_range,
-                low: f.low,
-                high: f.high,
-                special: f.special,
-                sort: f.sort,
-                options: f.vars || f.varchars || [],
-                key: f.id?.toString() || f.value,
-              }))
-          : [];
+  Array.isArray(fields)
+    ? fields
+        .filter(f => f && f.value)
+        .map(f => ({
+          id: f.id,
+          name: f.value,
+          value: f.value,
+          label: f.value,
+          slug: f.slug,
+          unit: f.unit,
+          type: f.type,
+          min_range: f.min_range,
+          max_range: f.max_range,
+          low: f.low,
+          high: f.high,
+          special: f.special,
+          sort: f.sort,
+          options: Array.isArray(f.vars) ? f.vars : (Array.isArray(f.varchars) ? f.varchars : []),
+          key: f.id?.toString() || f.value,
+        }))
+    : [];
+
+
+      console.log('📡 RAW API RESPONSE from /category-fields:');
+      console.log('  normal_fields:', res.data.normal_fields?.map(f => ({ name: f.value, type: f.type })));
+      console.log('  tick_fields:', res.data.tick_fields?.map(f => ({ name: f.value, type: f.type })));
+      console.log('  predefine_fields:', res.data.predefine_fields?.map(f => ({ name: f.value, type: f.type })));
+      console.log('  Full predefine_fields:', JSON.stringify(res.data.predefine_fields, null, 2));
+      
 
       setNormalFields(process(res.data.normal_fields || []));
       setTickFields(process(res.data.tick_fields || []));
@@ -779,6 +820,7 @@ const Search = ({navigation, route}) => {
   const handleCitySelect = async city => {
     setLoadingWorkers(true);
     set_loading(true);
+    setIsInitialLoading(true);
     
     setSelectedCity(city);
     await AsyncStorage.setItem('selectedCity', JSON.stringify(city));
@@ -801,6 +843,7 @@ const Search = ({navigation, route}) => {
     await loadData(city);
     
     setLoadingWorkers(false);
+    setIsInitialLoading(false);
   };
 
   const renderSpecialItem = () => {
@@ -911,6 +954,7 @@ const Search = ({navigation, route}) => {
           <TouchableOpacity onPress={() => {
             setConnectionTimeout(false);
             set_loading(true);
+            setIsInitialLoading(true);
             loadData(selectedCity);
           }}>
             <Icon
@@ -977,10 +1021,12 @@ const Search = ({navigation, route}) => {
         )}
 
         <View style={styles.resultsSection}>
-          {loadingWorkers ? (
+          {loadingWorkers || isApplyingSearchFilter ? (
             <View style={styles.loadingContainer}>
               <Spinner isVisible size={40} type="Circle" color="#b92a31" />
-              <Text style={styles.loadingText}>در حال بارگذاری آگهی‌ها...</Text>
+              <Text style={styles.loadingText}>
+                {isApplyingSearchFilter ? 'در حال اعمال فیلتر...' : 'در حال بارگذاری آگهی‌ها...'}
+              </Text>
             </View>
           ) : filteredWorkers.length > 0 ? (
             <View style={styles.resultsListContainer}>
@@ -1051,7 +1097,7 @@ const Search = ({navigation, route}) => {
                 }
               />
             </View>
-          ) : (
+          ) : !isInitialLoading && filteredWorkers.length === 0 ? (
             <View style={styles.noResults}>
               <Icon name="search-outline" size={50} color="#ccc" />
               <Text style={styles.noResultsText}>
@@ -1068,16 +1114,39 @@ const Search = ({navigation, route}) => {
                 <TouchableOpacity 
                   style={styles.promoButton}
                   onPress={() => {
-                    AsyncStorage.getItem('id_token').then(t =>
-                      navigation.navigate(t ? 'NewWorker' : 'Rlogin'),
-                    );
+                    setFieldValues({});
+                    setActiveFieldFilters([]);
+                    setNormalFields([]);
+                    setTickFields([]);
+                    setPredefineFields([]);
+                    
+                    if (filterComponentRef.current) {
+                      filterComponentRef.current.clearNeighborhoods && filterComponentRef.current.clearNeighborhoods();
+                    }
+                    
+                    if (selectedCategory && filterComponentRef.current) {
+                      filterComponentRef.current.refreshData && filterComponentRef.current.refreshData(1);
+                    } else {
+                      setFilteredWorkers(initialWorkers);
+                      setPagination({
+                        current_page: 1,
+                        total_count: initialWorkers?.length || 0,
+                        has_next: false,
+                        total_pages: 0,
+                        per_page: 10
+                      });
+                      const newSpecialItem = getRandomSpecialItem(initialWorkers);
+                      setSpecialItem(newSpecialItem);
+                    }
+                    
+                    ToastAndroid.show('فیلترها به جز دسته‌بندی حذف شدند', ToastAndroid.SHORT);
                   }}
                 >
-                  <Text style={styles.promoButtonText}>ثبت آگهی جدید</Text>
+                  <Text style={styles.promoButtonText}>حذف فیلترهای فعلی</Text>
                 </TouchableOpacity>
               </View>
             </View>
-          )}
+          ) : null}
         </View>
 
         <NewWorkerFab navigation={navigation} />
@@ -1432,9 +1501,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   promoButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    borderColor: '#a92b31',
+    backgroundColor: '#b92a31',
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 30,
@@ -1442,7 +1509,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   promoButtonText: {
-    color: '#a92b31',
+    color: '#ffffff',
     fontSize: 16,
     fontFamily: 'iransans',
     fontWeight: 'bold',

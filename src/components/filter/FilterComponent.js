@@ -1,4 +1,4 @@
-import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Text, ToastAndroid } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import FilterSlider from './components/FilterSlider';
@@ -32,6 +32,16 @@ const FilterComponent = forwardRef(({
 
   const [fieldValues, setFieldValues] = useState({});
   const [activeFieldFilters, setActiveFieldFilters] = useState([]);
+  
+  // ✅ NEW: FieldModal state for single field editing
+  const [fieldModalVisible, setFieldModalVisible] = useState(false);
+  const [selectedField, setSelectedField] = useState(null);
+
+  // ✅ NEW: Request tracking to prevent race conditions
+  const requestIdRef = useRef(0);
+  const fieldValuesTimeoutRef = useRef(null);
+  const categoryTimeoutRef = useRef(null);
+  const neighborhoodTimeoutRef = useRef(null);
 
   const getRandomSpecialItem = (workers) => {
     if (!workers || workers.length === 0) return null;
@@ -39,6 +49,62 @@ const FilterComponent = forwardRef(({
     if (specialWorkers.length === 0) return null;
     const randomIndex = Math.floor(Math.random() * specialWorkers.length);
     return specialWorkers[randomIndex];
+  };
+
+  const findFieldNameBySlug = (slug, type) => {
+    const fields = {
+      normal: categoryFields.normal || [],
+      tick: categoryFields.tick || [],
+      predefine: categoryFields.predefine || []
+    }[type] || [];
+    
+    const field = fields.find(f => f.slug === slug);
+    return field?.name || field?.value || slug;
+  };
+
+  const findFieldUnitBySlug = (slug, type) => {
+    const fields = {
+      normal: categoryFields.normal || [],
+      tick: categoryFields.tick || [],
+      predefine: categoryFields.predefine || []
+    }[type] || [];
+    
+    const field = fields.find(f => f.slug === slug);
+    return field?.unit || '';
+  };
+
+  const {
+    selectedCategory,
+    selectedNeighborhoods,
+    selectedFeatures,
+    rangeFilters,
+    sortBy,
+    filterModalVisible,
+    activeFilterSection,
+    setFilterModalVisible,
+    setActiveFilterSection,
+    handleCategorySelect,
+    handleNeighborhoodToggle,
+    handleFeatureToggle,
+    handleRangeFilterChange,
+    handleResetAll,
+    handleSortChange,
+    getApiFilters,
+    applyFilters,
+    hasActiveFilters,
+    getSortDisplayText,
+    availableFeatures,
+  } = useServerFilterLogic(handleServerFilterChange, {
+    dynamicTickFields: categoryFields.tick || [],
+    initialCategory: initialCategory,
+    fieldValues: fieldValues,
+  });
+
+  const addCityToFilters = (filters) => {
+    if (selectedCity?.id) {
+      filters.city_id = selectedCity.id;
+    }
+    return filters;
   };
 
   const compileAllFilters = () => {
@@ -146,101 +212,136 @@ const FilterComponent = forwardRef(({
       }
     },
   
-    // In FilterComponent.js, update the setSelectedNeighborhood method:
-// Simplified setSelectedNeighborhood in FilterComponent
-// setSelectedNeighborhood: (neighborhood) => {
-//   console.log('📍 Setting selected neighborhood:', neighborhood);
-  
-//   if (!neighborhood) {
-//     console.log('⚠️ No neighborhood provided');
-//     return;
-//   }
-  
-//   const isAlreadySelected = selectedNeighborhoods?.some(
-//     n => n.id === neighborhood.id || n.name === neighborhood.name
-//   );
-  
-//   if (isAlreadySelected && selectedNeighborhoods?.length === 1) {
-//     ToastAndroid.show(`محله ${neighborhood.name} قبلاً انتخاب شده است`, ToastAndroid.SHORT);
-//     return;
-//   }
-  
-//   // Clear existing neighborhoods first
-//   if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
-//     const neighborhoodsToClear = [...selectedNeighborhoods];
-//     neighborhoodsToClear.forEach(neigh => {
-//       handleNeighborhoodToggle(neigh);
-//     });
-    
-//     // Add the new neighborhood after a short delay
-//     setTimeout(() => {
-//       handleNeighborhoodToggle(neighborhood);
-//       ToastAndroid.show(`محله ${neighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
-//     }, 200);
-//   } else {
-//     // No existing neighborhoods, just add it
-//     handleNeighborhoodToggle(neighborhood);
-//     ToastAndroid.show(`محله ${neighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
-//   }
-// },
-
-// In FilterComponent.js - Updated setSelectedNeighborhood
-setSelectedNeighborhood: async (neighborhood) => {
-  console.log('📍 Setting selected neighborhood:', neighborhood);
-  
-  if (!neighborhood) {
-    console.log('⚠️ No neighborhood provided');
-    return false;
-  }
-  
-  // Wait for any pending operations
-  await new Promise(resolve => setTimeout(resolve, 100));
-  
-  // Check if neighborhoods are available
-  if (!availableNeighborhoods || availableNeighborhoods.length === 0) {
-    console.log('⚠️ No available neighborhoods yet, waiting...');
-    // Wait a bit more for neighborhoods to load
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-  
-  // Find the matching neighborhood from availableNeighborhoods
-  const matchedNeighborhood = availableNeighborhoods.find(
-    n => n.id === neighborhood.id || n.name === neighborhood.name
-  );
-  
-  if (!matchedNeighborhood) {
-    console.log('⚠️ Neighborhood not found in availableNeighborhoods:', neighborhood.name);
-    return false;
-  }
-  
-  const isAlreadySelected = selectedNeighborhoods?.some(
-    n => n.id === matchedNeighborhood.id
-  );
-  
-  if (isAlreadySelected) {
-    console.log('Neighborhood already selected:', matchedNeighborhood.name);
-    return true;
-  }
-  
-  // Clear existing neighborhoods if any
-  if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
-    console.log('Clearing existing neighborhoods:', selectedNeighborhoods.length);
-    const neighborhoodsToClear = [...selectedNeighborhoods];
-    for (const neigh of neighborhoodsToClear) {
-      handleNeighborhoodToggle(neigh);
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  
-  // Add the new neighborhood
-  console.log('Adding new neighborhood:', matchedNeighborhood.name);
-  handleNeighborhoodToggle(matchedNeighborhood);
-  ToastAndroid.show(`محله ${matchedNeighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
-  
-  return true;
-},
+    setSelectedNeighborhood: async (neighborhood) => {
+      console.log('📍 Setting selected neighborhood:', neighborhood);
+      
+      if (!neighborhood) {
+        console.log('⚠️ No neighborhood provided');
+        return false;
+      }
+      
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      if (!availableNeighborhoods || availableNeighborhoods.length === 0) {
+        console.log('⚠️ No available neighborhoods yet, waiting...');
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      
+      const matchedNeighborhood = availableNeighborhoods.find(
+        n => n.id === neighborhood.id || n.name === neighborhood.name
+      );
+      
+      if (!matchedNeighborhood) {
+        console.log('⚠️ Neighborhood not found in availableNeighborhoods:', neighborhood.name);
+        return false;
+      }
+      
+      const isAlreadySelected = selectedNeighborhoods?.some(
+        n => n.id === matchedNeighborhood.id
+      );
+      
+      if (isAlreadySelected) {
+        console.log('Neighborhood already selected:', matchedNeighborhood.name);
+        return true;
+      }
+      
+      if (selectedNeighborhoods && selectedNeighborhoods.length > 0) {
+        console.log('Clearing existing neighborhoods:', selectedNeighborhoods.length);
+        const neighborhoodsToClear = [...selectedNeighborhoods];
+        for (const neigh of neighborhoodsToClear) {
+          handleNeighborhoodToggle(neigh);
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      
+      console.log('Adding new neighborhood:', matchedNeighborhood.name);
+      handleNeighborhoodToggle(matchedNeighborhood);
+      ToastAndroid.show(`محله ${matchedNeighborhood.name} انتخاب شد`, ToastAndroid.SHORT);
+      
+      return true;
+    },
   }));
+
+  // ✅ NEW: Handle field press - opens modal with single field
+  const handleFieldPress = (field) => {
+    console.log('📱 Field pressed:', field);
+    setSelectedField(field);
+    setFieldModalVisible(true);
+  };
+
+  // ✅ NEW: Handle field apply from single field modal
+  const handleFieldApplyFromModal = (slug, value, type, name) => {
+    console.log('✅ Applying field from modal:', slug, value);
+    
+    // ✅ For tick fields, value should be an array
+    setFieldValues(prev => ({ ...prev, [slug]: value }));
+    
+    // Check if value has content
+    let hasValue = false;
+    if (type === '2') {
+      // Tick field: check if array has values
+      hasValue = Array.isArray(value) && value.length > 0;
+    } else if (typeof value === 'object') {
+      hasValue = (value.min && value.min !== '' && value.min !== '0') || 
+                 (value.max && value.max !== '' && value.max !== '0');
+    } else {
+      hasValue = value && value !== '' && value !== '0';
+    }
+    
+    if (hasValue) {
+      setActiveFieldFilters(prev => {
+        const existingIndex = prev.findIndex(f => f.slug === slug);
+        const fieldObj = {
+          slug: slug,
+          name: name,
+          value: value,
+          type: type,
+          unit: findFieldUnitBySlug(slug, type),
+          isRange: typeof value === 'object' && !Array.isArray(value),
+          isTick: type === '2',
+        };
+        
+        if (existingIndex >= 0) {
+          const updated = [...prev];
+          updated[existingIndex] = fieldObj;
+          return updated;
+        } else {
+          return [...prev, fieldObj];
+        }
+      });
+    } else {
+      setActiveFieldFilters(prev => prev.filter(f => f.slug !== slug));
+    }
+    
+    // Trigger data refresh
+    if (userLocation?.lat && userLocation?.long) {
+      setTimeout(() => {
+        let filters = getApiFilters();
+        filters = addCityToFilters(filters);
+        handleServerFilterChange(filters, 1);
+      }, 100);
+    }
+  };
+
+  // ✅ NEW: Handle field remove from modal
+  const handleFieldRemoveFromModal = (slug) => {
+    console.log('🗑️ Removing field from modal:', slug);
+    setFieldValues(prev => {
+      const updated = { ...prev };
+      delete updated[slug];
+      return updated;
+    });
+    setActiveFieldFilters(prev => prev.filter(f => f.slug !== slug));
+    
+    if (userLocation?.lat && userLocation?.long) {
+      setTimeout(() => {
+        let filters = getApiFilters();
+        filters = addCityToFilters(filters);
+        handleServerFilterChange(filters, 1);
+      }, 100);
+    }
+  };
 
   const handleFieldValueChange = (fieldSlug, value, fieldType, fieldName = '') => {
     console.log('📝 دریافت فیلتر از مودال:', {
@@ -330,44 +431,58 @@ setSelectedNeighborhood: async (neighborhood) => {
     }
   };
 
-  const findFieldNameBySlug = (slug, type) => {
-    const fields = {
-      normal: categoryFields.normal || [],
-      tick: categoryFields.tick || [],
-      predefine: categoryFields.predefine || []
-    }[type] || [];
-    
-    const field = fields.find(f => f.slug === slug);
-    return field?.name || field?.value || slug;
-  };
-
-  const findFieldUnitBySlug = (slug, type) => {
-    const fields = {
-      normal: categoryFields.normal || [],
-      tick: categoryFields.tick || [],
-      predefine: categoryFields.predefine || []
-    }[type] || [];
-    
-    const field = fields.find(f => f.slug === slug);
-    return field?.unit || '';
-  };
-
   const handleFieldFilterRemove = (fieldSlug) => {
-    console.log('🗑️ حذف فیلتر:', fieldSlug);
+    console.log('🗑️ Removing field filter:', fieldSlug);
     
-    setFieldValues(prev => {
-      const updated = { ...prev };
-      delete updated[fieldSlug];
-      return updated;
-    });
+    const currentFieldValues = { ...fieldValues };
+    delete currentFieldValues[fieldSlug];
     
+    setFieldValues(currentFieldValues);
     setActiveFieldFilters(prev => 
       prev.filter(f => f.slug !== fieldSlug)
     );
+
+    if (userLocation?.lat && userLocation?.long) {
+      console.log('🔄 Refreshing data after removing field filter');
+      
+      let filters = getApiFilters();
+      filters = addCityToFilters(filters);
+      
+      Object.entries(currentFieldValues).forEach(([fieldName, value]) => {
+        if (typeof value === 'object') {
+          if (value.min && value.min !== '' && value.min !== '0') {
+            filters[`${fieldName}_min`] = value.min;
+          }
+          if (value.max && value.max !== '' && value.max !== '0') {
+            filters[`${fieldName}_max`] = value.max;
+          }
+        } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
+          filters[fieldName] = value;
+        }
+      });
+      
+      if (rangeFilters && rangeFilters.length > 0) {
+        rangeFilters.forEach(filter => {
+          if (filter.low && filter.low !== '' && filter.low !== '0') {
+            filters[`${filter.id}_min`] = filter.low;
+          }
+          if (filter.high && filter.high !== '' && filter.high !== '0') {
+            filters[`${filter.id}_max`] = filter.high;
+          }
+        });
+      }
+      
+      if (sortBy && sortBy !== 'newest') {
+        filters.sort_by = sortBy;
+      }
+      
+      console.log('📤 Sending filters after removal:', filters);
+      
+      handleServerFilterChange(filters, 1);
+    }
   };
 
   const handleCategorySelectWithNotification = (category) => {
-    // IMPORTANT: Clear field values when category changes
     console.log('🔄 Category changing to:', category?.name || category?.title);
     setFieldValues({});
     setActiveFieldFilters([]);
@@ -375,7 +490,11 @@ setSelectedNeighborhood: async (neighborhood) => {
     if (onCategoryChange) onCategoryChange(category);
   };
 
+  // ✅ FIXED: handleServerFilterChange with request tracking to prevent race conditions
   const handleServerFilterChange = async (filters, page = 1) => {
+    // ✅ Increment request ID to track the latest request
+    const currentRequestId = ++requestIdRef.current;
+    
     try {
       setIsLoading(true);
   
@@ -415,10 +534,28 @@ setSelectedNeighborhood: async (neighborhood) => {
           allFilters[fieldName] = value;
         }
       });
+
+      if (rangeFilters && rangeFilters.length > 0) {
+        rangeFilters.forEach(filter => {
+          if (filter.low && filter.low !== '' && filter.low !== '0') {
+            allFilters[`${filter.id}_min`] = filter.low;
+          }
+          if (filter.high && filter.high !== '' && filter.high !== '0') {
+            allFilters[`${filter.id}_max`] = filter.high;
+          }
+        });
+      }
   
       console.log('📤 ارسال فیلترها به سرور:', allFilters);
 
       const response = await filterApi.getFilteredWorkers(allFilters);
+      
+      // ✅ Check if this is the latest request
+      if (currentRequestId !== requestIdRef.current) {
+        console.log('⏭️ Skipping stale request:', currentRequestId, 'Current:', requestIdRef.current);
+        return;
+      }
+      
       const workersData = response.workers || [];
 
       console.log('📥 پاسخ سرور:', {
@@ -469,42 +606,9 @@ setSelectedNeighborhood: async (neighborhood) => {
     }
   };
 
-  const {
-    selectedCategory,
-    selectedNeighborhoods,
-    selectedFeatures,
-    rangeFilters,
-    sortBy,
-    filterModalVisible,
-    activeFilterSection,
-    setFilterModalVisible,
-    setActiveFilterSection,
-    handleCategorySelect,
-    handleNeighborhoodToggle,
-    handleFeatureToggle,
-    handleRangeFilterChange,
-    handleResetAll,
-    handleSortChange,
-    getApiFilters,
-    applyFilters,
-    hasActiveFilters,
-    getSortDisplayText,
-    availableFeatures,
-  } = useServerFilterLogic(handleServerFilterChange, {
-    dynamicTickFields: categoryFields.tick || [],
-    initialCategory: initialCategory,
-  });
-
   const openCategorySection = () => {
     setActiveFilterSection('categories');
     setFilterModalVisible(true);
-  };
-
-  const addCityToFilters = (filters) => {
-    if (selectedCity?.id) {
-      filters.city_id = selectedCity.id;
-    }
-    return filters;
   };
 
   const calculateActiveFiltersCount = () => {
@@ -525,9 +629,12 @@ setSelectedNeighborhood: async (neighborhood) => {
       }
     });
     
-    if (rangeFilters) {
-      Object.values(rangeFilters).forEach(f => {
-        if (f && (f.min !== f.initialMin || f.max !== f.initialMax)) count += 1;
+    if (rangeFilters && rangeFilters.length > 0) {
+      rangeFilters.forEach(filter => {
+        if ((filter.low && filter.low !== '' && filter.low !== '0') || 
+            (filter.high && filter.high !== '' && filter.high !== '0')) {
+          count += 1;
+        }
       });
     }
     
@@ -571,63 +678,133 @@ setSelectedNeighborhood: async (neighborhood) => {
     }
   }, [forceCategory]);
 
-  // When internal category changes - Clear field values before loading new category data
+  // ✅ FIXED: When internal category changes - with timeout
   useEffect(() => {
     if (selectedCategory?.id) {
       console.log('📂 Category changed to:', selectedCategory.name || selectedCategory.title);
-      // Clear field values for new category
       setFieldValues({});
       setActiveFieldFilters([]);
       
-      let filters = getApiFilters();
-      filters = addCityToFilters(filters);
-      handleServerFilterChange(filters, 1);
+      // Clear any existing timeout
+      if (categoryTimeoutRef.current) {
+        clearTimeout(categoryTimeoutRef.current);
+      }
+      
+      categoryTimeoutRef.current = setTimeout(() => {
+        let filters = getApiFilters();
+        filters = addCityToFilters(filters);
+        handleServerFilterChange(filters, 1);
+      }, 100);
     }
+    
+    return () => {
+      if (categoryTimeoutRef.current) {
+        clearTimeout(categoryTimeoutRef.current);
+      }
+    };
   }, [selectedCategory]);
 
+  // ✅ FIXED: fieldValues effect with debouncing
   useEffect(() => {
     if (userLocation?.lat && userLocation?.long) {
       console.log('🔄 فیلترهای فیلد تغییر کردند:', fieldValues);
       
-      let filters = getApiFilters();
-      filters = addCityToFilters(filters);
-      handleServerFilterChange(filters, 1);
+      // Clear any existing timeout
+      if (fieldValuesTimeoutRef.current) {
+        clearTimeout(fieldValuesTimeoutRef.current);
+      }
+      
+      // Check if there are any actual values
+      const hasValues = Object.keys(fieldValues).some(key => {
+        const val = fieldValues[key];
+        if (typeof val === 'object') {
+          return (val.min && val.min !== '' && val.min !== '0') || 
+                 (val.max && val.max !== '' && val.max !== '0');
+        }
+        return val !== '' && val !== null && val !== undefined && val !== '0';
+      });
+      
+      // Always fetch when fieldValues changes (including clearing)
+      fieldValuesTimeoutRef.current = setTimeout(() => {
+        let filters = getApiFilters();
+        filters = addCityToFilters(filters);
+        
+        // Add field values to filters
+        Object.entries(fieldValues).forEach(([fieldName, value]) => {
+          if (typeof value === 'object') {
+            if (value.min && value.min !== '' && value.min !== '0') {
+              filters[`${fieldName}_min`] = value.min;
+            }
+            if (value.max && value.max !== '' && value.max !== '0') {
+              filters[`${fieldName}_max`] = value.max;
+            }
+          } else if (value !== '' && value !== null && value !== undefined && value !== '0') {
+            filters[fieldName] = value;
+          }
+        });
+        
+        handleServerFilterChange(filters, 1);
+      }, 300);
     }
+    
+    return () => {
+      if (fieldValuesTimeoutRef.current) {
+        clearTimeout(fieldValuesTimeoutRef.current);
+      }
+    };
   }, [fieldValues]);
 
+  // ✅ FIXED: Neighborhoods effect with debouncing
   useEffect(() => {
     if (userLocation?.lat && userLocation?.long && selectedNeighborhoods) {
       console.log('🏘️ Neighborhoods changed:', selectedNeighborhoods.length);
       
-      let filters = getApiFilters();
-      filters = addCityToFilters(filters);
-      handleServerFilterChange(filters, 1);
-    }
-  }, [selectedNeighborhoods]);
-
-
-  // Add this useEffect in FilterComponent.js right after the other useEffects (around line 450)
-useEffect(() => {
-  if (selectedNeighborhoods && userLocation?.lat && userLocation?.long) {
-    console.log('🏘️ Neighborhoods changed, count:', selectedNeighborhoods.length);
-    if (selectedNeighborhoods.length > 0) {
-      console.log('Selected neighborhoods:', selectedNeighborhoods.map(n => n.name));
+      // Clear any existing timeout
+      if (neighborhoodTimeoutRef.current) {
+        clearTimeout(neighborhoodTimeoutRef.current);
+      }
+      
+      neighborhoodTimeoutRef.current = setTimeout(() => {
+        let filters = getApiFilters();
+        filters = addCityToFilters(filters);
+        handleServerFilterChange(filters, 1);
+      }, 200);
     }
     
-    let filters = getApiFilters();
-    filters = addCityToFilters(filters);
-    handleServerFilterChange(filters, 1);
-  }
-}, [JSON.stringify(selectedNeighborhoods)]); // Use stringify to detect deep changes
+    return () => {
+      if (neighborhoodTimeoutRef.current) {
+        clearTimeout(neighborhoodTimeoutRef.current);
+      }
+    };
+  }, [selectedNeighborhoods]);
 
+  // Keep the JSON.stringify version as well
+  useEffect(() => {
+    if (selectedNeighborhoods && userLocation?.lat && userLocation?.long) {
+      console.log('🏘️ Neighborhoods changed (stringified), count:', selectedNeighborhoods.length);
+      if (selectedNeighborhoods.length > 0) {
+        console.log('Selected neighborhoods:', selectedNeighborhoods.map(n => n.name));
+      }
+      
+      // Clear any existing timeout
+      if (neighborhoodTimeoutRef.current) {
+        clearTimeout(neighborhoodTimeoutRef.current);
+      }
+      
+      neighborhoodTimeoutRef.current = setTimeout(() => {
+        let filters = getApiFilters();
+        filters = addCityToFilters(filters);
+        handleServerFilterChange(filters, 1);
+      }, 200);
+    }
+  }, [JSON.stringify(selectedNeighborhoods)]);
 
-// Add this useEffect in FilterComponent to log when neighborhoods are available
-useEffect(() => {
-  if (availableNeighborhoods && availableNeighborhoods.length > 0) {
-    console.log('📍 Available neighborhoods loaded:', availableNeighborhoods.length, 
-                availableNeighborhoods.map(n => n.name).join(', '));
-  }
-}, [availableNeighborhoods]);
+  useEffect(() => {
+    if (availableNeighborhoods && availableNeighborhoods.length > 0) {
+      console.log('📍 Available neighborhoods loaded:', availableNeighborhoods.length, 
+                  availableNeighborhoods.map(n => n.name).join(', '));
+    }
+  }, [availableNeighborhoods]);
 
   const handleApplyFilters = () => {
     console.log('🟢 اعمال فیلترها و بستن مودال');
@@ -707,8 +884,15 @@ useEffect(() => {
         activeFieldFilters={activeFieldFilters}
         onFieldFilterRemove={handleFieldFilterRemove}
         categoryFields={categoryFields}
+        onFieldFilterPress={handleFieldPress}
+        onNeighborhoodPress={() => {
+          // ✅ باز کردن مودال با بخش محله
+          setActiveFilterSection('neighborhoods');
+          setFilterModalVisible(true);
+        }}
       />
 
+      {/* Main FilterModal */}
       <FilterModal
         visible={filterModalVisible}
         activeSection={activeFilterSection}
@@ -736,6 +920,40 @@ useEffect(() => {
         onFieldValueChange={handleFieldValueChange}
         fieldValues={fieldValues}
         features={availableFeatures || []}
+        isSingleFieldMode={false}
+      />
+
+      {/* ✅ Single Field Modal */}
+      <FilterModal
+        visible={fieldModalVisible}
+        activeSection="fields"
+        selectedCategory={selectedCategory}
+        selectedNeighborhoods={selectedNeighborhoods}
+        selectedFeatures={selectedFeatures}
+        rangeFilters={rangeFilters}
+        sortBy={sortBy}
+        availableCategories={availableCategories}
+        availableNeighborhoods={availableNeighborhoods}
+        onClose={() => setFieldModalVisible(false)}
+        onSectionChange={() => {}}
+        onCategorySelect={() => {}}
+        onNeighborhoodToggle={() => {}}
+        onFeatureToggle={() => {}}
+        onRangeFilterChange={() => {}}
+        onSortChange={() => {}}
+        onResetAll={() => {}}
+        getSortDisplayText={getSortDisplayText}
+        filteredCount={pagination.total_count}
+        isLoading={isLoading}
+        isCategoryLocked={true}
+        categoryFields={categoryFields}
+        loadingFields={loadingFields}
+        onFieldValueChange={handleFieldApplyFromModal}
+        fieldValues={fieldValues}
+        features={availableFeatures || []}
+        isSingleFieldMode={true}
+        singleField={selectedField}
+        onFieldRemove={handleFieldRemoveFromModal}
       />
     </View>
   );

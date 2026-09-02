@@ -12,7 +12,7 @@ import {
   PanResponder,
   Dimensions,
   Keyboard,
-  TouchableWithoutFeedback
+  TouchableWithoutFeedback,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { Picker } from '@react-native-picker/picker';
@@ -20,6 +20,75 @@ import Slider from '@react-native-community/slider';
 import { formatNumberWithWords } from '../utils/formatters';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// ✅ تابع تبدیل عدد به حروف فارسی
+const numberToPersianWords = (num) => {
+  if (!num || num === '' || num === '0') return '';
+  
+  const number = parseInt(num);
+  if (isNaN(number) || number === 0) return '';
+  
+  const units = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون'];
+  const ones = ['', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه'];
+  const tens = ['', 'ده', 'بیست', 'سی', 'چهل', 'پنجاه', 'شصت', 'هفتاد', 'هشتاد', 'نود'];
+  const teens = ['ده', 'یازده', 'دوازده', 'سیزده', 'چهارده', 'پانزده', 'شانزده', 'هفده', 'هجده', 'نوزده'];
+  const hundreds = ['', 'صد', 'دویست', 'سیصد', 'چهارصد', 'پانصد', 'ششصد', 'هفتصد', 'هشتصد', 'نهصد'];
+
+  const convertChunk = (chunk) => {
+    if (chunk === 0) return '';
+    
+    const result = [];
+    const hundred = Math.floor(chunk / 100);
+    const remainder = chunk % 100;
+    
+    if (hundred > 0) {
+      result.push(hundreds[hundred]);
+    }
+    
+    if (remainder > 0) {
+      if (remainder < 10) {
+        result.push(ones[remainder]);
+      } else if (remainder < 20) {
+        result.push(teens[remainder - 10]);
+      } else {
+        const ten = Math.floor(remainder / 10);
+        const one = remainder % 10;
+        if (one > 0) {
+          result.push(tens[ten] + ' و ' + ones[one]);
+        } else {
+          result.push(tens[ten]);
+        }
+      }
+    }
+    
+    return result.join(' و ');
+  };
+
+  const convertToWords = (num) => {
+    if (num === 0) return 'صفر';
+    
+    let result = [];
+    let chunkCount = 0;
+    let remaining = num;
+    
+    while (remaining > 0) {
+      const chunk = remaining % 1000;
+      if (chunk > 0) {
+        const chunkWords = convertChunk(chunk);
+        if (chunkWords) {
+          const unit = units[chunkCount];
+          result.push(chunkWords + (unit ? ' ' + unit : ''));
+        }
+      }
+      remaining = Math.floor(remaining / 1000);
+      chunkCount++;
+    }
+    
+    return result.reverse().join(' و ');
+  };
+
+  return convertToWords(number);
+};
 
 const FilterModal = ({
   visible,
@@ -30,7 +99,7 @@ const FilterModal = ({
   rangeFilters,
   sortBy,
   availableCategories,
-  availableNeighborhoods = [], // ADD THIS - array of neighborhoods to select from
+  availableNeighborhoods = [],
   onClose,
   onSectionChange,
   onCategorySelect,
@@ -48,6 +117,9 @@ const FilterModal = ({
   onFieldValueChange,
   fieldValues = {},
   features = [],
+  isSingleFieldMode = false,
+  singleField = null,
+  onFieldRemove = null,
 }) => {
   const [localFieldValues, setLocalFieldValues] = useState({});
   const [focusedInput, setFocusedInput] = useState({ slug: null, type: null });
@@ -56,18 +128,58 @@ const FilterModal = ({
   // Sync field values when modal opens
   useEffect(() => {
     if (visible) {
-      setLocalFieldValues(fieldValues);
+      if (isSingleFieldMode && singleField) {
+        const existingValue = fieldValues[singleField.slug];
+        const fieldType = singleField.type || '';
+        
+        if (fieldType === '2') {
+          const tickValue = Array.isArray(existingValue) ? existingValue : [];
+          setLocalFieldValues({
+            [singleField.slug]: tickValue
+          });
+        } 
+        else if (fieldType === '1') {
+          if (existingValue && typeof existingValue === 'object' && existingValue.min !== undefined) {
+            setLocalFieldValues({
+              [singleField.slug]: {
+                min: existingValue.min?.toString() || '',
+                max: existingValue.max?.toString() || '',
+              }
+            });
+          } else {
+            setLocalFieldValues({
+              [singleField.slug]: { min: '', max: '' }
+            });
+          }
+        }
+        else if (fieldType === '3') {
+          setLocalFieldValues({
+            [singleField.slug]: existingValue || ''
+          });
+        }
+        else {
+          setLocalFieldValues({
+            [singleField.slug]: existingValue || ''
+          });
+        }
+      } else {
+        setLocalFieldValues(fieldValues);
+      }
       setModalOffset(0);
     }
-  }, [visible, fieldValues]);
+  }, [visible, fieldValues, isSingleFieldMode, singleField]);
 
   // Handle back button
   useEffect(() => {
     const backHandler = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        if (visible && activeSection !== 'main') {
+        if (visible && activeSection !== 'main' && !isSingleFieldMode) {
           onSectionChange('main');
+          return true;
+        }
+        if (visible && isSingleFieldMode) {
+          onClose();
           return true;
         }
         return false;
@@ -75,14 +187,15 @@ const FilterModal = ({
     );
 
     return () => backHandler.remove();
-  }, [visible, activeSection, onSectionChange]);
+  }, [visible, activeSection, onSectionChange, isSingleFieldMode, onClose]);
 
-  // PanResponder for pull-down to close - only on grabber
+  // ✅ IMPROVED: PanResponder for pull-down to close with better sensitivity
   const panResponder = React.useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (evt, gestureState) => {
-        return gestureState.dy > 10;
+        // Only respond to vertical swipes
+        return Math.abs(gestureState.dy) > 5 && Math.abs(gestureState.dx) < 20;
       },
       onPanResponderMove: (evt, gestureState) => {
         if (gestureState.dy > 0) {
@@ -90,8 +203,12 @@ const FilterModal = ({
         }
       },
       onPanResponderRelease: (evt, gestureState) => {
-        if (gestureState.dy > 100) {
-          handleApplyAndClose();
+        if (gestureState.dy > 80) {
+          if (isSingleFieldMode) {
+            onClose();
+          } else {
+            handleApplyAndClose();
+          }
         } else {
           setModalOffset(0);
         }
@@ -99,114 +216,48 @@ const FilterModal = ({
     })
   ).current;
 
-  // FIXED: Render neighborhoods selection UI with availableNeighborhoods
-  const renderNeighborhoods = () => {
-    // Check if we have available neighborhoods from props
-    if (!availableNeighborhoods || availableNeighborhoods.length === 0) {
-      return (
-        <View style={styles.emptyState}>
-          <Icon name="location-off" size={48} color="#ccc" />
-          <Text style={styles.emptyStateText}>
-            هیچ محله‌ای یافت نشد
-          </Text>
-        </View>
-      );
-    }
-
-    return availableNeighborhoods.map((neighborhood) => {
-      const isSelected = selectedNeighborhoods?.some(
-        n => n.id === neighborhood.id || n.value === neighborhood.id
-      );
-      
-      return (
-        <TouchableOpacity
-          key={neighborhood.id || neighborhood.value}
-          style={[
-            styles.neighborhoodItem,
-            isSelected && styles.selectedNeighborhoodItem
-          ]}
-          onPress={() => onNeighborhoodToggle(neighborhood)}
-        >
-          <Text style={[
-            styles.neighborhoodText,
-            isSelected && styles.selectedNeighborhoodText
-          ]}>
-            {neighborhood.name || neighborhood.label || neighborhood.title}
-          </Text>
-          <Switch
-            value={isSelected}
-            onValueChange={() => onNeighborhoodToggle(neighborhood)}
-            trackColor={{ false: '#767577', true: '#b92a31' }}
-            thumbColor="#f4f3f4"
-          />
-        </TouchableOpacity>
-      );
-    });
-  };
-
   // Format number with commas
   const formatNumber = (value) => {
     if (!value) return '';
     return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   };
 
-  // Unformat number (remove commas and convert Persian to English digits)
+  // Unformat number
   const unformatNumber = (text) => {
+    if (!text) return '';
     const persianToEnglish = text.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d).toString());
     return persianToEnglish.replace(/,/g, '');
   };
 
-  // Handle field value change for range fields
+  // Handle field range change
   const handleFieldRangeChange = (fieldSlug, type, text, fieldName) => {
-    console.log('Field range changed:', { fieldSlug, type, text });
-
     const numericValue = unformatNumber(text);
-
     setLocalFieldValues(prev => {
       const current = prev[fieldSlug] || { min: '', max: '' };
-      const updated = {
+      return {
         ...prev,
         [fieldSlug]: {
           ...current,
           [type]: numericValue
         }
       };
-
-      // If this is a price field with chips, we need to ensure proper formatting
-      const fieldConfig = (categoryFields.normal || []).find(f => f.slug === fieldSlug);
-      if (fieldConfig && fieldConfig.unit === 'تومان') {
-        console.log('Updated price field value:', updated[fieldSlug]);
-      }
-
-      return updated;
     });
   };
 
-
-  const handleVerifyAndReturnToMainSection = () => {
-    onSectionChange('main');
-  }
-
   // Apply field changes when closing modal
   const handleApplyAndClose = () => {
-    console.log('Applying field changes:', localFieldValues);
-
     Object.entries(localFieldValues).forEach(([slug, value]) => {
       if (JSON.stringify(value) !== JSON.stringify(fieldValues[slug])) {
         const fieldConfig = [...(categoryFields.normal || []), ...(categoryFields.predefine || [])]
           .find(f => f.slug === slug);
 
         if (fieldConfig) {
-          // Use the actual field name from fieldConfig
           const fieldName = fieldConfig.name || fieldConfig.value || fieldConfig.label || slug;
-
-          // For range fields
-          if (fieldConfig.type === 'normal' && typeof value === 'object') {
+          const fieldType = fieldConfig.type || '1';
+          if (fieldType === '1' && typeof value === 'object' && !Array.isArray(value)) {
             onFieldValueChange(slug, value, 'normal_range', fieldName);
-          }
-          // For predefine fields
-          else {
-            onFieldValueChange(slug, value, fieldConfig.type || 'normal', fieldName);
+          } else {
+            onFieldValueChange(slug, value, fieldType, fieldName);
           }
         }
       }
@@ -214,118 +265,318 @@ const FilterModal = ({
     onClose();
   };
 
-  // Dismiss keyboard function
+  // Handle single field apply
+  const handleSingleFieldApply = () => {
+    if (singleField) {
+      const value = localFieldValues[singleField.slug];
+      console.log('📤 Applying single field:', singleField.slug, value);
+      const fieldType = singleField.type || '';
+      
+      let hasValue = false;
+      if (fieldType === '2') {
+        hasValue = Array.isArray(value) && value.length > 0;
+      } else if (typeof value === 'object') {
+        if (Array.isArray(value)) {
+          hasValue = value.length > 0;
+        } else {
+          hasValue = (value.min && value.min !== '' && value.min !== '0') || 
+                     (value.max && value.max !== '' && value.max !== '0');
+        }
+      } else {
+        hasValue = value && value !== '' && value !== '0';
+      }
+      
+      if (hasValue) {
+        const fieldName = singleField.name || singleField.value || singleField.slug;
+        onFieldValueChange(singleField.slug, value, fieldType, fieldName);
+      } else {
+        if (onFieldRemove) {
+          onFieldRemove(singleField.slug);
+        }
+      }
+      onClose();
+    }
+  };
+
+  // Dismiss keyboard
   const dismissKeyboard = () => {
     Keyboard.dismiss();
     setFocusedInput({ slug: null, type: null });
   };
 
-  // Handle chip press - clear input and set chip value
-  const handleChipPress = (fieldSlug, type, chipValue) => {
-    // Dismiss keyboard first
-    Keyboard.dismiss();
-
-    console.log('Setting chip value:', { fieldSlug, type, chipValue });
-
-    // Update the local state
-    setLocalFieldValues(prev => {
-      const current = prev[fieldSlug] || { min: '', max: '' };
-      return {
-        ...prev,
-        [fieldSlug]: {
-          ...current,
-          [type]: chipValue.toString()
-        }
-      };
-    });
-
-    // Reset focused input
-    setFocusedInput({ slug: null, type: null });
+  // Handle close when touching outside
+  const handleOutsidePress = () => {
+    if (isSingleFieldMode) {
+      onClose();
+    } else if (activeSection === 'main') {
+      handleApplyAndClose();
+    } else {
+      onSectionChange('main');
+    }
   };
 
-  const renderPriceChipSuggestions = (field, currentValue, isMinField) => {
-    if (field.unit !== 'تومان') return null;
+  // Render single field
+  const renderSingleField = () => {
+    if (!singleField) {
+      console.log('⚠️ No singleField provided');
+      return null;
+    }
 
-    // Get the string value first
-    const valueStr = isMinField ? currentValue.min : currentValue.max;
-    if (!valueStr) return null;
+    const fieldType = singleField.type || '';
+    const fieldSlug = singleField.slug;
+    const fieldName = singleField.name || singleField.value || '';
 
-    // Convert Persian digits to English for parsing
-    const persianToEnglish = (str) => {
-      const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-      return str.replace(/[۰-۹]/g, (d) => persianDigits.indexOf(d));
-    };
-
-    const englishValueStr = persianToEnglish(valueStr);
-    const value = parseFloat(englishValueStr);
-
-    console.log('Current value for chips:', {
-      original: valueStr,
-      english: englishValueStr,
-      parsed: value
+    console.log('📝 Rendering single field:', {
+      slug: fieldSlug,
+      type: fieldType,
+      hasOptions: singleField.options ? singleField.options.length : 0,
+      singleField
     });
 
-    if (!value || isNaN(value) || value === 0) return null;
+    // ============================================
+    // 🔥 1. NORMAL FIELD (type: '1') - با دکمه X برای پاک کردن (سمت چپ)
+    // ============================================
+    if (fieldType === '1') {
+      const currentValue = localFieldValues[fieldSlug] || { min: '', max: '' };
+      const minValue = currentValue.min || '';
+      const maxValue = currentValue.max || '';
+      
+      const minWord = numberToPersianWords(minValue);
+      const maxWord = numberToPersianWords(maxValue);
+      
+      const displayMin = minValue ? formatNumber(minValue) : '';
+      const displayMax = maxValue ? formatNumber(maxValue) : '';
 
-    // Generate chip values based on the entered number
-    const chips = [];
+      return (
+        <View style={styles.singleFieldWrapper}>
+          <Text style={styles.singleFieldTitle}>
+            {fieldName}
+            {singleField.unit ? ` (${singleField.unit})` : ''}
+          </Text>
 
-    // If value is less than 1000, show all options
-    if (value < 1000) {
-      chips.push(
-        { label: `${formatNumberWithWords(value)} هزار`, value: value * 1000 },
-        { label: `${formatNumberWithWords(value)} میلیون`, value: value * 1000000 },
-        { label: `${formatNumberWithWords(value)} میلیارد`, value: value * 1000000000 }
+          <View style={styles.singleFieldRangeContainer}>
+            <View style={styles.singleFieldInputGroup}>
+              <View style={styles.inputWithClear}>
+                {maxValue && maxValue !== '' && maxValue !== '0' && (
+                  <TouchableOpacity 
+                    style={styles.clearButtonLeft}
+                    onPress={() => {
+                      setLocalFieldValues(prev => {
+                        const current = prev[fieldSlug] || { min: '', max: '' };
+                        return {
+                          ...prev,
+                          [fieldSlug]: {
+                            ...current,
+                            max: ''
+                          }
+                        };
+                      });
+                    }}
+                  >
+                    <Icon name="close" size={18} color="#999" />
+                  </TouchableOpacity>
+                )}
+                <TextInput
+                  style={[
+                    styles.singleFieldInput,
+                    maxValue && styles.singleFieldInputWithValue,
+                  ]}
+                  placeholder={'تا ' + fieldName}
+                  keyboardType="numeric"
+                  value={displayMax}
+                  onChangeText={(text) => {
+                    const rawText = text.replace(/,/g, '');
+                    const numericValue = unformatNumber(rawText);
+                    setLocalFieldValues(prev => {
+                      const current = prev[fieldSlug] || { min: '', max: '' };
+                      return {
+                        ...prev,
+                        [fieldSlug]: {
+                          ...current,
+                          max: numericValue
+                        }
+                      };
+                    });
+                  }}
+                  placeholderTextColor="#999"
+                />
+              </View>
+              {maxValue && maxValue !== '' && maxValue !== '0' && (
+                <Text style={styles.wordHelper}>
+                  {maxWord} {singleField.unit || ''}
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.singleFieldInputGroup}>
+              <View style={styles.inputWithClear}>
+                {minValue && minValue !== '' && minValue !== '0' && (
+                  <TouchableOpacity 
+                    style={styles.clearButtonLeft}
+                    onPress={() => {
+                      setLocalFieldValues(prev => {
+                        const current = prev[fieldSlug] || { min: '', max: '' };
+                        return {
+                          ...prev,
+                          [fieldSlug]: {
+                            ...current,
+                            min: ''
+                          }
+                        };
+                      });
+                    }}
+                  >
+                    <Icon name="close" size={18} color="#999" />
+                  </TouchableOpacity>
+                )}
+                <TextInput
+                  style={[
+                    styles.singleFieldInput,
+                    minValue && styles.singleFieldInputWithValue,
+                  ]}
+                  placeholder={'از ' + fieldName}
+                  keyboardType="numeric"
+                  value={displayMin}
+                  onChangeText={(text) => {
+                    const rawText = text.replace(/,/g, '');
+                    const numericValue = unformatNumber(rawText);
+                    setLocalFieldValues(prev => {
+                      const current = prev[fieldSlug] || { min: '', max: '' };
+                      return {
+                        ...prev,
+                        [fieldSlug]: {
+                          ...current,
+                          min: numericValue
+                        }
+                      };
+                    });
+                  }}
+                  placeholderTextColor="#999"
+                />
+              </View>
+              {minValue && minValue !== '' && minValue !== '0' && (
+                <Text style={styles.wordHelper}>
+                  {minWord} {singleField.unit || ''}
+                </Text>
+              )}
+            </View>
+          </View>
+        </View>
       );
     }
-    // If value is between 1000 and 999999, assume it's in thousands
-    else if (value >= 1000 && value <= 999999) {
-      const millions = value / 1000;
-      chips.push(
-        { label: `${formatNumberWithWords(millions)} میلیون`, value: value * 1000 },
-        { label: `${formatNumberWithWords(value / 1000000)} میلیارد`, value: value * 1000000 }
+
+    // TICK FIELD (type: '2')
+    if (fieldType === '2') {
+      const options = singleField.options || [];
+      const fieldOptions = options.length > 0 ? options : [singleField];
+      const currentValue = localFieldValues[fieldSlug] || [];
+
+      return (
+        <View style={styles.singleFieldWrapper}>
+          <Text style={styles.singleFieldTitle}>{fieldName}</Text>
+          {fieldOptions.map((option, index) => {
+            const optionValue = option.value || option.id || option.name || option;
+            const isSelected = Array.isArray(currentValue) && currentValue.some(v => 
+              v === optionValue || v === option.value || v === option.id || v === option.name
+            );
+
+            return (
+              <TouchableOpacity
+                key={optionValue.toString() || index}
+                style={[
+                  styles.tickItem,
+                  isSelected && styles.tickItemSelected
+                ]}
+                onPress={() => {
+                  let newSelected;
+                  if (isSelected) {
+                    newSelected = currentValue.filter(v => 
+                      v !== optionValue && v !== option.value && v !== option.id && v !== option.name
+                    );
+                  } else {
+                    newSelected = [...currentValue, optionValue];
+                  }
+                  setLocalFieldValues(prev => ({
+                    ...prev,
+                    [fieldSlug]: newSelected
+                  }));
+                }}
+              >
+                <Text style={[
+                  styles.tickText,
+                  isSelected && styles.tickTextSelected
+                ]}>
+                  {option.label || option.name || option.value || option || `گزینه ${index + 1}`}
+                </Text>
+                <Switch
+                  value={isSelected}
+                  onValueChange={() => {
+                    let newSelected;
+                    if (isSelected) {
+                      newSelected = currentValue.filter(v => 
+                        v !== optionValue && v !== option.value && v !== option.id && v !== option.name
+                      );
+                    } else {
+                      newSelected = [...currentValue, optionValue];
+                    }
+                    setLocalFieldValues(prev => ({
+                      ...prev,
+                      [fieldSlug]: newSelected
+                    }));
+                  }}
+                  trackColor={{ false: '#767577', true: '#b92a31' }}
+                  thumbColor="#f4f3f4"
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       );
     }
-    // If value is in millions (1,000,000 to 999,999,999)
-    else if (value >= 1000000 && value <= 999999999) {
-      const billions = value / 1000000;
-      chips.push(
-        { label: `${formatNumberWithWords(billions)} میلیارد`, value: value * 1000000 }
+
+    // PREDEFINE FIELD (type: '3')
+    if (fieldType === '3') {
+      const options = singleField.options || [];
+      const currentValue = localFieldValues[fieldSlug] || '';
+
+      return (
+        <View style={styles.singleFieldWrapper}>
+          <Text style={styles.singleFieldTitle}>{fieldName}</Text>
+          <View style={styles.predefineFieldSelect}>
+            <Picker
+              selectedValue={currentValue}
+              onValueChange={(itemValue) => {
+                setLocalFieldValues(prev => ({
+                  ...prev,
+                  [fieldSlug]: itemValue
+                }));
+              }}
+              style={styles.picker}
+            >
+              <Picker.Item label={`${fieldName} را انتخاب کنید`} value="" />
+              {options.map((option, index) => (
+                <Picker.Item
+                  key={option.value || option.id || index}
+                  label={option.label || option.value || option.name || `گزینه ${index + 1}`}
+                  value={option.value || option.id || option.name}
+                />
+              ))}
+            </Picker>
+          </View>
+        </View>
       );
     }
 
-    // Filter out duplicate or unrealistic values
-    const uniqueChips = chips.filter((chip, index, self) =>
-      chip.value > 0 &&
-      self.findIndex(c => c.value === chip.value) === index
-    );
-
-    console.log('Generated chips:', uniqueChips);
-
-    if (uniqueChips.length === 0) return null;
-
-    // Determine which field type (min or max) we're showing chips for
-    const fieldType = isMinField ? 'min' : 'max';
-
+    // FALLBACK
     return (
-      <View style={styles.chipContainerAbove}>
-        <Text style={styles.chipTitle}>پیشنهاد:</Text>
-        {uniqueChips.map((chip, index) => (
-          <TouchableOpacity
-            key={index}
-            style={styles.chip}
-            onPress={() => handleChipPress(field.slug, fieldType, chip.value)}
-            delayPressIn={0}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.chipText}>{chip.label}</Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.singleFieldWrapper}>
+        <Text style={styles.singleFieldTitle}>{fieldName}</Text>
+        <Text style={styles.singleFieldTitle}>نوع فیلد ناشناخته: {fieldType}</Text>
       </View>
     );
   };
 
-  // Render Normal Fields as Range Inputs (از تا)
+  // Render Normal Fields
   const renderNormalFields = () => {
     if (loadingFields) {
       return <Text style={styles.loadingText}>در حال بارگذاری فیلترها...</Text>;
@@ -338,25 +589,9 @@ const FilterModal = ({
       <View style={styles.fieldsSection}>
         <Text style={styles.sectionTitle}>محدوده قیمت و مشخصات</Text>
         {normalFields.map((field) => {
-          // Make sure we get the latest value from localFieldValues
           const currentValue = localFieldValues[field.slug] || { min: '', max: '' };
           const minValue = currentValue.min || '';
           const maxValue = currentValue.max || '';
-
-          const isMinFocused = focusedInput.slug === field.slug && focusedInput.type === 'min';
-          const isMaxFocused = focusedInput.slug === field.slug && focusedInput.type === 'max';
-
-          const isPriceField = field.unit === 'تومان';
-
-          const displayedMin = isPriceField ? formatNumber(minValue) : minValue;
-          const displayedMax = isPriceField ? formatNumber(maxValue) : maxValue;
-
-          console.log(`Field ${field.slug} values:`, {
-            min: minValue,
-            max: maxValue,
-            isMinFocused,
-            isMaxFocused
-          });
 
           return (
             <View key={field.slug} style={styles.rangeFieldContainer}>
@@ -365,29 +600,14 @@ const FilterModal = ({
                 {field.unit ? ` (${field.unit})` : ''}
               </Text>
 
-              {/* Show chip suggestions for focused input ABOVE the field */}
-              {field.unit === 'تومان' && isMinFocused &&
-                renderPriceChipSuggestions(field, currentValue, true)}
-              {field.unit === 'تومان' && isMaxFocused &&
-                renderPriceChipSuggestions(field, currentValue, false)}
-
               <View style={styles.rangeInputsContainer}>
                 <View style={styles.rangeInputGroup}>
                   <TextInput
-                    style={[styles.rangeInput, isMaxFocused && styles.focusedInput]}
+                    style={styles.rangeInput}
                     placeholder={"تا " + field.name}
-                    value={displayedMax}
+                    value={maxValue}
                     onChangeText={(text) => {
-                      console.log(`Max field ${field.slug} changed to:`, text);
                       handleFieldRangeChange(field.slug, 'max', text, field.name || field.value);
-                    }}
-                    onFocus={() => {
-                      console.log(`Max field ${field.slug} focused`);
-                      setFocusedInput({ slug: field.slug, type: 'max' });
-                    }}
-                    onBlur={() => {
-                      console.log(`Max field ${field.slug} blurred`);
-                      setFocusedInput({ slug: null, type: null });
                     }}
                     keyboardType="numeric"
                     autoComplete="off"
@@ -397,20 +617,11 @@ const FilterModal = ({
 
                 <View style={styles.rangeInputGroup}>
                   <TextInput
-                    style={[styles.rangeInput, isMinFocused && styles.focusedInput]}
+                    style={styles.rangeInput}
                     placeholder={"از " + field.name}
-                    value={displayedMin}
+                    value={minValue}
                     onChangeText={(text) => {
-                      console.log(`Min field ${field.slug} changed to:`, text);
                       handleFieldRangeChange(field.slug, 'min', text, field.name || field.value);
-                    }}
-                    onFocus={() => {
-                      console.log(`Min field ${field.slug} focused`);
-                      setFocusedInput({ slug: field.slug, type: 'min' });
-                    }}
-                    onBlur={() => {
-                      console.log(`Min field ${field.slug} blurred`);
-                      setFocusedInput({ slug: null, type: null });
                     }}
                     keyboardType="numeric"
                     autoComplete="off"
@@ -425,7 +636,7 @@ const FilterModal = ({
     );
   };
 
-  // Render Predefine Fields (Dropdown)
+  // Render Predefine Fields
   const renderPredefineFields = () => {
     if (loadingFields) {
       return <Text style={styles.loadingText}>در حال بارگذاری فیلترها...</Text>;
@@ -498,27 +709,75 @@ const FilterModal = ({
             autoComplete="off"
           />
         </View>
-
-        {filter.min !== undefined && filter.max !== undefined && (
-          <Slider
-            style={styles.slider}
-            minimumValue={filter.min}
-            maximumValue={filter.max}
-            value={filter.low || filter.min}
-            onValueChange={(value) => onRangeFilterChange(filter.id, 'low', Math.round(value))}
-            minimumTrackTintColor="#b92a31"
-            maximumTrackTintColor="#d3d3d3"
-            thumbTintColor="#b92a31"
-          />
-        )}
       </View>
     ));
   };
 
+  // Render neighborhoods
+  const renderNeighborhoods = () => {
+    if (!availableNeighborhoods || availableNeighborhoods.length === 0) {
+      return (
+        <View style={styles.emptyState}>
+          <Icon name="location-off" size={48} color="#ccc" />
+          <Text style={styles.emptyStateText}>
+            هیچ محله‌ای یافت نشد
+          </Text>
+        </View>
+      );
+    }
+
+    return availableNeighborhoods.map((neighborhood) => {
+      const isSelected = selectedNeighborhoods?.some(
+        n => n.id === neighborhood.id || n.value === neighborhood.id
+      );
+      
+      return (
+        <TouchableOpacity
+          key={neighborhood.id || neighborhood.value}
+          style={[
+            styles.neighborhoodItem,
+            isSelected && styles.selectedNeighborhoodItem
+          ]}
+          onPress={() => onNeighborhoodToggle(neighborhood)}
+        >
+          <Text style={[
+            styles.neighborhoodText,
+            isSelected && styles.selectedNeighborhoodText
+          ]}>
+            {neighborhood.name || neighborhood.label || neighborhood.title}
+          </Text>
+          <Switch
+            value={isSelected}
+            onValueChange={() => onNeighborhoodToggle(neighborhood)}
+            trackColor={{ false: '#767577', true: '#b92a31' }}
+            thumbColor="#f4f3f4"
+          />
+        </TouchableOpacity>
+      );
+    });
+  };
+
   // Render main content based on active section
   const renderContent = () => {
+    if (isSingleFieldMode && singleField) {
+      return (
+        <ScrollView 
+          style={[styles.scrollContainer, styles.scrollContainerSingle]}
+          contentContainerStyle={styles.scrollContentContainer}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.singleFieldContainer}>
+            {renderSingleField()}
+          </View>
+        </ScrollView>
+      );
+    }
+
     const scrollViewProps = {
       style: styles.scrollContainer,
+      contentContainerStyle: styles.scrollContentContainer,
       keyboardShouldPersistTaps: "handled",
       keyboardDismissMode: "on-drag",
       showsVerticalScrollIndicator: false
@@ -619,7 +878,6 @@ const FilterModal = ({
       );
     }
 
-    // Default: Main filters (including category fields)
     return (
       <ScrollView {...scrollViewProps}>
         <TouchableOpacity
@@ -688,7 +946,6 @@ const FilterModal = ({
           </View>
         </TouchableOpacity>
 
-        {/* Category-specific fields */}
         {selectedCategory && (
           <View style={styles.categoryFieldsContainer}>
             {renderNormalFields()}
@@ -699,101 +956,105 @@ const FilterModal = ({
     );
   };
 
+  const getModalTitle = () => {
+    if (isSingleFieldMode) {
+      return singleField?.name || singleField?.value || 'فیلتر';
+    }
+    if (activeSection === 'main') return 'فیلترها';
+    if (activeSection === 'categories') return 'دسته‌بندی';
+    if (activeSection === 'features') return 'امکانات';
+    if (activeSection === 'sort') return 'مرتب‌سازی';
+    if (activeSection === 'neighborhoods') return 'انتخاب محله';
+    return 'فیلترها';
+  };
+
   return (
     <Modal
       animationType="slide"
       transparent={true}
       visible={visible}
       onRequestClose={() => {
-        if (activeSection === 'main') {
+        if (isSingleFieldMode) {
+          onClose();
+        } else if (activeSection === 'main') {
           handleApplyAndClose();
         } else {
           onSectionChange('main');
         }
       }}
     >
-      <View style={styles.modalContainer}>
-        <View
-          style={[
-            styles.modalContent,
-            { transform: [{ translateY: modalOffset }] }
-          ]}
-        >
-          {/* Grabber for pull-down */}
-          {activeSection === 'main' && (
-            <View style={styles.grabberContainer} {...panResponder.panHandlers}>
-              <View style={styles.grabber} />
-            </View>
-          )}
-
-          {/* Header */}
-          <View style={styles.modalHeader}>
-            <TouchableOpacity
-              onPress={() => {
-                if (activeSection === 'main') {
-                  handleApplyAndClose();
-                } else {
-                  onSectionChange('main');
-                }
-              }}
+      <TouchableWithoutFeedback onPress={handleOutsidePress}>
+        <View style={styles.modalContainer}>
+          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+            <View
+              style={[
+                styles.modalContent,
+                isSingleFieldMode && styles.modalContentSingle,
+                { transform: [{ translateY: modalOffset }] }
+              ]}
             >
-              <Icon
-                name={activeSection === 'main' ? 'close' : 'arrow-back'}
-                size={24}
-                color="white"
-              />
-            </TouchableOpacity>
+              {/* Grabber */}
+              <View style={styles.grabberContainer} {...panResponder.panHandlers}>
+                <View style={styles.grabber} />
+              </View>
 
-            <Text style={styles.modalTitle}>
-              {activeSection === 'main' && 'فیلترها'}
-              {activeSection === 'categories' && 'دسته‌بندی'}
-              {activeSection === 'features' && 'امکانات'}
-              {activeSection === 'sort' && 'مرتب‌سازی'}
-              {activeSection === 'neighborhoods' && 'انتخاب محله'}
-            </Text>
-
-            <TouchableOpacity onPress={onResetAll}>
-              <Text style={styles.resetText}>حذف همه</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Content */}
-          {renderContent()}
-
-          {/* Footer - Only show on main screen */}
-          {activeSection === 'main' ? (
-            <View style={styles.modalFooter}>
-              <TouchableOpacity
-                style={[
-                  styles.applyButton,
-                  isLoading && styles.applyButtonDisabled
-                ]}
-                onPress={handleApplyAndClose}
-                disabled={isLoading}
-              >
-                <Text style={styles.applyButtonText}>
-                  {isLoading ? 'در حال جستجو...' : `نمایش فایل ها`}
+              {/* ✅ Updated Header with Back Button and Reset */}
+              <View style={styles.modalHeaderSimple}>
+                <TouchableOpacity 
+                  onPress={() => {
+                    if (isSingleFieldMode) {
+                      onClose();
+                    } else if (activeSection === 'main') {
+                      handleApplyAndClose();
+                    } else {
+                      onSectionChange('main');
+                    }
+                  }}
+                >
+                  <Icon name="arrow-back" size={24} color="#333" />
+                </TouchableOpacity>
+                
+                <Text style={styles.modalTitleSimple}>
+                  {getModalTitle()}
                 </Text>
-              </TouchableOpacity>
+                
+                {!isSingleFieldMode && (
+                  <TouchableOpacity onPress={onResetAll}>
+                    <Text style={styles.resetTextSimple}>حذف همه</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {renderContent()}
+
+              <View style={styles.modalFooter}>
+                <TouchableOpacity
+                  style={[
+                    styles.applyButton,
+                    isLoading && styles.applyButtonDisabled
+                  ]}
+                  onPress={() => {
+                    if (isSingleFieldMode) {
+                      handleSingleFieldApply();
+                    } else if (activeSection === 'main') {
+                      handleApplyAndClose();
+                    } else {
+                      onSectionChange('main');
+                    }
+                  }}
+                  disabled={isLoading}
+                >
+                  <Text style={styles.applyButtonText}>
+                    {isLoading ? 'در حال جستجو...' : 
+                     isSingleFieldMode ? 'تایید' :
+                     `نمایش فایل ها`}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          ) :(
-            <View style={styles.modalFooter}>
-              <TouchableOpacity
-                style={[
-                  styles.applyButton,
-                  isLoading && styles.applyButtonDisabled
-                ]}
-                onPress={handleVerifyAndReturnToMainSection}
-                disabled={isLoading}
-              >
-                <Text style={styles.applyButtonText}>
-                  {isLoading ? 'در حال جستجو...' : `تایید  `}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          </TouchableWithoutFeedback>
         </View>
-      </View>
+      </TouchableWithoutFeedback>
     </Modal>
   );
 };
@@ -802,61 +1063,65 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
   },
   modalContent: {
-    flex: 1,
     backgroundColor: 'white',
-    marginTop: 50,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    maxHeight: '95%',
+    minHeight: 200,
+  },
+  modalContentSingle: {
+    maxHeight: 350,
+    minHeight: 180,
   },
   grabberContainer: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: 8,
-    paddingBottom: 0,
-    backgroundColor: '#b92a31',
-    padding: 1,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    paddingTop: 10,
+    paddingBottom: 2,
   },
   grabber: {
     width: 40,
     height: 4,
-    backgroundColor: '#e0e0e0',
-    borderRadius: 2,
+    backgroundColor: '#cccccc',
+    borderRadius: 3,
   },
-  modalHeader: {
+  // ✅ Updated Header with Back Button and Reset
+  modalHeaderSimple: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#b92a31',
-    padding: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
   },
-  modalTitle: {
-    color: 'white',
+  modalTitleSimple: {
     fontSize: 18,
     fontWeight: 'bold',
+    color: '#333',
     fontFamily: 'iransans',
+    flex: 1,
+    textAlign: 'center',
   },
-  resetText: {
-    color: 'white',
+  resetTextSimple: {
+    color: '#b92a31',
     fontSize: 14,
     fontFamily: 'iransans',
     fontWeight: '600',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    letterSpacing: 0.5,
-    overflow: 'hidden',
-    position: 'relative',
   },
   scrollContainer: {
-    flex: 1,
-    paddingBottom: 20,
+    flex: 0,
+    maxHeight: '70%',
+  },
+  scrollContainerSingle: {
+    maxHeight: '50%',
+  },
+  scrollContentContainer: {
+    paddingBottom: 10,
+    paddingHorizontal: 16,
   },
   sectionHeader: {
     fontSize: 16,
@@ -995,11 +1260,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 0,
     padding: 5
   },
-  rangeInputLabel: {
-    fontSize: 14,
-    fontFamily: 'iransans',
-    marginLeft: 4,
-  },
   rangeInput: {
     flex: 1,
     borderWidth: 1,
@@ -1010,44 +1270,6 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     backgroundColor: 'white',
     textAlign: 'center',
-  },
-  focusedInput: {
-    borderColor: '#b92a31',
-    borderWidth: 2,
-  },
-  chipContainerAbove: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 8,
-    alignItems: 'center',
-    backgroundColor: '#f9f9f9',
-    padding: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#eee',
-    zIndex: 999,
-    elevation: 999,
-  },
-  chipTitle: {
-    fontSize: 12,
-    fontFamily: 'iransans',
-    color: '#666',
-    marginLeft: 8,
-  },
-  chip: {
-    backgroundColor: '#a92b31',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginLeft: 8,
-    marginTop: 4,
-    borderWidth: 1,
-    borderColor: '#d0e0ff',
-  },
-  chipText: {
-    fontSize: 12,
-    fontFamily: 'iransans',
-    color: '#f9f9f9',
   },
   predefineFieldContainer: {
     marginBottom: 16,
@@ -1090,10 +1312,6 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     color: '#666',
     marginHorizontal: 8,
-  },
-  slider: {
-    width: '100%',
-    height: 40,
   },
   modalFooter: {
     padding: 16,
@@ -1146,6 +1364,113 @@ const styles = StyleSheet.create({
     fontFamily: 'iransans',
     color: '#999',
     marginTop: 12,
+  },
+
+  // Single Field Styles
+  singleFieldContainer: {},
+  singleFieldWrapper: {
+    borderRadius: 12,
+    marginBottom: 2,
+  },
+  singleFieldTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333',
+    fontFamily: 'iransans',
+    marginBottom: 10,
+    marginTop: 1,
+    textAlign: 'center',
+  },
+  singleFieldRangeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  singleFieldInputGroup: {
+    flex: 1,
+  },
+  inputWithClear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    position: 'relative',
+  },
+  clearButtonLeft: {
+    position: 'absolute',
+    left: 8,
+    zIndex: 1,
+    padding: 4,
+  },
+  singleFieldInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 10,
+    paddingHorizontal: 35,
+    paddingVertical: 12,
+    margin: 2,
+    fontSize: 16,
+    fontFamily: 'iransans',
+    backgroundColor: 'white',
+    textAlign: 'center',
+  },
+  singleFieldInputWithValue: {
+    paddingLeft: 35,
+  },
+  singleFieldInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  singleFieldInputFull: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontFamily: 'iransans',
+    backgroundColor: 'white',
+    textAlign: 'center',
+  },
+  singleFieldUnit: {
+    fontSize: 14,
+    color: '#666',
+    fontFamily: 'iransans',
+    marginLeft: 12,
+  },
+  wordHelper: {
+    fontSize: 12,
+    color: '#888',
+    fontFamily: 'iransans',
+    marginTop: 2,
+    textAlign: 'center',
+    fontStyle: 'italic',
+  },
+
+  // Tick Field Styles
+  tickItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  tickItemSelected: {
+    backgroundColor: '#f9f0f0',
+    borderRadius: 4,
+  },
+  tickText: {
+    fontSize: 16,
+    fontFamily: 'iransans',
+    color: '#333',
+  },
+  tickTextSelected: {
+    color: '#b92a31',
+    fontWeight: 'bold',
   },
 });
 

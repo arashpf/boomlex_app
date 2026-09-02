@@ -34,8 +34,8 @@ import {CityContext} from '../../CityContext';
 
 const {width: SCREEN_WIDTH} = Dimensions.get('window');
 const ITEM_WIDTH = SCREEN_WIDTH * 1;
-const SEARCH_TIMEOUT = 15000; // 15 seconds
-const TYPING_DELAY = 600; // .6 seconds delay for auto-search
+const SEARCH_TIMEOUT = 15000;
+const TYPING_DELAY = 600;
 
 const suggestionsMap = {
   buySell: [
@@ -68,17 +68,15 @@ const estateHints = [
   'زمین صنعتی',
 ];
 
-const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // ADD onCitySelect prop here
+const SearchBars = ({realstates, onCitySelect, onSearchResultSelect}) => {
   const navigation = useNavigation();
   const {currentCity, isLoading} = useContext(CityContext);
 
   useEffect(() => {
-    // Reset animation state when component mounts
     animValue.setValue(0);
     opacityValue.setValue(1);
 
     return () => {
-      // Clean up when component unmounts
       animValue.setValue(0);
       opacityValue.setValue(1);
       clearInterval(suggestionIntervalRef.current);
@@ -88,9 +86,9 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
   useEffect(() => {
     if (currentCity && !isLoading) {
       // fetchData(currentCity.id);
-      // alert('شهر انتخابی :  ' + currentCity.title);
     }
   }, [currentCity, isLoading]);
+
   // State management
   const [activeTab, setActiveTab] = useState('buySell');
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,7 +104,6 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
     isConnected: true,
     isInternetReachable: true,
   });
-  // const [selectedCity, setSelectedCity] = useState('رباط کریم');
   const [selectedCityName, setSelectedCityName] = useState();
   const [selectedCityId, setSelectedCityId] = useState();
   const [showCityModal, setShowCityModal] = useState(false);
@@ -127,55 +124,21 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
   const [showAllNeighborhoods, setShowAllNeighborhoods] = useState(false);
   const opacityValue = useRef(new Animated.Value(1)).current;
 
-  // Network status listener
-  //useEffect(() => {
-   // const unsubscribe = NetInfo.addEventListener(state => {
-   //   setNetworkStatus({
-    //    isConnected: state.isConnected,
-    //    isInternetReachable: state.isInternetReachable,
-   //   });
-   // });
-
-   // return () => unsubscribe();
-  //}, []);
-
   useEffect(() => {
     const loadSavedCity = async () => {
-      //     await AsyncStorage.multiSet([
-      //     ['selectedCity', JSON.stringify(null)],
-      //     ['selectedCityId', ''],
-      //   ]);
-      //   alert('reset');
-      //   return;
-
       try {
         const savedCity = await AsyncStorage.getItem('selectedCity');
-
-        // Check for both null and undefined
         if (savedCity !== null && savedCity !== undefined) {
           const parsedCity = JSON.parse(savedCity);
-          // Additional check for valid city object
           if (parsedCity && parsedCity.id && parsedCity.title) {
-            // alert('the city is here ' + parsedCity.id);
             setSelectedCityName(parsedCity.title);
             setSelectedCityId(parsedCity.id);
-          } else {
-            // setShowModal(true);
-            alert('no city');
           }
-        } else {
-          // setShowModal(true);
         }
-
-        // setInitialLoad(false);
       } catch (error) {
         console.error('Failed to load city from storage', error);
-        alert('error');
-        // setShowModal(true);
-        // setInitialLoad(false);
       }
     };
-
     loadSavedCity();
   }, []);
 
@@ -202,7 +165,6 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
   const handleHintPress = async (hint) => {
     setSearchQuery(hint);
     setLastHintPressed(hint);
-    // Immediately show loading and search
     setLoading(true);
     await handleSearch(true);
   };
@@ -219,7 +181,6 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
         console.error('Failed to load search history', error);
       }
     };
-
     loadSearchHistory();
   }, []);
 
@@ -228,14 +189,12 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
     if (!query.trim()) return;
 
     try {
-      // Avoid duplicates
       const updatedHistory = [
         query,
         ...searchHistory.filter(
           item => item.toLowerCase() !== query.toLowerCase(),
         ),
-      ].slice(0, 10); // Keep only last 10 items
-
+      ].slice(0, 10);
       setSearchHistory(updatedHistory);
       await AsyncStorage.setItem(
         'realEstateSearchHistory',
@@ -249,7 +208,7 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
   // Animation functions
   const animateHintIn = () => {
     animValue.setValue(25);
-    opacityValue.setValue(0); // Start from invisible
+    opacityValue.setValue(0);
 
     Animated.parallel([
       Animated.timing(animValue, {
@@ -315,68 +274,55 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
     }
   }, [showModal]);
 
-//   const sendToMap = (item, neighborhoodName = null) => {
-//   const neighborhoodObj = item.neighborhoods.find(
-//     n => n.name === neighborhoodName,
-//   );
-  
-//   console.log(
-//     'Neighborhood Object:',
-//     JSON.stringify(neighborhoodObj, null, 2),
-//   );
-
-//   // Close the modal
-//   setShowModal(false);
-//   setSearchQuery('');
-
-
-//    // navigation.navigate('نقشه', {
-//     //   mapFilters: {
-//     //     category: item.category_array,
-//     //     neighborhood: neighborhoodObj,
-//     //   },
-//     // });
-  
-//   // Call parent handler with search data
-//   if (onSearchResultSelect) {
-//     onSearchResultSelect({
-//       category: item.category_array,
-//       categoryName: item.category,
-//       neighborhood: neighborhoodObj,
-//       city: currentCity,
-//     });
-//   }
-// };
-
-
-const sendToMap = (item, neighborhoodName = null) => {
-  const neighborhoodObj = item.neighborhoods.find(
-    n => n.name === neighborhoodName,
-  );
-  
-  console.log('Sending to Search:', {
-    category_array: item.category_array,
-    category: item.category,
-    neighborhood: neighborhoodObj,
-    city: currentCity,
-  });
-
-  // Close the modal
-  setShowModal(false);
-  setSearchQuery('');
-
-  // Call parent handler with search data
-  if (onSearchResultSelect) {
-    onSearchResultSelect({
-      category: item.category_array,
-      categoryName: item.category,
-      neighborhood: neighborhoodObj, // This contains the full neighborhood object
+  // ✅ UPDATED: sendToMap - handles both category and neighborhood-only searches
+  const sendToMap = (item = null, neighborhoodName = null) => {
+    console.log('Sending to Search:', {
+      item: item,
+      neighborhoodName: neighborhoodName,
       city: currentCity,
     });
-  }
-};
 
-    
+    // Close the modal
+    setShowModal(false);
+    setSearchQuery('');
+
+    // If we have a neighborhood name but no item (neighborhood-only search)
+    if (neighborhoodName && !item) {
+      if (onSearchResultSelect) {
+        onSearchResultSelect({
+          category: null,
+          categoryName: null,
+          neighborhood: { name: neighborhoodName },
+          city: currentCity,
+        });
+      }
+      return;
+    }
+
+    // Original logic for category + neighborhood
+    if (!item) {
+      // If no item and no neighborhood, just close
+      return;
+    }
+
+    // Find the neighborhood object
+    let neighborhoodObj = null;
+    if (neighborhoodName && item.neighborhoods) {
+      neighborhoodObj = item.neighborhoods.find(
+        n => n.name === neighborhoodName,
+      );
+    }
+
+    // Call parent handler with search data
+    if (onSearchResultSelect) {
+      onSearchResultSelect({
+        category: item.category_array,
+        categoryName: item.category,
+        neighborhood: neighborhoodObj || (neighborhoodName ? { name: neighborhoodName } : null),
+        city: currentCity,
+      });
+    }
+  };
 
   // Helper functions
   const getCurrentSuggestion = () => {
@@ -387,21 +333,15 @@ const sendToMap = (item, neighborhoodName = null) => {
 
   const handleTabPress = tabId => {
     if (tabId == 'agents') {
-     
-        if (!currentCity || isLoading) {
-      Alert.alert('انتخاب شهر', 'لطفاً ابتدا یک شهر را انتخاب کنید', [
-        // {
-        //   text: 'انتخاب شهر',
-        //   onPress: () => setShowCityModal(true)
-        // },
-        {
-          text: 'باشه',
-          style: 'cancel',
-        },
-      ]);
-      return;
-    }
-    
+      if (!currentCity || isLoading) {
+        Alert.alert('انتخاب شهر', 'لطفاً ابتدا یک شهر را انتخاب کنید', [
+          {
+            text: 'باشه',
+            style: 'cancel',
+          },
+        ]);
+        return;
+      }
       getAgentsCall('all', currentCity.id);
     }
     setActiveTab(tabId);
@@ -419,11 +359,7 @@ const sendToMap = (item, neighborhoodName = null) => {
 
   // Handle first result
   const handleFirstResult = firstResult => {
-    // Alert.alert(
-    //   'نتیجه اول یافت شد',
-    //   `دسته بندی: ${firstResult.filters.category_name}\nشهر: ${firstResult.filters.city}`,
-    //   [{text: 'متوجه شدم', style: 'cancel'}],
-    // );
+    // Optional: handle first result
   };
 
   // API call functions
@@ -439,7 +375,6 @@ const sendToMap = (item, neighborhoodName = null) => {
         },
       );
       setAgents(response.data.agents || []);
-
       setSearchStatus(`${response.data.agents.length} مشاور یافت شد`);
     } catch (error) {
       console.error('Agent search failed:', error);
@@ -465,15 +400,10 @@ const sendToMap = (item, neighborhoodName = null) => {
     }
   };
 
-  // Main search handler
+  // ✅ UPDATED: Main search handler - supports both old and new API response
   const handleSearch = async (isManualSearch = true) => {
-    // Add this check at the beginning
     if (!currentCity || isLoading) {
       Alert.alert('انتخاب شهر', 'لطفاً ابتدا یک شهر را انتخاب کنید', [
-        // {
-        //   text: 'انتخاب شهر',
-        //   onPress: () => setShowCityModal(true)
-        // },
         {
           text: 'باشه',
           style: 'cancel',
@@ -482,23 +412,8 @@ const sendToMap = (item, neighborhoodName = null) => {
       return;
     }
     if (!searchQuery.trim()) {
-      // Alert.alert('خطا', 'لطفاً متن جستجو را وارد کنید');
       return;
     }
-
- //   if (!networkStatus.isInternetReachable) {
-  // Alert.alert('اتصال اینترنت', 'برای جستجو نیاز به اتصال اینترنت دارید', [
-   //     {
-    //      text: 'تنظیمات شبکه',
-    //      onPress: () => Linking.openSettings(),
-     //   },
-     //   {
-      //    text: 'تلاش مجدد',
-       //   onPress: () => handleSearch(isManualSearch),
-       // },
-     // ]);
-     // return;
-    //}
 
     console.log(`Searching for "${searchQuery}" in ${activeTab} tab`);
 
@@ -510,7 +425,6 @@ const sendToMap = (item, neighborhoodName = null) => {
         await saveToHistory(searchQuery);
       }
 
-      // Setup loading indicators
       progressIntervalRef.current = setInterval(() => {
         setSearchStatus(prev =>
           prev.includes('...') ? 'در حال جستجو' : prev + '.',
@@ -537,109 +451,102 @@ const sendToMap = (item, neighborhoodName = null) => {
               },
             );
 
-            console.log(
-              'Search result------------:',
-              // JSON.stringify(response.data, null, 2),
-              JSON.stringify(response.data, null, 2),
-            );
+            console.log('Search result:', JSON.stringify(response.data, null, 2));
             clearTimeout(loadingTimeoutRef.current);
             clearInterval(progressIntervalRef.current);
 
-            if (!response.data || !Array.isArray(response.data)) {
+            if (!response.data) {
               throw new Error('پاسخ نامعتبر از سرور دریافت شد');
             }
 
-            const categoriesWithNeighborhoods = response.data;
+            const data = response.data;
 
-            // Extract all unique neighborhood names (for general display/filtering)
-            const allNeighborhoods =
-              categoriesWithNeighborhoods.length > 0
-                ? [
-                    ...new Set(
-                      categoriesWithNeighborhoods.flatMap(c =>
-                        c.neighborhoods.map(n => n.name),
+            // ✅ Check if we have the new structure (with categories and neighborhoods)
+            const hasNewStructure = data.categories !== undefined || data.neighborhoods !== undefined;
+            
+            let categoriesWithNeighborhoods = [];
+            let neighborhoodResults = [];
+            
+            if (hasNewStructure) {
+              // ✅ NEW STRUCTURE: { categories: [], neighborhoods: [] }
+              categoriesWithNeighborhoods = data.categories || [];
+              neighborhoodResults = data.neighborhoods || [];
+              
+              // Store neighborhood results for display
+              set_search_neighborhoods(neighborhoodResults.map(n => n.name));
+            } else {
+              // ✅ OLD STRUCTURE: Direct array of categories
+              categoriesWithNeighborhoods = Array.isArray(data) ? data : [];
+              
+              // Extract all unique neighborhood names from categories
+              const allNeighborhoods =
+                categoriesWithNeighborhoods.length > 0
+                  ? [
+                      ...new Set(
+                        categoriesWithNeighborhoods.flatMap(c =>
+                          c.neighborhoods?.map(n => n.name) || []
+                        ),
                       ),
-                    ),
-                  ]
-                : [];
+                    ]
+                  : [];
+              set_search_neighborhoods(allNeighborhoods);
+            }
 
-            set_search_neighborhoods(allNeighborhoods);
-
-            // Process each category with its neighborhoods
-            const displayItems = categoriesWithNeighborhoods.map(
-              (categoryData, index) => {
-                const categoryName = categoryData.category_name;
-                const category_array = categoryData.category;
-                const neighborhoods = categoryData.neighborhoods;
+            // Process categories
+            let displayItems = [];
+            if (categoriesWithNeighborhoods.length > 0) {
+              displayItems = categoriesWithNeighborhoods.map((categoryData, index) => {
+                const categoryName = categoryData.category_name || categoryData.name;
+                const category_array = categoryData.category_array || categoryData.category;
+                const neighborhoods = categoryData.neighborhoods || [];
 
                 return {
                   id: `category-${index}-${Date.now()}`,
                   category: categoryName,
                   category_array: category_array,
-                  // neighborhoods: neighborhoods.map(n => n.name),
-                  // neighborhoods: neighborhoods.map(n => n.name),
-                  neighborhoods: neighborhoods, // Keep the full objects
+                  neighborhoods: neighborhoods,
                   propertyCounts: neighborhoods.reduce((acc, curr) => {
-                    acc[curr.name] = curr.property_count;
+                    acc[curr.name] = curr.property_count || 0;
                     return acc;
                   }, {}),
-                  filters: {
-                    category_name: categoryName,
-                    // Add other filters if needed
-                  },
                   chips: neighborhoods
-                    .filter(n => n.property_count > 0)
+                    .filter(n => (n.property_count || 0) > 0)
                     .slice(0, 5)
                     .map(n => ({
                       label: `${n.name} (${n.property_count})`,
                       value: n.name,
                     })),
-                  isEmpty: neighborhoods.every(n => n.property_count === 0),
+                  isEmpty: neighborhoods.every(n => (n.property_count || 0) === 0),
                   isPrimary: index === 0,
                 };
-              },
-            );
-
-            // Fallback for no categories
-            if (displayItems.length === 0) {
-              displayItems.push({
-                id: 'default-category',
-                category: '',
-                neighborhoods: [],
-                propertyCounts: {},
-                filters: {},
-                chips: [],
-                isEmpty: true,
-                isPrimary: true,
               });
             }
 
             setProperties(displayItems);
 
-            // Update search status
-            const statusText =
-              categoriesWithNeighborhoods.length > 0
-                ? `دسته‌بندی‌ها: ${categoriesWithNeighborhoods
-                    .map(c => c.category_name)
-                    .join('، ')} در ${currentCity.title}`
-                : `جستجوی عمومی در ${currentCity.title}`;
-
+            // ✅ Update search status
+            let statusText = '';
+            if (displayItems.length > 0 && neighborhoodResults.length > 0) {
+              statusText = `${displayItems.length} دسته‌بندی و ${neighborhoodResults.length} محله یافت شد`;
+            } else if (displayItems.length > 0) {
+              statusText = `${displayItems.length} دسته‌بندی یافت شد`;
+            } else if (neighborhoodResults.length > 0) {
+              statusText = `${neighborhoodResults.length} محله یافت شد`;
+            } else {
+              statusText = `جستجوی "${searchQuery}" در ${currentCity.title} نتیجه‌ای نداشت`;
+            }
             setSearchStatus(statusText);
 
-            if (isManualSearch) {
-              if (displayItems.some(item => !item.isEmpty)) {
-                handleFirstResult(displayItems[0]);
-              } else {
+            // ✅ Show alert if no results
+            if (displayItems.length === 0 && neighborhoodResults.length === 0) {
+              if (isManualSearch) {
                 Alert.alert(
                   'نتیجه‌ای یافت نشد',
-                  categoriesWithNeighborhoods.length > 0
-                    ? `جستجوی شما برای ${categoriesWithNeighborhoods
-                        .map(c => c.category_name)
-                        .join(' یا ')} در ${currentCity.title} نتیجه‌ای نداشت`
-                    : `جستجوی شما در ${currentCity.title} نتیجه‌ای نداشت`,
+                  `جستجوی "${searchQuery}" در ${currentCity.title} نتیجه‌ای نداشت`,
                 );
               }
             }
+
           } catch (error) {
             console.error('Search error:', error);
             Alert.alert('خطا', 'خطایی در دریافت اطلاعات رخ داده است');
@@ -701,6 +608,42 @@ const sendToMap = (item, neighborhoodName = null) => {
     }
   };
 
+  // ✅ NEW: Render neighborhood results section
+  const renderNeighborhoodResults = () => {
+    if (!search_neighborhoods || search_neighborhoods.length === 0) return null;
+
+    return (
+      <View style={styles.neighborhoodSection}>
+        <Text style={styles.sectionTitle}>
+          محله‌های مرتبط با "{searchQuery}" در {currentCity?.title || ''}:
+        </Text>
+        <View style={styles.neighborhoodChipsContainer}>
+          {search_neighborhoods.slice(0, 10).map((neighborhoodName, index) => (
+            <TouchableOpacity
+              key={`neighborhood-result-${index}`}
+              style={styles.neighborhoodResultChip}
+              onPress={() => sendToMap(null, neighborhoodName)}
+            >
+              <Text style={styles.neighborhoodResultText}>
+                {neighborhoodName}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          {search_neighborhoods.length > 10 && (
+            <TouchableOpacity
+              style={[styles.neighborhoodResultChip, styles.showMoreChip]}
+              onPress={() => setShowAllNeighborhoods(true)}
+            >
+              <Text style={styles.neighborhoodResultText}>
+                +{search_neighborhoods.length - 10} مورد دیگر
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  };
+
   // Render functions
   const renderTabContent = () => {
     switch (activeTab) {
@@ -717,15 +660,15 @@ const sendToMap = (item, neighborhoodName = null) => {
               <FlatList
                 data={properties}
                 keyExtractor={item => item.id}
+                // ListHeaderComponent={renderNeighborhoodResults}
                 renderItem={({item}) => (
                   <View style={styles.categoryContainer}>
                     <TouchableOpacity
                       style={styles.categoryHeader}
-                      onPress={() =>
-                        sendToMap(item)
-                      }>
+                      onPress={() => sendToMap(item)}
+                    >
                       <Text style={styles.categoryTitle}>
-                        {item.category} در {currentCity.title}
+                        {item.category} در {currentCity?.title || ''}
                         <Text style={styles.itemCount}>
                           {` (${Object.values(item.propertyCounts).reduce(
                             (sum, count) => sum + count,
@@ -735,7 +678,8 @@ const sendToMap = (item, neighborhoodName = null) => {
                       </Text>
                       <TouchableOpacity
                         style={{flexDirection: 'row', alignItems: 'center'}}
-                        onPress={() => sendToMap(item)}>
+                        onPress={() => sendToMap(item)}
+                      >
                         <Text style={styles.seeAllText}>همه موارد</Text>
                         <Icon name="chevron-back" size={20} color="#666" />
                       </TouchableOpacity>
@@ -758,8 +702,7 @@ const sendToMap = (item, neighborhoodName = null) => {
                               propertyCount > 0 && styles.hasPropertiesChip,
                             ]}
                             onPress={() => sendToMap(item, neighborhood.name)}
-                            // disabled={propertyCount === 0}
-                            >
+                          >
                             <Text style={styles.neighborhoodText}>
                               {neighborhood.name}
                               {propertyCount > 0 && (
@@ -777,7 +720,8 @@ const sendToMap = (item, neighborhoodName = null) => {
                       !showAllNeighborhoods && (
                         <TouchableOpacity
                           style={styles.showMoreButton}
-                          onPress={() => setShowAllNeighborhoods(true)}>
+                          onPress={() => setShowAllNeighborhoods(true)}
+                        >
                           <Text style={styles.showMoreText}>
                             نمایش همه محلات ({item.neighborhoods.length - 10}{' '}
                             مورد دیگر)
@@ -787,9 +731,8 @@ const sendToMap = (item, neighborhoodName = null) => {
                   </View>
                 )}
                 ListEmptyComponent={
-                  !loading && (
+                  !loading && search_neighborhoods.length === 0 && (
                     <View style={{alignItems: 'center', padding: 5}}>
-                      {/* Search History Chips */}
                       {searchHistory.length > 0 && (
                         <>
                           <Text style={styles.historyTitle}>
@@ -800,14 +743,8 @@ const sendToMap = (item, neighborhoodName = null) => {
                               <TouchableOpacity
                                 key={`history-${index}`}
                                 style={styles.historyChip}
-                                // onPress={() => {
-                                //   setSearchQuery(historyItem); 
-                                //   setLastHintPressed(historyItem);
-                                // }}
-
                                 onPress={() => handleHintPress(historyItem)}
-                                
-                                >
+                              >
                                 <Text style={styles.historyText}>
                                   {historyItem}
                                 </Text>
@@ -833,7 +770,6 @@ const sendToMap = (item, neighborhoodName = null) => {
                         </>
                       )}
 
-                      {/* Default Hints */}
                       <Text style={styles.hintsTitle}>
                         پیشنهادهایی برای جستجو:
                       </Text>
@@ -842,7 +778,8 @@ const sendToMap = (item, neighborhoodName = null) => {
                           <TouchableOpacity
                             key={`hint-${index}`}
                             style={styles.hintChip}
-                            onPress={() => handleHintPress(hint)}>
+                            onPress={() => handleHintPress(hint)}
+                          >
                             <Text style={styles.hintText}>{hint}</Text>
                           </TouchableOpacity>
                         ))}
@@ -858,7 +795,6 @@ const sendToMap = (item, neighborhoodName = null) => {
       case 'agents':
         return (
           <View style={styles.tabContent}>
-            {/* <Text style={styles.statusText}>{searchStatus}</Text>  */}
             {loadingAgents ? (
               <ActivityIndicator
                 size="large"
@@ -924,8 +860,8 @@ const sendToMap = (item, neighborhoodName = null) => {
     setShowAllNeighborhoods(false);
     setProperties([]);
     setSearchQuery('');
+    set_search_neighborhoods([]);
     setShowModal(true);
-
     tryToAutoFocus();
   };
 
@@ -935,7 +871,6 @@ const sendToMap = (item, neighborhoodName = null) => {
         <CitySelector
           handleCitySelect={city => {
             setShowAllNeighborhoods(false);
-            // ADD: Call the parent handler when city is selected
             if (onCitySelect) {
               onCitySelect(city);
             }
@@ -944,11 +879,13 @@ const sendToMap = (item, neighborhoodName = null) => {
 
         <Pressable
           style={styles.fakesearchContainer}
-          onPress={() => set_modal_active(true)}>
+          onPress={() => set_modal_active(true)}
+        >
           {searchQuery ? (
             <Animated.Text
               style={[styles.fakeSearchText, {opacity: 1}]}
-              numberOfLines={1}>
+              numberOfLines={1}
+            >
               {getCurrentSuggestion()}
             </Animated.Text>
           ) : (
@@ -960,7 +897,8 @@ const sendToMap = (item, neighborhoodName = null) => {
                   opacity: opacityValue,
                 },
               ]}
-              numberOfLines={1}>
+              numberOfLines={1}
+            >
               {getCurrentSuggestion()}
             </Animated.Text>
           )}
@@ -979,13 +917,15 @@ const sendToMap = (item, neighborhoodName = null) => {
         visible={showModal}
         transparent
         animationType="slide"
-        onRequestClose={handleCloseModal}>
+        onRequestClose={handleCloseModal}
+      >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View style={styles.modalOverlay} />
         </TouchableWithoutFeedback>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{flex: 1}}>
+          style={{flex: 1}}
+        >
           <View style={styles.modalContainer}>
             <View style={styles.tabHeaderContainer}>
               <Pressable onPress={handleCloseModal} style={styles.arrowButton}>
@@ -1000,12 +940,14 @@ const sendToMap = (item, neighborhoodName = null) => {
                       activeTab === tabId && styles.activeTab,
                       pressed && {opacity: 0.8},
                     ]}
-                    onPress={() => handleTabPress(tabId)}>
+                    onPress={() => handleTabPress(tabId)}
+                  >
                     <Text
                       style={[
                         styles.tabText,
                         activeTab === tabId && styles.activeTabText,
-                      ]}>
+                      ]}
+                    >
                       {tabId === 'buySell'
                         ? 'املاک'
                         : tabId === 'agents'
@@ -1033,10 +975,8 @@ const sendToMap = (item, neighborhoodName = null) => {
               <View style={styles.citySelectorWrapper}>
                 <CitySelector
                   handleCitySelect={city => {
-                    // alert('city changed trigered in searchbars.js');
                     set_modal_active();
-                    setShowAllNeighborhoods(false); // Reset neighborhood display when city changes
-                    // ADD: Call the parent handler when city is selected
+                    setShowAllNeighborhoods(false);
                     if (onCitySelect) {
                       onCitySelect(city);
                     }
@@ -1057,9 +997,9 @@ const sendToMap = (item, neighborhoodName = null) => {
 
 const styles = StyleSheet.create({
   citySelectorWrapper: {
-    marginLeft: -10, // Space between input and city selector
-    marginRight: -4, // Compensate for internal padding
-    height: 30, // Match your search input height
+    marginLeft: -10,
+    marginRight: -4,
+    height: 30,
     justifyContent: 'center',
     margin: 10,
   },
@@ -1069,7 +1009,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 48,
     justifyContent: 'center',
-    minWidth: 60, // Ensure enough space for city name
+    minWidth: 60,
   },
   citySelectorContent: {
     flexDirection: 'row-reverse',
@@ -1082,7 +1022,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#334155',
     fontFamily: 'iransans',
-    maxWidth: 100, // Prevent too long city names
+    maxWidth: 100,
   },
   chevronIcon: {
     marginRight: 4,
@@ -1142,25 +1082,12 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingRight: 10,
     paddingTop: 8,
-    paddingBottom:8,
+    paddingBottom: 8,
     backgroundColor: 'white',
   },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-   
-  },
-  cityButton: {
-    marginLeft: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    maxWidth: 120,
-    height: 48,
-    justifyContent: 'center',
   },
   cityButton: {
     marginLeft: 8,
@@ -1179,15 +1106,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cityIcon: {
-    marginRight: 4, // Adjust spacing between icon and text
+    marginRight: 4,
   },
   cityText: {
     fontSize: 14,
     color: '#334155',
     textAlign: 'right',
     fontFamily: 'iransans',
-    includeFontPadding: false, // This helps with vertical alignment
-    textAlignVertical: 'center', // This helps with vertical alignment
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   searchContainer: {
     flexDirection: 'row-reverse',
@@ -1225,7 +1152,6 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 8,
-
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 1,
@@ -1343,7 +1269,6 @@ const styles = StyleSheet.create({
   },
   filterHeader: {
     fontSize: 16,
-    // fontWeight: 'bold',
     textAlign: 'right',
     marginBottom: 5,
     color: '#334155',
@@ -1385,7 +1310,7 @@ const styles = StyleSheet.create({
   },
 
   hasPropertiesChip: {
-    backgroundColor: '#e8f5e9', // Light green background for neighborhoods with properties
+    backgroundColor: '#e8f5e9',
   },
   showMoreButton: {
     padding: 10,
@@ -1393,59 +1318,101 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   showMoreText: {
-    color: '#2196f3', // Blue text
+    color: '#2196f3',
     fontSize: 14,
   },
 
   historyTitle: {
-  alignSelf: 'flex-end',
-  marginBottom: 8,
-  fontSize: 14,
-  color: '#64748b',
-},
-historyContainer: {
-  flexDirection: 'row-reverse',
-  flexWrap: 'wrap',
-  marginBottom: 16,
-  alignSelf: 'flex-end',
-},
-historyChip: {
-  flexDirection: 'row-reverse',
-  alignItems: 'center',
-  backgroundColor: '#e2e8f0',
-  paddingHorizontal: 12,
-  paddingVertical: 8,
-  borderRadius: 16,
-  margin: 4,
-},
-historyText: {
-  color: '#334155',
-  fontSize: 14,
-  marginLeft: 8,
-},
-hintsTitle: {
-  alignSelf: 'flex-end',
-  marginBottom: 8,
-  fontSize: 14,
-  color: '#64748b',
-  textAlign:'right'
-},
-hintsContainer: {
-  flexDirection: 'row-reverse',
-  flexWrap: 'wrap',
-  alignSelf: 'flex-start',
-},
-hintChip: {
-  backgroundColor: '#969291ff',
-  paddingHorizontal: 12,
-  paddingVertical: 8,
-  borderRadius: 16,
-  margin: 4,
-},
-hintText: {
-  color: '#fff',
-  fontSize: 14,
-},
+    alignSelf: 'flex-end',
+    marginBottom: 8,
+    fontSize: 14,
+    color: '#64748b',
+  },
+  historyContainer: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    marginBottom: 16,
+    alignSelf: 'flex-end',
+  },
+  historyChip: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    backgroundColor: '#e2e8f0',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    margin: 4,
+  },
+  historyText: {
+    color: '#334155',
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  hintsTitle: {
+    alignSelf: 'flex-end',
+    marginBottom: 8,
+    fontSize: 14,
+    color: '#64748b',
+    textAlign: 'right',
+  },
+  hintsContainer: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
+  },
+  hintChip: {
+    backgroundColor: '#969291ff',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    margin: 4,
+  },
+  hintText: {
+    color: '#fff',
+    fontSize: 14,
+  },
+
+  // ✅ New styles for neighborhood results section
+  neighborhoodSection: {
+    marginBottom: 16,
+    padding: 12,
+    backgroundColor: '#f8fafc',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontFamily: 'iransans',
+    color: '#334155',
+    marginBottom: 10,
+    textAlign: 'right',
+  },
+  neighborhoodChipsContainer: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+  },
+  neighborhoodResultChip: {
+    backgroundColor: '#b92a31',
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginLeft: 8,
+    marginBottom: 8,
+  },
+  neighborhoodResultText: {
+    fontFamily: 'iransans',
+    fontSize: 14,
+    color: '#fff',
+  },
+  showMoreChip: {
+    backgroundColor: '#6c757d',
+  },
+  seeAllText: {
+    color: '#666',
+    fontSize: 13,
+    fontFamily: 'iransans',
+  },
 });
 
 export default SearchBars;

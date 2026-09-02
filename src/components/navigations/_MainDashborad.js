@@ -1,4 +1,3 @@
-// // src/components/MainDashboard.js (updated)
 // import React, { useState, useEffect, useRef } from 'react';
 // import {
 //   View,
@@ -18,7 +17,7 @@
 
 // // Import screens
 // import Search from '../Search';
-// import MainMap from '../map/MainMap';
+// // import MainMap from '../map/MainMap';
 // import NewWorker from '../worker/NewWorker';
 // import AiHub from '../ai/AiHub';
 // import Base from '../Base';
@@ -55,7 +54,7 @@
 //     const titles = {
 //       'املاک من': 'املاک من',
 //       'جستجو': 'جستجو',
-//       'دستیار هوشمند': 'هوشمند',
+//       'دستیار هوشمند': 'ابزار',
 //       'جدید': 'جدید',
 //       'پسندها': 'پسندها'
 //     };
@@ -172,7 +171,7 @@
 // const MainDashboard = () => {
 //   const [isAuthenticated, setIsAuthenticated] = useState(false);
 //   const [isLoading, setIsLoading] = useState(true);
-//   const [initialRoute] = useState('جستجو'); // Set the desired first tab
+//   const [initialRoute] = useState('جستجو');
 
 //   useEffect(() => {
 //     const checkAuthToken = async () => {
@@ -188,8 +187,6 @@
 //     checkAuthToken();
 //   }, []);
 
- 
-
 //   if (isLoading) {
 //     return (
 //       <View style={styles.loadingScreen}>
@@ -200,19 +197,14 @@
 
 //   return (
 //     <View style={styles.mainContainer}>
-//       {/* Note: To properly handle back button tab navigation, 
-//           you need to use a navigation ref. The above useEffect shows the setup.
-//           You would dispatch a navigation action to switch tabs. */}
 //       <Tab.Navigator
 //         tabBar={(props) => <GlassTabBar {...props} />}
 //         screenOptions={{ 
 //           headerShown: false,
 //         }}
-//         initialRouteName={initialRoute} // Start on the Search tab
-//         backBehavior="order" // Tabs have an order, back navigates in that order
+//         initialRouteName={initialRoute}
+//         backBehavior="order"
 //       >
-//         {/* IMPORTANT: Reorder screens. The first Tab.Screen here will be the "first" tab.
-//             We want "جستجو" (Search) to be first in the navigation order. */}
 //         <Tab.Screen 
 //           name="جستجو" 
 //           component={createScreenWithPadding(Search)} 
@@ -222,15 +214,12 @@
 //           name="پسندها" 
 //           component={createScreenWithPadding(Liked)}  
 //         />
-// <Tab.Screen 
-//   name="جدید" 
-//   component={isAuthenticated ? NewWorker : Rlogin}
-//   options={{ 
-//     unmountOnBlur: true,
-//     tabBarStyle: { display: 'none' },
-//     tabBarVisible: false,
-//   }} 
-// />
+//         {/* ==================== NewWorker حذف شد ==================== */}
+//         {/* <Tab.Screen 
+//           name="جدید" 
+//           component={isAuthenticated ? NewWorker : Rlogin}
+//           options={{ unmountOnBlur: true }} 
+//         /> */}
 //         <Tab.Screen
 //           name="دستیار هوشمند"
 //           component={createScreenWithPadding(AiHub)}
@@ -351,16 +340,13 @@
 //     shadowRadius: 4,
 //     elevation: 4,
 //   },
-//   // --- CORRECTED TAB TITLE STYLES ---
 //   tabTitle: {
 //     fontSize: 10,
-//     // REMOVED: fontFamily: 'Shabnam', // This font might not be loaded, causing the text to not appear
 //     color: '#424244ff',
 //     marginTop: 2,
 //     textAlign: 'center',
 //     includeFontPadding: false,
-//     // Ensure text is visible
-//     textShadowColor: 'rgba(255, 255, 255, 0.8)', // Optional: adds slight background for readability
+//     textShadowColor: 'rgba(255, 255, 255, 0.8)',
 //     textShadowOffset: { width: 0.5, height: 0.5 },
 //     textShadowRadius: 1,
 //   },
@@ -375,9 +361,24 @@
 
 
 
-// with log mute problem 
 
-// src/components/MainDashboard.js
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+////to do : the glassy version ///////////
+
+
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -397,7 +398,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Import screens
 import Search from '../Search';
-import MainMap from '../map/MainMap';
+// import MainMap from '../map/MainMap';
 import NewWorker from '../worker/NewWorker';
 import AiHub from '../ai/AiHub';
 import Base from '../Base';
@@ -434,7 +435,7 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
     const titles = {
       'املاک من': 'املاک من',
       'جستجو': 'جستجو',
-      'دستیار هوشمند': 'هوشمند',
+      'دستیار هوشمند': 'ابزار',
       'جدید': 'جدید',
       'پسندها': 'پسندها'
     };
@@ -446,7 +447,7 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
     const currentRoute = state.routes[state.index];
     if (tabLayouts[currentRoute.key]) {
       const { x, width } = tabLayouts[currentRoute.key];
-      const toValue = x + (width / 2) - 25; // Center the indicator
+      const toValue = x + (width / 2) - 25;
       
       Animated.spring(indicatorPosition, {
         toValue,
@@ -470,7 +471,6 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
     const { x, width } = event.nativeEvent.layout;
     tabLayouts[routeKey] = { x, width };
     
-    // Update indicator position if this is the active tab
     if (state.routes[state.index].key === routeKey) {
       const toValue = x + (width / 2) - 25;
       indicatorPosition.setValue(toValue);
@@ -480,10 +480,8 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
   return (
     <View style={styles.footerContainer}>
       <View style={styles.outerMetalShell}>
-        {/* Glass layer with gradient */}
         <View style={styles.glassLayer} />
         
-        {/* Active indicator with animation */}
         <Animated.View 
           style={[
             styles.activeIndicator,
@@ -493,7 +491,6 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
           <View style={styles.indicatorGlow} />
         </Animated.View>
 
-        {/* Tabs */}
         <View style={styles.tabsContainer}>
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
@@ -531,7 +528,6 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
                       color={isFocused ? '#fff' : '#424244ff'}
                     />
                   </View>
-                  {/* Tab Title */}
                   <Text style={[
                     styles.tabTitle,
                     isFocused && styles.activeTabTitle
@@ -594,12 +590,6 @@ const MainDashboard = () => {
           name="پسندها" 
           component={createScreenWithPadding(Liked)}  
         />
-        {/* ==================== NewWorker حذف شد ==================== */}
-        {/* <Tab.Screen 
-          name="جدید" 
-          component={isAuthenticated ? NewWorker : Rlogin}
-          options={{ unmountOnBlur: true }} 
-        /> */}
         <Tab.Screen
           name="دستیار هوشمند"
           component={createScreenWithPadding(AiHub)}
@@ -618,11 +608,12 @@ const MainDashboard = () => {
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: 'transparent', // ✅ Fully transparent
   },
   screenContainer: {
     flex: 1,
-    paddingBottom: 80,
+    paddingBottom: 0, // ✅ No bottom padding
+    backgroundColor: 'transparent', // ✅ Fully transparent
   },
   loadingScreen: { 
     flex: 1, 
@@ -637,13 +628,14 @@ const styles = StyleSheet.create({
     right: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'transparent',
   },
   outerMetalShell: {
     width: '100%',
     height: 70,
     borderRadius: 35,
     overflow: 'hidden',
-    backgroundColor: 'rgba(254, 254, 254, 0.7)',
+    backgroundColor: 'rgba(254, 254, 254, 1)',
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.7)',
     shadowColor: '#000',
