@@ -164,7 +164,7 @@ export default function AIAssistantHub({navigation}) {
       if (token == null) {
         navigation.navigate('Rlogin');
       } else {
-        navigation.navigate('RDashborad');
+        navigation.navigate('Dashboard');
       }
     });
   }

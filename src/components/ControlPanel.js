@@ -85,7 +85,7 @@ const ControlPanel = ({navigation}) => {
       if (token == null) {
         navigation.navigate('Rlogin');
       } else {
-        navigation.navigate('Dashboard');
+        navigation.navigate('Setting'); 
         // TODO: have to go to real estate dashborad but for testing right now
         // i use Base for the purpose of testing
       }
@@ -127,10 +127,10 @@ const ControlPanel = ({navigation}) => {
                 textAlign: 'center',
               }}>
               <View
-                style={{height: 50, alignItems: 'center', textAlign: 'center'}}>
+                style={{height: 50, alignItems: 'center', textAlign: 'center',margin:20}}>
                 <Icon
                   large
-                  style={{fontSize: 60, color: 'white'}}
+                  style={{fontSize: 50, color: 'white'}}
                   name="md-person"
                 />
               </View>
@@ -141,7 +141,7 @@ const ControlPanel = ({navigation}) => {
                   marginTop: 15,
                   fontFamily: 'IRAN Sans',
                 }}>
-                لطفا وارد شوید
+                  پروفایل 
               </Text>
             </View>
           </TouchableOpacity>
@@ -717,7 +717,7 @@ const ControlPanel = ({navigation}) => {
         <ImageBackground
           style={styles.headerBackground}
           source={require('./assets/red-wall.jpg')}>
-          {renderProfileData()}
+          {renderProfileData()} 
         </ImageBackground>
 
         <VStack space={0} alignItems="center">

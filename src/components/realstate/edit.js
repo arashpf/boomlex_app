@@ -99,7 +99,14 @@ const Edit = ({ route, navigation }) => {
           AsyncStorage.setItem('profile_complete', 'true');
           setLoading(false);
           // navigation.navigate('Base');
-          navigation.navigate('پروفایل');
+          
+
+         
+
+          navigation.reset({
+            index: 2,
+            routes: [{ name: "Base" }, { name: "Dashboard" },{name: 'Setting'}],
+          });
           
 
         })

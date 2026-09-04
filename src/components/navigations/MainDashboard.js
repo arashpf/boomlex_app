@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import {
   View,
   Text,
@@ -17,7 +17,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Import screens
 import Search from '../Search';
-// import MainMap from '../map/MainMap';
 import NewWorker from '../worker/NewWorker';
 import AiHub from '../ai/AiHub';
 import Base from '../Base';
@@ -35,13 +34,15 @@ if (Platform.OS === 'android') {
 const Tab = createBottomTabNavigator();
 const { width, height } = Dimensions.get('window');
 
-// Create wrapped components with bottom padding
+// ============ FIX: Use memo to prevent unnecessary re-renders ============
 const createScreenWithPadding = (Component) => {
-  return (props) => (
+  const WrappedComponent = memo((props) => (
     <View style={styles.screenContainer}>
       <Component {...props} />
     </View>
-  );
+  ));
+  WrappedComponent.displayName = `Wrapped(${Component.displayName || Component.name || 'Component'})`;
+  return WrappedComponent;
 };
 
 const GlassTabBar = ({ state, descriptors, navigation }) => {
@@ -66,7 +67,7 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
     const currentRoute = state.routes[state.index];
     if (tabLayouts[currentRoute.key]) {
       const { x, width } = tabLayouts[currentRoute.key];
-      const toValue = x + (width / 2) - 25; // Center the indicator
+      const toValue = x + (width / 2) - 25;
       
       Animated.spring(indicatorPosition, {
         toValue,
@@ -78,9 +79,7 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
   }, [state.index]);
 
   const handleTabPress = (index, route) => {
-    const { options } = descriptors[route.key];
     const isFocused = state.index === index;
-
     if (!isFocused) {
       navigation.navigate(route.name);
     }
@@ -90,7 +89,6 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
     const { x, width } = event.nativeEvent.layout;
     tabLayouts[routeKey] = { x, width };
     
-    // Update indicator position if this is the active tab
     if (state.routes[state.index].key === routeKey) {
       const toValue = x + (width / 2) - 25;
       indicatorPosition.setValue(toValue);
@@ -100,10 +98,8 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
   return (
     <View style={styles.footerContainer}>
       <View style={styles.outerMetalShell}>
-        {/* Glass layer with gradient */}
         <View style={styles.glassLayer} />
         
-        {/* Active indicator with animation */}
         <Animated.View 
           style={[
             styles.activeIndicator,
@@ -113,10 +109,8 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
           <View style={styles.indicatorGlow} />
         </Animated.View>
 
-        {/* Tabs */}
         <View style={styles.tabsContainer}>
           {state.routes.map((route, index) => {
-            const { options } = descriptors[route.key];
             const isFocused = state.index === index;
 
             let iconName;
@@ -151,7 +145,6 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
                       color={isFocused ? '#fff' : '#424244ff'}
                     />
                   </View>
-                  {/* Tab Title */}
                   <Text style={[
                     styles.tabTitle,
                     isFocused && styles.activeTabTitle
@@ -167,6 +160,12 @@ const GlassTabBar = ({ state, descriptors, navigation }) => {
     </View>
   );
 };
+
+// ============ FIX: Memoize the wrapped components ============
+const WrappedSearch = React.memo(createScreenWithPadding(Search));
+const WrappedLiked = React.memo(createScreenWithPadding(Liked));
+const WrappedAiHub = React.memo(createScreenWithPadding(AiHub));
+const WrappedControlPanel = React.memo(createScreenWithPadding(ControlPanel));
 
 const MainDashboard = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -201,34 +200,27 @@ const MainDashboard = () => {
         tabBar={(props) => <GlassTabBar {...props} />}
         screenOptions={{ 
           headerShown: false,
+          // ============ FIX: Prevent unmounting ============
+          unmountOnBlur: false,
         }}
         initialRouteName={initialRoute}
         backBehavior="order"
       >
         <Tab.Screen 
           name="جستجو" 
-          component={createScreenWithPadding(Search)} 
-          options={{ unmountOnBlur: true }} 
+          component={WrappedSearch}
         />
         <Tab.Screen 
           name="پسندها" 
-          component={createScreenWithPadding(Liked)}  
+          component={WrappedLiked}
         />
-        {/* ==================== NewWorker حذف شد ==================== */}
-        {/* <Tab.Screen 
-          name="جدید" 
-          component={isAuthenticated ? NewWorker : Rlogin}
-          options={{ unmountOnBlur: true }} 
-        /> */}
         <Tab.Screen
           name="دستیار هوشمند"
-          component={createScreenWithPadding(AiHub)}
-          options={{ unmountOnBlur: true }}
+          component={WrappedAiHub}
         />
         <Tab.Screen 
           name="املاک من" 
-          component={createScreenWithPadding(ControlPanel)} 
-          options={{ unmountOnBlur: true }} 
+          component={WrappedControlPanel}
         />
       </Tab.Navigator>
     </View>

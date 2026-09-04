@@ -60,6 +60,23 @@ const CitySelector = ({handleCitySelect}) => {
     return () => clearTimeout(timer);
   }, [showModal, searchQuery]);
 
+  // const fetchCities = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await axios.get('https://api.ajur.app/api/search-cities', {
+  //       params: { title: searchQuery || '' },
+  //       timeout: 5000
+  //     });
+      
+  //     setCities(response.data?.items || getDefaultCities());
+  //   } catch (error) {
+  //     console.error('Error fetching cities:', error);
+  //     setCities(getDefaultCities());
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const fetchCities = async () => {
     try {
       setLoading(true);
@@ -68,14 +85,16 @@ const CitySelector = ({handleCitySelect}) => {
         timeout: 5000
       });
       
-      setCities(response.data?.items || getDefaultCities());
+      setCities(response.data?.items || []);
     } catch (error) {
       console.error('Error fetching cities:', error);
-      setCities(getDefaultCities());
+      setCities([]); // Set empty array instead of default cities
     } finally {
       setLoading(false);
     }
   };
+  
+  // You can remove the getDefaultCities function entirely since it's no longer used
 
   const getDefaultCities = () => [
     {id: 1, title: 'تهران'},

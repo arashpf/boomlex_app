@@ -7,13 +7,15 @@ import {
   StyleSheet,
   Text,
   StatusBar,
-  FlatList
+  FlatList,
+  SafeAreaView,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Spinner from 'react-native-spinkit';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useCallback } from 'react';
+import Icon from 'react-native-vector-icons/Ionicons';
 import WorkerCard from '../cards/WorkerCard';
 
 const Liked = (props) => {
@@ -26,6 +28,10 @@ const Liked = (props) => {
 
   const searchOnFiles = () => {
     navigation.navigate('جستجو');
+  };
+
+  const goBack = () => {
+    navigation.goBack();
   };
 
   useFocusEffect(
@@ -91,42 +97,121 @@ const Liked = (props) => {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor="#b92a31" />
       
+      {/* ============ HEADER ============ */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={goBack} style={styles.backButton}>
+          <Icon name="chevron-back" size={28} color="#333" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>پسندها</Text>
+        <View style={styles.headerRight} />
+      </View>
+
       {noPost ? (
-        renderEmptyComponent()
+        <ScrollView 
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}
+        >
+          {renderEmptyComponent()}
+        </ScrollView>
       ) : (
         <FlatList
           data={data}
           renderItem={renderItem}
           keyExtractor={item => item.id.toString()}
           contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            // Refresh logic here
+            AsyncStorage.getItem('favorited').then((existingProducts) => {
+              let newProduct = JSON.parse(existingProducts) || [];
+              axios({
+                method: 'get',
+                url: 'https://api.ajur.app/api/history-workers',
+                params: { workers_holder: newProduct },
+              })
+              .then(function (response) {
+                setData(response.data);
+                setNoPost(response.data.length === 0);
+                setRefreshing(false);
+              })
+              .catch(function (error) {
+                console.error('Error fetching data:', error);
+                setRefreshing(false);
+              });
+            });
+          }}
+          ListEmptyComponent={renderEmptyComponent}
         />
       )}
-    </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
   container: {
     flexGrow: 1,
+    backgroundColor: '#f5f5f5',
   },
   list: {
-    margin: 0
+    paddingBottom: 20,
+    backgroundColor: '#f5f5f5',
   },
   spinnerView: {
     flex: 1,
-    height: 430,
     justifyContent: 'center',
-    alignItems: 'center'
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  // ============ Header Styles ============
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: 'white',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  backButton: {
+    padding: 4,
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    fontFamily: 'iransans',
+    color: '#333',
+    flex: 1,
+    textAlign: 'center',
+  },
+  headerRight: {
+    width: 44,
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 30,
-    marginTop: 20
+    marginTop: 20,
+    backgroundColor: '#f5f5f5',
   },
   emptyImage: {
     width: 100,
@@ -139,7 +224,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 10,
-    color: '#333'
+    color: '#333',
   },
   emptyText: {
     fontFamily: 'iransans',
@@ -147,20 +232,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 24,
     color: '#666',
-    marginBottom: 20
+    marginBottom: 20,
   },
   searchButton: {
     backgroundColor: '#b92a31',
     paddingVertical: 12,
     paddingHorizontal: 30,
     borderRadius: 5,
-    marginTop: 20
+    marginTop: 20,
   },
   buttonText: {
     color: 'white',
     fontFamily: 'iransans',
-    fontSize: 16
-  }
+    fontSize: 16,
+  },
 });
 
 export default Liked;

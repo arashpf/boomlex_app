@@ -492,8 +492,34 @@ const NewWorker = ({ route, navigation }) => {
     }
   }, [noImageVerified]);
 
-  useEffect(() => {
-    const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+  // useEffect(() => {
+  //   const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+  //     // If edit mode, just go back without any dialog
+  //     if (isEditMode) {
+  //       navigation.goBack();
+  //       return true;
+  //     }
+      
+  //     // If draft mode (new property or draft), show the close modal
+  //     if (!isEditMode) {
+  //       setShowCloseModal(true);
+  //       return true;
+  //     }
+      
+  //     // Default: don't handle back press (let system handle it)
+  //     return false;
+  //   });
+  
+  //   return () => backHandler.remove();
+  // }, [isEditMode, navigation]);
+
+// ============ BackHandler with proper cleanup and focus management ============
+useEffect(() => {
+  let backHandler = null;
+  
+  // Only add the back handler when the screen is focused
+  if (isFocused) {
+    backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
       // If edit mode, just go back without any dialog
       if (isEditMode) {
         navigation.goBack();
@@ -509,11 +535,15 @@ const NewWorker = ({ route, navigation }) => {
       // Default: don't handle back press (let system handle it)
       return false;
     });
-  
-    return () => backHandler.remove();
-  }, [isEditMode, navigation]);
+  }
 
-
+  // Clean up the event listener when component unmounts or loses focus
+  return () => {
+    if (backHandler) {
+      backHandler.remove();
+    }
+  };
+}, [isFocused, isEditMode, navigation]);
 
 
 
@@ -1207,7 +1237,20 @@ const handleSetMainImage = useCallback(async (image) => {
         const workerId = finalized?.id || draftId;
         await submitLocation(token, workerId, address);
         finishUpload();
-        navigation.navigate('SingleUpgrade', { worker_id: workerId });
+
+        navigation.reset({
+          index: 2,  // ← Active route is at index 2 (SingleUpgrade)
+          routes: [
+            { name: "Base" },
+            { name: "Dashboard" },
+            { 
+              name: 'SingleUpgrade', 
+              params: { worker_id: workerId } 
+            }
+          ],
+        });
+
+        // navigation.navigate('SingleUpgrade', { worker_id: workerId });
         return;
       }
   

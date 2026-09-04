@@ -40,11 +40,25 @@ import Spinner from 'react-native-spinkit';
 import NetInfo from '@react-native-community/netinfo';
 import {filterApi} from './filter/services/filterApi';
 
+// ============ NEW: Loading Skeleton Component ============
+const LoadingSkeleton = () => (
+  <View style={styles.skeletonContainer}>
+    <View style={styles.skeletonHeader}>
+      <View style={styles.skeletonSearchBar} />
+    </View>
+    <View style={styles.skeletonCard} />
+    <View style={styles.skeletonCard} />
+    <View style={styles.skeletonCard} />
+    <View style={styles.skeletonCard} />
+    <View style={styles.skeletonCard} />
+  </View>
+);
+
 const Search = ({navigation, route}) => {
   const [loading, set_loading] = useState(true);
   const [loadingWorkers, setLoadingWorkers] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [isApplyingSearchFilter, setIsApplyingSearchFilter] = useState(false); // ✅ NEW
+  const [isApplyingSearchFilter, setIsApplyingSearchFilter] = useState(false);
   const [userInitialLat, set_userInitialLat] = useState(null);
   const [userInitialLong, set_userInitialLong] = useState(null);
   const [title1, set_title1] = useState('');
@@ -195,13 +209,11 @@ const Search = ({navigation, route}) => {
     }
   }, [sub_cats, route?.params?.searchParams]);
 
-  // ✅ UPDATED: handleSearchResultSelect with loading state
   const handleSearchResultSelect = searchData => {
     console.log('Search result selected:', searchData);
 
     const {category, categoryName, neighborhood, city} = searchData;
 
-    // ✅ Show loading indicator
     setIsApplyingSearchFilter(true);
     setLoadingWorkers(true);
 
@@ -255,7 +267,6 @@ const Search = ({navigation, route}) => {
         } else {
           console.log('No matching category found for:', categoryName);
           
-          // ✅ If only neighborhood, apply just the neighborhood
           if (neighborhood && filterComponentRef.current) {
             const neighborhoodToSet = {
               id: neighborhood.id,
@@ -275,7 +286,6 @@ const Search = ({navigation, route}) => {
         console.error('Error applying search filter:', error);
         ToastAndroid.show('خطا در اعمال فیلتر', ToastAndroid.SHORT);
       } finally {
-        // ✅ Hide loading indicator
         setIsApplyingSearchFilter(false);
         setLoadingWorkers(false);
       }
@@ -778,25 +788,23 @@ const Search = ({navigation, route}) => {
     }
   };
 
+  // ============ MODIFIED: Main useEffect - loads data after UI renders ============
   useEffect(() => {
+    // ✅ Load data after a small delay so UI renders first
+    const timer = setTimeout(() => {
+      loadData();
+    }, 50);
+
     const interval = setInterval(() => {
       NetInfo.fetch().then(s => {
         set_net_connect_status(s.isConnected);
-        if (!s.isConnected) {
-          ToastAndroid.showWithGravityAndOffset(
-            'اتصال اینترنت را بررسی کنید',
-            ToastAndroid.SHORT,
-            ToastAndroid.CENTER,
-            25,
-            50,
-          );
-        }
       });
     }, 5000);
 
-    loadData();
-
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleMainCategoryPress = (type, title) => {
@@ -974,12 +982,9 @@ const Search = ({navigation, route}) => {
       );
     }
 
+    // ============ MODIFIED: Show Skeleton instead of Spinner ============
     if (loading) {
-      return (
-        <View style={styles.spinnerView}>
-          <Spinner isVisible size={30} type="Circle" color="#b92a31" />
-        </View>
-      );
+      return <LoadingSkeleton />;
     }
 
     return (
@@ -1106,9 +1111,11 @@ const Search = ({navigation, route}) => {
               
               <View style={styles.promotionalContainer}>
                 <Text style={styles.promotionalText}>
-                  با فیلترهای انتخاب شده ملکی در
-                    { selectedCity ? selectedCity.title : 'شهر' } 
-                    روی آجر یافت نشد 
+                 {' با فیلترهای انتخاب شده ملکی در '}
+                    { selectedCity ? selectedCity.title : ' شهر ' } 
+
+                    {' روی آجر یافت نشد  '}
+                    
                 </Text>
                 
                 <TouchableOpacity 
@@ -1119,27 +1126,30 @@ const Search = ({navigation, route}) => {
                     setNormalFields([]);
                     setTickFields([]);
                     setPredefineFields([]);
+                    setSelectedCategory(null);
+                    setFilteredWorkers([]);
+                    setSpecialItem(null);
                     
                     if (filterComponentRef.current) {
                       filterComponentRef.current.clearNeighborhoods && filterComponentRef.current.clearNeighborhoods();
+                      if (filterComponentRef.current.handleResetAll) {
+                        filterComponentRef.current.handleResetAll();
+                      }
                     }
                     
-                    if (selectedCategory && filterComponentRef.current) {
-                      filterComponentRef.current.refreshData && filterComponentRef.current.refreshData(1);
-                    } else {
-                      setFilteredWorkers(initialWorkers);
-                      setPagination({
-                        current_page: 1,
-                        total_count: initialWorkers?.length || 0,
-                        has_next: false,
-                        total_pages: 0,
-                        per_page: 10
-                      });
-                      const newSpecialItem = getRandomSpecialItem(initialWorkers);
-                      setSpecialItem(newSpecialItem);
+                    setPagination({
+                      current_page: 1,
+                      total_count: 0,
+                      has_next: false,
+                      total_pages: 0,
+                      per_page: 10
+                    });
+                    
+                    if (userInitialLat && userInitialLong) {
+                      loadInitialWorkers(userInitialLat, userInitialLong);
                     }
                     
-                    ToastAndroid.show('فیلترها به جز دسته‌بندی حذف شدند', ToastAndroid.SHORT);
+                    ToastAndroid.show('همه فیلترها حذف شدند', ToastAndroid.SHORT);
                   }}
                 >
                   <Text style={styles.promoButtonText}>حذف فیلترهای فعلی</Text>
@@ -1516,6 +1526,27 @@ const styles = StyleSheet.create({
   },
   resultsListContainer: {
     flex: 1,
+  },
+  // ============ NEW: Skeleton Styles ============
+  skeletonContainer: {
+    flex: 1,
+    padding: 16,
+    backgroundColor: '#f5f5f5',
+  },
+  skeletonHeader: {
+    marginBottom: 16,
+  },
+  skeletonSearchBar: {
+    height: 44,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 22,
+    marginBottom: 8,
+  },
+  skeletonCard: {
+    height: 120,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 12,
+    marginBottom: 12,
   },
 });
 

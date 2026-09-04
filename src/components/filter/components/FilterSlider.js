@@ -330,6 +330,9 @@ const FilterSlider = ({
           return null;
         }).filter(Boolean)}
 
+        {/* Neighborhood Chip */}
+        {renderNeighborhoodChip()}
+
         {/* ALL FIELD CHIPS */}
         {renderAllFieldChips()}
 
@@ -354,8 +357,7 @@ const FilterSlider = ({
           </TouchableOpacity>
         ))}
 
-        {/* Neighborhood Chip */}
-        {renderNeighborhoodChip()}
+        
 
         {/* Selected Category */}
         {selectedCategory && (

@@ -54,7 +54,7 @@ const History = (props) => {
 
 
 
-        <Text>هنوز آگهی ای را ندیده اید</Text>
+        <Text>هنوز ملکی ای را ندیده اید</Text>
 
 
      </View>

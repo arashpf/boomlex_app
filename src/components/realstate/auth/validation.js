@@ -133,7 +133,7 @@ const Validation = ({ route, navigation }) => {
 
         navigation.reset({
           index: 1,
-          routes: [{ name: "Base" }, { name: "Dashborad" }],
+          routes: [{ name: "Base" }, { name: "Dashboard" }],
         });
       } else if (response.data.status === "useless") {
         showToast("کد وارد شده منقضی شده است", "warning");

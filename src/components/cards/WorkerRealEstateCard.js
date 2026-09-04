@@ -178,6 +178,7 @@ const WorkerRealEstateCard = ({
       case '1': return {text: 'تایید شده', color: '#4CAF50'};
       case '2': return {text: 'در انتظار تایید', color: '#FF9800'};
       case '3': return {text: 'نیاز به تغییرات', color: '#F44336'};
+      case '4': return {text: 'رد شده', color: 'red'};
       default: return {text: 'نامشخص', color: '#9E9E9E'};
     }
   };

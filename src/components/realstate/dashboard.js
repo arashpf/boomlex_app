@@ -118,6 +118,9 @@ const Dashboard = ({ navigation }) => {
         : [];
 
       setAllData(workers);
+
+      console.log('-----------   log user data   --------------');
+      console.log(JSON.stringify(workers));
       setSubcategories(categories);
       setNoPost(workers.length === 0);
     } catch (error) {
@@ -181,6 +184,10 @@ const Dashboard = ({ navigation }) => {
 
       case 'expired':
         result = result.filter(item => String(item.status) === '5');
+        break;
+
+        case 'disaproved':
+        result = result.filter(item => String(item.status) === '4');
         break;
 
       case 'pending':
@@ -258,6 +265,10 @@ const Dashboard = ({ navigation }) => {
 
       expired: allData.filter(
         worker => String(worker.status) === '5',
+      ).length,
+
+      disaproved: allData.filter(
+        worker => String(worker.status) === '4',
       ).length,
 
       pending: allData.filter(
@@ -340,49 +351,59 @@ const Dashboard = ({ navigation }) => {
     }
   }, [selectedItems]);
 
+  // ============ MODIFIED: Modern Flat Statistics Cards ============
   const renderStatisticsCards = useMemo(() => {
     const items = [
       {
         type: 'all',
-        title: 'همه آگهی‌ها',
+        title: 'همه',
         color: '#1976d2',
-        icon: 'apps-outline',
         count: counts.all,
+        bgColor: '#e3f2fd',
       },
       {
         type: 'special',
         title: 'ویژه',
         color: '#8e24aa',
-        icon: 'star-outline',
         count: counts.special,
+        bgColor: '#f3e5f5',
       },
       {
         type: 'urgent',
         title: 'فوری',
         color: '#f57c00',
-        icon: 'flash-outline',
         count: counts.urgent,
+        bgColor: '#fff3e0',
       },
       {
         type: 'expired',
-        title: 'منقضی شده',
+        title: 'منقضی',
         color: '#d32f2f',
-        icon: 'close-circle-outline',
         count: counts.expired,
+        bgColor: '#ffebee',
+      },
+      {
+        type: 'disaproved',
+        title: 'رد شده',
+        color: '#c62828',
+        count: counts.disaproved,
+        bgColor: '#fce4ec',
       },
       {
         type: 'pending',
         title: 'در انتظار',
         color: '#ed6c02',
-        icon: 'time-outline',
         count: counts.pending,
+        bgColor: '#fff8e1',
       },
     ];
 
-    const cardWidth = (screenWidth - 40) / 5;
-
     return (
-      <View style={styles.statsWrapper}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.statsScrollView}
+        contentContainerStyle={styles.statsContent}>
         {items.map(item => {
           const isActive = selectedFilter === item.type;
 
@@ -391,47 +412,24 @@ const Dashboard = ({ navigation }) => {
               key={item.type}
               style={[
                 styles.statCard,
-                { width: cardWidth },
+                { backgroundColor: item.bgColor },
                 isActive && styles.statCardActive,
               ]}
               onPress={() => handleFilterChange(item.type)}
-              activeOpacity={0.8}>
-              <View
-                style={[
-                  styles.statIconContainer,
-                  { backgroundColor: `${item.color}15` },
-                ]}>
-                <Icon
-                  name={item.icon}
-                  size={22}
-                  color={item.color}
-                />
-              </View>
-
-              <Text
-                style={[
-                  styles.statCount,
-                  { color: item.color },
-                ]}>
+              activeOpacity={0.7}>
+              <Text style={[styles.statCount, { color: item.color }]}>
                 {item.count}
               </Text>
-
-              <Text style={styles.statTitle}>
+              <Text style={[styles.statTitle, { color: item.color }]}>
                 {item.title}
               </Text>
-
               {isActive && (
-                <View
-                  style={[
-                    styles.activeIndicator,
-                    { backgroundColor: item.color },
-                  ]}
-                />
+                <View style={[styles.activeIndicator, { backgroundColor: item.color }]} />
               )}
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
     );
   }, [counts, selectedFilter, handleFilterChange]);
 
@@ -552,7 +550,7 @@ const Dashboard = ({ navigation }) => {
           />
 
           <Text style={styles.emptyText}>
-            هیچ آگهی‌ای یافت نشد
+            هیچ ملکی یافت نشد
           </Text>
         </View>
       );
@@ -712,62 +710,53 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  statsWrapper: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
+  // ============ MODIFIED: Statistics Styles ============
+  statsScrollView: {
     marginTop: 60,
     marginBottom: 8,
   },
+  statsContent: {
+    paddingHorizontal: 12,
+    gap: 8,
+  },
   statCard: {
-    position: 'relative',
+    minWidth: 64,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    backgroundColor: '#fff',
-    borderRadius: 16,
+    justifyContent: 'center',
+    marginRight: 8,
+    position: 'relative',
+  },
+  statCardActive: {
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  statCardActive: {
-    backgroundColor: '#fff',
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  statIconContainer: {
-    width: 40,
-    height: 40,
-    marginBottom: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 20,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   statCount: {
-    marginBottom: 2,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
+    fontFamily: 'iransans',
   },
   statTitle: {
-    fontSize: 13,
-    color: '#666',
-    textAlign: 'center',
+    fontSize: 12,
     fontFamily: 'iransans',
+    marginTop: 2,
   },
   activeIndicator: {
     position: 'absolute',
-    right: 0,
     bottom: 0,
     left: 0,
+    right: 0,
     height: 3,
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
   },
   categoriesContainer: {
     marginTop: 10,
