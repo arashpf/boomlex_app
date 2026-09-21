@@ -289,7 +289,7 @@ const UpdateModal = () => {
             </TouchableOpacity>
 
             {/* Myket */}
-            <TouchableOpacity
+            {/* <TouchableOpacity
               onPress={() => Linking.openURL(updateInfo.links.myket)}
               style={{ alignItems: "center", width: 70 }}
             >
@@ -312,7 +312,7 @@ const UpdateModal = () => {
                 />
               </View>
               <Text style={{ fontSize: 13, color: "#000" }}>مایکت</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
             {/* Direct */}
             <TouchableOpacity
