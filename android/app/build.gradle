@@ -308,6 +308,19 @@ android {
                 "IS_NEW_ARCHITECTURE_ENABLED",
                 isNewArchitectureEnabled().toString()
         )
+
+        // -----------------------------------------------------------------
+        // Myket manifest placeholders — defined here so BOTH flavors can
+        // resolve them. The Myket SDK adds a src/debug/AndroidManifest.xml
+        // that references ${marketApplicationId}, ${marketBindAddress}, and
+        // ${marketPermission}. Without these values in defaultConfig, the
+        // bazaarDebug build fails with "Manifest merger failed".
+        // -----------------------------------------------------------------
+        manifestPlaceholders = [
+            marketApplicationId: "ir.mservices.market",
+            marketBindAddress  : "ir.mservices.market.InAppBillingService.BIND",
+            marketPermission   : "ir.mservices.market.BILLING"
+        ]
     }
 
     // ---------------------------------------------------------------
@@ -322,16 +335,12 @@ android {
             buildConfigField "String", "MARKET_NAME", "\"bazaar\""
         }
 
-       myket {
-    dimension "market"
-    applicationId "com.Ajour"
-    buildConfigField "String", "MARKET_NAME", "\"myket\""
-    manifestPlaceholders = [
-        marketApplicationId: "ir.mservices.market",
-        marketBindAddress  : "ir.mservices.market.InAppBillingService.BIND",
-        marketPermission   : "ir.mservices.market.BILLING"
-    ]
-}
+        myket {
+            dimension "market"
+            applicationId "com.Ajour"
+            buildConfigField "String", "MARKET_NAME", "\"myket\""
+            // manifestPlaceholders are inherited from defaultConfig
+        }
     }
 
     signingConfigs {
