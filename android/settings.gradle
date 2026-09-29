@@ -1,24 +1,22 @@
 rootProject.name = 'Ajour'
 
+apply from: file('./market-compatibility.gradle')
+
+println "===== [settings.gradle] LOADED ====="
+
 apply from: file("../node_modules/@react-native-community/cli-platform-android/native_modules.gradle")
 applyNativeModulesSettingsGradle(settings)
 
 include ':app'
+println "===== [settings.gradle] :app included ====="
 
-// ---------------------------------------------------------------
-// Market-specific SDKs (manual include — autolinking is disabled
-// for these two packages in react-native.config.js)
-//
-// NOTE: Project names below must exactly match the names used in
-// android/app/build.gradle's dependencies block:
-//   bazaarImplementation project(':cafebazaar-react-native-poolakey')
-//   myketImplementation project(':iab-myket-reactnative')
-// ---------------------------------------------------------------
 include ':cafebazaar-react-native-poolakey'
 project(':cafebazaar-react-native-poolakey').projectDir = new File(rootProject.projectDir, '../node_modules/@cafebazaar/react-native-poolakey/android')
+println "===== [settings.gradle] :cafebazaar-react-native-poolakey included ====="
 
 include ':iab-myket-reactnative'
 project(':iab-myket-reactnative').projectDir = new File(rootProject.projectDir, '../node_modules/iab-myket-reactnative/android')
+println "===== [settings.gradle] :iab-myket-reactnative included ====="
 
 if (settings.hasProperty("newArchEnabled") && settings.newArchEnabled == "true") {
     include(":ReactAndroid")
@@ -26,3 +24,5 @@ if (settings.hasProperty("newArchEnabled") && settings.newArchEnabled == "true")
     include(":ReactAndroid:hermes-engine")
     project(":ReactAndroid:hermes-engine").projectDir = file('../node_modules/react-native/ReactAndroid/hermes-engine')
 }
+
+println "===== [settings.gradle] ALL DONE ====="
