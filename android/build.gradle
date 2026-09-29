@@ -7,8 +7,7 @@ buildscript {
 
         // Kotlin version used by autolinked third-party modules.
         // Without this, modules like @cafebazaar/react-native-poolakey
-        // fail to configure because they read rootProject.ext.kotlinVersion
-        // and there is no fallback.
+        // fail to configure because they read rootProject.ext.kotlinVersion.
         kotlinVersion = "1.8.0"
 
         // Force older Google Play Services compatible with RN 0.70

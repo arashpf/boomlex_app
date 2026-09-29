@@ -1,6 +1,6 @@
 rootProject.name = 'Ajour'
 
-apply from: file('./market-compatibility.gradle')
+
 
 println "===== [settings.gradle] LOADED ====="
 
