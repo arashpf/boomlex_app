@@ -231,6 +231,16 @@ subprojects {
             force "com.google.android.gms:play-services-basement:18.1.0"
             force "com.google.android.gms:play-services-tasks:18.0.2"
             force "com.google.android.gms:play-services-location:21.0.1"
+
+            // --- Kotlin stdlib coherence ---
+            // Some dependencies (Myket IAB, newer RN modules) request Kotlin 2.0.x,
+            // but AGP 7.4.2's D8 cannot dex Kotlin 2.0 bytecode. Force 1.8.22,
+            // which is compatible with the Kotlin Gradle plugin 1.8.0 declared above.
+            force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
+            force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
+            force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
+            force "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22"
+            force "org.jetbrains.kotlin:kotlin-reflect:1.8.22"
         }
     }
 }
