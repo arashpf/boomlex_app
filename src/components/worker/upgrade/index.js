@@ -14,6 +14,7 @@ import {
 // REMOVED: import { useBazaar } from '@cafebazaar/react-native-poolakey';
 // ADDED:
 import { useBilling } from '../../../services/billing';
+import { MARKET, IS_BAZAAR, IS_MYKET } from '../../../config/market'; 
 import axios from 'axios';
 import FastImage from 'react-native-fast-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,11 +24,20 @@ const { width } = Dimensions.get('window');
 const SingleUpgrade = ({ route, navigation }) => {
   const { worker_id } = route.params;
 
+     // TEMP DEBUG — remove after we fix the crash
+     console.log(
+      '🔍 [SingleUpgrade] MARKET =', MARKET,
+      '| IS_BAZAAR =', IS_BAZAAR,
+      '| IS_MYKET =', IS_MYKET,
+      '| billing.marketName =', billing?.marketName
+    );
   // REMOVED: const RSA_KEY = '...';
   // REMOVED: const bazaar = useBazaar(RSA_KEY);
   // ADDED:
   const billing = useBilling();
 
+
+ 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [worker, setWorker] = useState(null);
