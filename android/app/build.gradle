@@ -318,19 +318,14 @@ android {
     productFlavors {
         bazaar {
             dimension "market"
-            // Keep your original package name for Bazaar
             applicationId "com.Ajour"
-            // Bazaar-specific marker available in Java/Kotlin via BuildConfig
             buildConfigField "String", "MARKET_NAME", "\"bazaar\""
         }
 
         myket {
             dimension "market"
-            // ⚠️ This MUST match the package name you reserved in the Myket panel
             applicationId "com.Ajour.myket"
-            // Myket-specific marker
             buildConfigField "String", "MARKET_NAME", "\"myket\""
-            // Myket billing manifest placeholders
             manifestPlaceholders = [
                 marketApplicationId: "ir.mservices.market",
                 marketBindAddress  : "ir.mservices.market.InAppBillingService.BIND",
@@ -436,13 +431,13 @@ dependencies {
     // ---------------------------------------------------------------
     // Market-specific SDKs
     // ---------------------------------------------------------------
-    // Poolakey is auto-linked (it's already in package.json), so we
-    // exclude it from the myket flavor to avoid duplicate native classes.
-    myketImplementation project(path: ':@cafebazaar_react-native-poolakey', configuration: 'default') {
-        exclude group: 'com.android.support'
-    }
+    // Bazaar SDK (Poolakey) — only in the bazaar flavor.
+    // NOTE: Autolinking must be disabled in react-native.config.js
+    // for '@cafebazaar/react-native-poolakey', otherwise it will be
+    // linked into ALL flavors and cause duplicate-class errors.
+    bazaarImplementation project(':@cafebazaar_react-native-poolakey')
 
-    // Myket IAB — only included in the myket flavor.
+    // Myket IAB — only in the myket flavor.
     // Uncomment after running: npm install iab-myket-reactnative
     // myketImplementation project(':iab-myket-reactnative')
 }
