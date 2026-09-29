@@ -51,18 +51,41 @@ jobs:
       - name: Clean Gradle cache (TEMPORARY)
         run: rm -rf ~/.gradle/caches
 
-      # Build APK
-      - name: Build Debug APK
+      # ---------------------------------------------------------------
+      # Build Bazaar Debug APK
+      # ---------------------------------------------------------------
+      - name: Build Bazaar Debug APK
         working-directory: android
         run: |
-          ./gradlew assembleDebug \
+          ./gradlew assembleBazaarDebug \
             --no-daemon \
             --stacktrace \
             --warning-mode all
 
-      # Upload output
-      - name: Upload Debug APK
+      # ---------------------------------------------------------------
+      # Build Myket Debug APK
+      # ---------------------------------------------------------------
+      - name: Build Myket Debug APK
+        working-directory: android
+        run: |
+          ./gradlew assembleMyketDebug \
+            --no-daemon \
+            --stacktrace \
+            --warning-mode all
+
+      # ---------------------------------------------------------------
+      # Upload artifacts (flavor-specific paths)
+      # ---------------------------------------------------------------
+      - name: Upload Bazaar Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: bazaar-debug
+          path: android/app/build/outputs/apk/bazaar/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Myket Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: myket-debug
+          path: android/app/build/outputs/apk/myket/debug/*.apk
+          if-no-files-found: error
