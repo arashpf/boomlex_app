@@ -2,35 +2,12 @@ apply plugin: "com.android.application"
 apply plugin: "com.google.gms.google-services"
 apply plugin: "kotlin-android"
 
-// -----------------------------------------------------------------
-// Flavor compatibility rule.
-//
-// :app declares flavorDimension "market" with values "bazaar" and
-// "myket". Third-party libraries (react-native-screens, firebase,
-// appcenter, async-storage, etc.) do NOT declare any "market" flavor.
-// Without this rule, Gradle 7.x fails to resolve bazaarDebugCompileClasspath
-// with:
-//
-//   "cannot choose between variants of project :react-native-screens
-//    ... Doesn't say anything about
-//    com.android.build.api.attributes.ProductFlavor:market"
-//
-// The rule is registered on every configuration of this project, so it
-// applies to both bazaarDebug and myketDebug. Because it's at the top
-// level of app/build.gradle (after apply plugin: "com.android.application"),
-// AGP is already on the classpath, so ProductFlavorAttr resolves correctly.
-// -----------------------------------------------------------------
-configurations.all {
-    attributesSchema {
-        attribute(com.android.build.api.attributes.ProductFlavorAttr) {
-            compatibilityRules.add { details ->
-                if (details.producerValue == null) {
-                    details.compatible()
-                }
-            }
-        }
-    }
-}
+// Custom plugin (defined in android/buildSrc/) that registers a
+// compatibility rule for the 'market' flavor dimension. Without it,
+// Gradle 7.x cannot resolve bazaarDebugCompileClasspath because
+// third-party libraries (react-native-screens, firebase, appcenter, etc.)
+// don't declare a 'market' flavor.
+apply plugin: MarketFlavorPlugin
 
 repositories {
     google()
