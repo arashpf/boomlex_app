@@ -431,15 +431,11 @@ dependencies {
     // ---------------------------------------------------------------
     // Market-specific SDKs
     // ---------------------------------------------------------------
-    // Bazaar SDK (Poolakey) — only in the bazaar flavor.
-    // NOTE: Autolinking must be disabled in react-native.config.js
-    // for '@cafebazaar/react-native-poolakey', otherwise it will be
-    // linked into ALL flavors and cause duplicate-class errors.
+    // Bazaar SDK (Poolakey) — only in the bazaar flavor
     bazaarImplementation project(':@cafebazaar_react-native-poolakey')
 
-    // Myket IAB — only in the myket flavor.
-    // Uncomment after running: npm install iab-myket-reactnative
-    // myketImplementation project(':iab-myket-reactnative')
+    // Myket IAB — only in the myket flavor
+    myketImplementation project(':iab-myket-reactnative')
 }
 
 apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle")
