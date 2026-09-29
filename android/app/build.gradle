@@ -227,8 +227,8 @@ dependencies {
     // The project names below MUST match the names used in
     // settings.gradle exactly.
     // ---------------------------------------------------------------
-    bazaarImplementation project(':cafebazaar-react-native-poolakey')
-    myketImplementation project(':iab-myket-reactnative')
+    bazaarImplementation(project(path: ':cafebazaar-react-native-poolakey', configuration: 'default'))
+myketImplementation(project(path: ':iab-myket-reactnative', configuration: 'default'))
 }
 
 // -----------------------------------------------------------------
