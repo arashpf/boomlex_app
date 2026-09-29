@@ -1,69 +1,4 @@
-# name: Android Release Build
-
-# on:
-#   push:
-#     branches: [ main ]
-#   workflow_dispatch:
-
-# jobs:
-#   build-android-release:
-#     runs-on: ubuntu-latest
-
-#     steps:
-#       - name: Checkout repository
-#         uses: actions/checkout@v4
-
-#       - name: Setup Node.js
-#         uses: actions/setup-node@v4
-#         with:
-#           node-version: 18
-#           cache: npm
-
-#       - name: Install npm dependencies
-#         run: npm install --force
-
-#       - name: Fix React Native Android CLI version
-#         run: |
-#           npm uninstall @react-native-community/cli-platform-android -force
-#           npm install @react-native-community/cli-platform-android@10.1.1 --save-exact --force
-
-#       - name: Setup JDK 17
-#         uses: actions/setup-java@v4
-#         with:
-#           distribution: temurin
-#           java-version: 17
-#           cache: gradle
-
-#       - name: Setup Android SDK
-#         uses: android-actions/setup-android@v3
-
-#       - name: Make Gradlew executable
-#         run: chmod +x android/gradlew
-
-#       - name: Clean Gradle cache
-#         run: rm -rf ~/.gradle/caches
-
-#       - name: Set up signing key
-#         env:
-#           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-#         run: |
-#           echo $SIGNING_KEYSTORE_BASE64 | base64 -d > android/app/my-upload-key.keystore
-
-#       - name: Build Release APK
-#         working-directory: android
-#         run: |
-#           ./gradlew assembleRelease \
-#             --no-daemon \
-#             --stacktrace \
-#             --warning-mode all
-
-#       - name: Upload Release APK
-#         uses: actions/upload-artifact@v4
-#         with:
-#           name: app-release
-#           path: android/app/build/outputs/apk/release/app-release.apk
-
-name: Android Release Build
+name: Android Builds
 
 on:
   push:
@@ -71,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-android-release:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
@@ -100,7 +35,7 @@ jobs:
           cache: gradle
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
 
       - name: Make Gradlew executable
         run: chmod +x android/gradlew
@@ -130,18 +65,79 @@ jobs:
           echo "✅ Bundle generated"
           ls -la android/app/src/main/assets/
 
-      - name: Build Release APK
+      # ---------------------------------------------------------------
+      # Build Bazaar (Bazaar flavor)
+      # ---------------------------------------------------------------
+      - name: Build Bazaar Release APK
         working-directory: android
         run: |
-          echo "🔨 Building Release APK..."
-          ./gradlew assembleRelease \
+          echo "🔨 Building Bazaar Release APK..."
+          ./gradlew assembleBazaarRelease \
             --no-daemon \
             --stacktrace \
             --warning-mode all
-          echo "✅ Build complete"
+          echo "✅ Bazaar release build complete"
 
-      - name: Upload Release APK
+      - name: Build Bazaar Debug APK
+        working-directory: android
+        run: |
+          echo "🔨 Building Bazaar Debug APK..."
+          ./gradlew assembleBazaarDebug \
+            --no-daemon \
+            --stacktrace \
+            --warning-mode all
+          echo "✅ Bazaar debug build complete"
+
+      # ---------------------------------------------------------------
+      # Build Myket (Myket flavor)
+      # ---------------------------------------------------------------
+      - name: Build Myket Release APK
+        working-directory: android
+        run: |
+          echo "🔨 Building Myket Release APK..."
+          ./gradlew assembleMyketRelease \
+            --no-daemon \
+            --stacktrace \
+            --warning-mode all
+          echo "✅ Myket release build complete"
+
+      - name: Build Myket Debug APK
+        working-directory: android
+        run: |
+          echo "🔨 Building Myket Debug APK..."
+          ./gradlew assembleMyketDebug \
+            --no-daemon \
+            --stacktrace \
+            --warning-mode all
+          echo "✅ Myket debug build complete"
+
+      # ---------------------------------------------------------------
+      # Upload all APKs
+      # ---------------------------------------------------------------
+      - name: Upload Bazaar Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: bazaar-release
+          path: android/app/build/outputs/apk/bazaar/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload Bazaar Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bazaar-debug
+          path: android/app/build/outputs/apk/bazaar/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Myket Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: myket-release
+          path: android/app/build/outputs/apk/myket/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload Myket Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: myket-debug
+          path: android/app/build/outputs/apk/myket/debug/*.apk
+          if-no-files-found: error
