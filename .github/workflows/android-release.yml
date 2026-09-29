@@ -35,7 +35,7 @@ jobs:
           cache: gradle
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Make Gradlew executable
         run: chmod +x android/gradlew
@@ -115,21 +115,21 @@ jobs:
       # Upload all APKs
       # ---------------------------------------------------------------
       - name: Upload Bazaar Release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@
         with:
           name: bazaar-release
           path: android/app/build/outputs/apk/bazaar/release/*.apk
           if-no-files-found: error
 
       - name: Upload Bazaar Debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@
         with:
           name: bazaar-debug
           path: android/app/build/outputs/apk/bazaar/debug/*.apk
           if-no-files-found: error
 
       - name: Upload Myket Release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@
         with:
           name: myket-release
           path: android/app/build/outputs/apk/myket/release/*.apk
