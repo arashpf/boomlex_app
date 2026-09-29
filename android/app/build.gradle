@@ -219,18 +219,24 @@ dependencies {
 
     // ---------------------------------------------------------------
     // Market-specific SDKs
-    // ---------------------------------------------------------------
+    //
     // Autolinking is disabled for these two packages in
     // react-native.config.js. They are manually included in
     // settings.gradle and wired per-flavor here.
     //
-    // Only the correct SDK ends up in each flavor's classpath, so
-    // there is no duplicate IInAppBillingService to resolve.
+    // The project names below MUST match the names used in
+    // settings.gradle exactly.
     // ---------------------------------------------------------------
-    bazaarImplementation project(':@cafebazaar_react-native-poolakey')
+    bazaarImplementation project(':cafebazaar-react-native-poolakey')
     myketImplementation project(':iab-myket-reactnative')
 }
 
+// -----------------------------------------------------------------
+// Native modules autolinking
+//
+// Keep this AFTER the flavor-specific dependencies above so that
+// Gradle has already registered the billing projects.
+// -----------------------------------------------------------------
 apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle")
 applyNativeModulesAppBuildGradle(project)
 

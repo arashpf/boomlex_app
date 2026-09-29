@@ -8,9 +8,14 @@ include ':app'
 // ---------------------------------------------------------------
 // Market-specific SDKs (manual include — autolinking is disabled
 // for these two packages in react-native.config.js)
+//
+// NOTE: Project names below must exactly match the names used in
+// android/app/build.gradle's dependencies block:
+//   bazaarImplementation project(':cafebazaar-react-native-poolakey')
+//   myketImplementation project(':iab-myket-reactnative')
 // ---------------------------------------------------------------
-include ':@cafebazaar_react-native-poolakey'
-project(':@cafebazaar_react-native-poolakey').projectDir = new File(rootProject.projectDir, '../node_modules/@cafebazaar/react-native-poolakey/android')
+include ':cafebazaar-react-native-poolakey'
+project(':cafebazaar-react-native-poolakey').projectDir = new File(rootProject.projectDir, '../node_modules/@cafebazaar/react-native-poolakey/android')
 
 include ':iab-myket-reactnative'
 project(':iab-myket-reactnative').projectDir = new File(rootProject.projectDir, '../node_modules/iab-myket-reactnative/android')
