@@ -322,16 +322,16 @@ android {
             buildConfigField "String", "MARKET_NAME", "\"bazaar\""
         }
 
-        myket {
-            dimension "market"
-            applicationId "com.Ajour.myket"
-            buildConfigField "String", "MARKET_NAME", "\"myket\""
-            manifestPlaceholders = [
-                marketApplicationId: "ir.mservices.market",
-                marketBindAddress  : "ir.mservices.market.InAppBillingService.BIND",
-                marketPermission   : "ir.mservices.market.BILLING"
-            ]
-        }
+       myket {
+    dimension "market"
+    applicationId "com.Ajour"
+    buildConfigField "String", "MARKET_NAME", "\"myket\""
+    manifestPlaceholders = [
+        marketApplicationId: "ir.mservices.market",
+        marketBindAddress  : "ir.mservices.market.InAppBillingService.BIND",
+        marketPermission   : "ir.mservices.market.BILLING"
+    ]
+}
     }
 
     signingConfigs {
