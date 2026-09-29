@@ -244,3 +244,17 @@ def isNewArchitectureEnabled() {
     return project.hasProperty("newArchEnabled") &&
             project.newArchEnabled == "true"
 }
+
+
+// TEMP DEBUG: print the Bazaar compile classpath
+tasks.whenTaskAdded { task ->
+    if (task.name == 'compileBazaarDebugJavaWithJavac') {
+        task.doFirst {
+            println "===== [app/build.gradle] Bazaar compile classpath ====="
+            configurations.bazaarDebugCompileClasspath.each { file ->
+                println "  -> ${file}"
+            }
+            println "===== [app/build.gradle] END classpath ====="
+        }
+    }
+}
