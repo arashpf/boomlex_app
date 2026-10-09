@@ -15,6 +15,7 @@ import { useBazaar } from '@cafebazaar/react-native-poolakey';
 import axios from 'axios';
 import FastImage from 'react-native-fast-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { trackEvent } from '../../../lib/analytics/track';
 
 const { width } = Dimensions.get('window');
 
@@ -243,18 +244,41 @@ const SingleUpgrade = ({ route, navigation }) => {
   // ---------------------------------------------------------------
   // Checkout
   // ---------------------------------------------------------------
+
+
   const handleCheckout = async () => {
     if (!selectedPlan || typeof selectedPlan.price !== 'number') {
       Alert.alert('خطا', 'لطفاً یک پلن معتبر انتخاب کنید.');
       return;
     }
-  
+
     if (purchasing) return;
     setPurchasing(true);
-  
+
+    // ─── Analytics: build the plan snapshot once ───
+    // Used by both purchase_attempt and purchase_outcome so they never
+    // diverge. Captured before any async work so the values can't shift.
+    const analyticsPlan = {
+      type: selectedPlan.type,
+      plan_id: selectedPlan.id,
+      days: selectedPlan.days ?? null,
+      calls: selectedPlan.calls ?? null,
+      price: selectedPlan.price,
+    };
+
+    // ─── Analytics: purchase_attempt ───
+    // Fires immediately on tap, before any gateway call.
+    trackEvent('purchase_attempt', {
+      worker_id,
+      plan: analyticsPlan,
+      total_price: totalPrice,
+      gateway: 'bazaar',
+      status: 'pending',
+    });
+
     try {
       const productSku = selectedPlan.bazaarSku;
-  
+
       // ---------------------------------------------------------------
       // مرحله ۱: خرید از بازار
       // ---------------------------------------------------------------
@@ -272,14 +296,56 @@ const SingleUpgrade = ({ route, navigation }) => {
         const lower = rawMsg.toLowerCase();
         console.log('❌ Purchase stage error:', rawMsg);
         console.log('❌ Full purchaseError:', purchaseError);
-  
+
         const isCancel =
           lower.includes('cancel') ||
           lower.includes('canceled') ||
           lower.includes('cancelled') ||
           lower.includes('user canceled') ||
           lower.includes('user cancelled');
-  
+
+        const errorCode = isCancel
+          ? 'user_cancelled'
+          : lower.includes('timeout')
+          ? 'timeout'
+          : 'unknown';
+
+        // ─── Analytics: purchase_outcome (failed) ───
+        trackEvent('purchase_outcome', {
+          worker_id,
+          plan: analyticsPlan,
+          total_price: totalPrice,
+          gateway: 'bazaar',
+          status: 'failed',
+          error_code: errorCode,
+        });
+
+        // ─── Server-side record: failed purchase in upgrade_payments ───
+        // Fire-and-forget. Never await this. If it fails, we still have
+        // the analytics_events row above.
+        axios
+          .post(
+            'https://api.ajur.app/api/bazar-purchase-failed',
+            {
+              worker_id,
+              plan: analyticsPlan,
+              total_price: totalPrice,
+              gateway: 'bazaar',
+              error_code: errorCode,
+            },
+            {
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${userToken}`,
+              },
+            }
+          )
+          .catch((e) => {
+            if (__DEV__) {
+              console.warn('[purchase] failed to log failure:', e?.message);
+            }
+          });
+
         if (isCancel) {
           Alert.alert(
             'لغو خرید',
@@ -296,11 +362,11 @@ const SingleUpgrade = ({ route, navigation }) => {
             'در صورت تکرار مشکل با پشتیبانی تماس بگیرید.'
           );
         }
-  
+
         setPurchasing(false);
         return;
       }
-  
+
       // ---------------------------------------------------------------
       // مرحله ۲: مصرف محصول (برای مصرف‌شدنی‌ها)
       // ---------------------------------------------------------------
@@ -323,8 +389,21 @@ const SingleUpgrade = ({ route, navigation }) => {
           console.error('Failed to store pending consume:', e);
         }
         // مصرف شکست خورد اما خرید موفق بود، ادامه می‌دهیم
+        //
+        // ─── Analytics: purchase_outcome (failed / consume_failed) ───
+        // This is a distinct failure from the payment — the payment
+        // succeeded, but consuming the SKU did not. We still proceed
+        // to the server call because the purchase token is valid.
+        trackEvent('purchase_outcome', {
+          worker_id,
+          plan: analyticsPlan,
+          total_price: totalPrice,
+          gateway: 'bazaar',
+          status: 'failed',
+          error_code: 'consume_failed',
+        });
       }
-  
+
       // ---------------------------------------------------------------
       // مرحله ۳: ارسال به سرور
       // ---------------------------------------------------------------
@@ -343,7 +422,7 @@ const SingleUpgrade = ({ route, navigation }) => {
         product_id: purchaseResult.productId,
         package_name: purchaseResult.packageName || 'com.ajur.app',
       };
-  
+
       let res;
       try {
         res = await axios.post(
@@ -360,7 +439,7 @@ const SingleUpgrade = ({ route, navigation }) => {
       } catch (serverError) {
         console.error('❌ Server error:', serverError);
         console.error('❌ Server response:', serverError?.response?.data);
-  
+
         // ذخیره برای تلاش مجدد
         try {
           await AsyncStorage.setItem(
@@ -370,7 +449,17 @@ const SingleUpgrade = ({ route, navigation }) => {
         } catch (e) {
           console.error('Failed to store pending purchase:', e);
         }
-  
+
+        // ─── Analytics: purchase_outcome (failed / server_rejected) ───
+        trackEvent('purchase_outcome', {
+          worker_id,
+          plan: analyticsPlan,
+          total_price: totalPrice,
+          gateway: 'bazaar',
+          status: 'failed',
+          error_code: 'server_rejected',
+        });
+
         const status = serverError?.response?.status;
         if (status === 401) {
           Alert.alert(
@@ -394,15 +483,26 @@ const SingleUpgrade = ({ route, navigation }) => {
             'لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.'
           );
         }
-  
+
         setPurchasing(false);
         return;
       }
-  
+
       // ---------------------------------------------------------------
       // مرحله ۴: بررسی پاسخ سرور
       // ---------------------------------------------------------------
       if (res?.data?.success) {
+        // ─── Analytics: purchase_outcome (completed) ───
+        trackEvent('purchase_outcome', {
+          worker_id,
+          plan: analyticsPlan,
+          total_price: totalPrice,
+          gateway: 'bazaar',
+          status: 'completed',
+          payment_id: res.data.data?.payment_id ?? null,
+          order_id: purchaseResult.orderId ?? null,
+        });
+
         Alert.alert('موفق', 'خرید با موفقیت انجام شد', [
           { text: 'باشه', onPress: () => navigation.replace('Dashboard') },
         ]);
@@ -416,7 +516,17 @@ const SingleUpgrade = ({ route, navigation }) => {
         } catch (e) {
           console.error('Failed to store pending purchase:', e);
         }
-  
+
+        // ─── Analytics: purchase_outcome (failed / server_success_false) ───
+        trackEvent('purchase_outcome', {
+          worker_id,
+          plan: analyticsPlan,
+          total_price: totalPrice,
+          gateway: 'bazaar',
+          status: 'failed',
+          error_code: 'server_success_false',
+        });
+
         Alert.alert(
           'متاسفانه پرداخت انجام نشد',
           'خرید شما ثبت شد اما تایید سرور انجام نشد.\nدر صورت کسر وجه، مبلغ به‌زودی بازگردانده می‌شود.'
@@ -425,6 +535,17 @@ const SingleUpgrade = ({ route, navigation }) => {
     } catch (err) {
       // هر خطای پیش‌بینی‌نشده
       console.error('❌ Unexpected error in handleCheckout:', err);
+
+      // ─── Analytics: purchase_outcome (failed / unknown) ───
+      trackEvent('purchase_outcome', {
+        worker_id,
+        plan: analyticsPlan,
+        total_price: totalPrice,
+        gateway: 'bazaar',
+        status: 'failed',
+        error_code: 'unknown',
+      });
+
       Alert.alert(
         'متاسفانه پرداخت انجام نشد',
         'خطای غیرمنتظره رخ داد. لطفاً دوباره تلاش کنید.'
@@ -433,6 +554,196 @@ const SingleUpgrade = ({ route, navigation }) => {
       setPurchasing(false);
     }
   };
+  // const handleCheckout = async () => {
+  //   if (!selectedPlan || typeof selectedPlan.price !== 'number') {
+  //     Alert.alert('خطا', 'لطفاً یک پلن معتبر انتخاب کنید.');
+  //     return;
+  //   }
+  
+  //   if (purchasing) return;
+  //   setPurchasing(true);
+  
+  //   try {
+  //     const productSku = selectedPlan.bazaarSku;
+  
+  //     // ---------------------------------------------------------------
+  //     // مرحله ۱: خرید از بازار
+  //     // ---------------------------------------------------------------
+  //     let purchaseResult;
+  //     try {
+  //       const purchasePromise = bazaar.purchaseProduct(productSku);
+  //       const timeoutPromise = new Promise((_, reject) =>
+  //         setTimeout(() => reject(new Error('PURCHASE_TIMEOUT')), 60000)
+  //       );
+  //       purchaseResult = await Promise.race([purchasePromise, timeoutPromise]);
+  //       console.log('✅ Purchase successful:', purchaseResult);
+  //     } catch (purchaseError) {
+  //       // کاربر خرید را لغو کرده یا بازار خطا داده
+  //       const rawMsg = (purchaseError?.message || '').toString();
+  //       const lower = rawMsg.toLowerCase();
+  //       console.log('❌ Purchase stage error:', rawMsg);
+  //       console.log('❌ Full purchaseError:', purchaseError);
+  
+  //       const isCancel =
+  //         lower.includes('cancel') ||
+  //         lower.includes('canceled') ||
+  //         lower.includes('cancelled') ||
+  //         lower.includes('user canceled') ||
+  //         lower.includes('user cancelled');
+  
+  //       if (isCancel) {
+  //         Alert.alert(
+  //           'لغو خرید',
+  //           'متاسفانه پرداخت انجام نشد.\nدر صورت نیاز می‌توانید دوباره تلاش کنید.'
+  //         );
+  //       } else if (lower.includes('timeout')) {
+  //         Alert.alert(
+  //           'زمان خرید به پایان رسید',
+  //           'متاسفانه پرداخت انجام نشد.\nلطفاً دوباره تلاش کنید.'
+  //         );
+  //       } else {
+  //         Alert.alert(
+  //           'متاسفانه پرداخت انجام نشد',
+  //           'در صورت تکرار مشکل با پشتیبانی تماس بگیرید.'
+  //         );
+  //       }
+  
+  //       setPurchasing(false);
+  //       return;
+  //     }
+  
+  //     // ---------------------------------------------------------------
+  //     // مرحله ۲: مصرف محصول (برای مصرف‌شدنی‌ها)
+  //     // ---------------------------------------------------------------
+  //     try {
+  //       await bazaar.consumePurchase(purchaseResult.purchaseToken);
+  //       console.log('✅ Product consumed:', purchaseResult.purchaseToken);
+  //     } catch (consumeError) {
+  //       console.error('❌ Failed to consume product:', consumeError);
+  //       // ذخیره برای تلاش مجدد در لانچ بعدی
+  //       try {
+  //         await AsyncStorage.setItem(
+  //           'pending_consume',
+  //           JSON.stringify({
+  //             token: purchaseResult.purchaseToken,
+  //             sku: productSku,
+  //             timestamp: Date.now(),
+  //           })
+  //         );
+  //       } catch (e) {
+  //         console.error('Failed to store pending consume:', e);
+  //       }
+  //       // مصرف شکست خورد اما خرید موفق بود، ادامه می‌دهیم
+  //     }
+  
+  //     // ---------------------------------------------------------------
+  //     // مرحله ۳: ارسال به سرور
+  //     // ---------------------------------------------------------------
+  //     const payload = {
+  //       worker_id,
+  //       plan: {
+  //         type: selectedPlan.type,
+  //         plan_id: selectedPlan.id,
+  //         days: selectedPlan.days,
+  //         calls: selectedPlan.calls,
+  //         price: selectedPlan.price,
+  //       },
+  //       total_price: totalPrice,
+  //       purchase_token: purchaseResult.purchaseToken,
+  //       order_id: purchaseResult.orderId,
+  //       product_id: purchaseResult.productId,
+  //       package_name: purchaseResult.packageName || 'com.ajur.app',
+  //     };
+  
+  //     let res;
+  //     try {
+  //       res = await axios.post(
+  //         'https://api.ajur.app/api/bazar-post-upgrade',
+  //         payload,
+  //         {
+  //           headers: {
+  //             'Content-Type': 'application/json',
+  //             Authorization: `Bearer ${userToken}`,
+  //             'X-Request-ID': generateUUID(),
+  //           },
+  //         }
+  //       );
+  //     } catch (serverError) {
+  //       console.error('❌ Server error:', serverError);
+  //       console.error('❌ Server response:', serverError?.response?.data);
+  
+  //       // ذخیره برای تلاش مجدد
+  //       try {
+  //         await AsyncStorage.setItem(
+  //           'pending_purchase',
+  //           JSON.stringify({ payload, timestamp: Date.now() })
+  //         );
+  //       } catch (e) {
+  //         console.error('Failed to store pending purchase:', e);
+  //       }
+  
+  //       const status = serverError?.response?.status;
+  //       if (status === 401) {
+  //         Alert.alert(
+  //           'نشست منقضی شده',
+  //           'لطفاً مجدداً وارد حساب کاربری خود شوید.'
+  //         );
+  //         navigation.replace('Login');
+  //       } else if (status === 409) {
+  //         Alert.alert(
+  //           'خرید تکراری',
+  //           'این خرید قبلاً برای این آگهی ثبت شده است.'
+  //         );
+  //       } else if (status >= 500) {
+  //         Alert.alert(
+  //           'خطای سرور',
+  //           'متاسفانه پرداخت انجام نشد.\nخرید شما ثبت شده و به‌زودی بررسی می‌شود.'
+  //         );
+  //       } else {
+  //         Alert.alert(
+  //           'متاسفانه پرداخت انجام نشد',
+  //           'لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.'
+  //         );
+  //       }
+  
+  //       setPurchasing(false);
+  //       return;
+  //     }
+  
+  //     // ---------------------------------------------------------------
+  //     // مرحله ۴: بررسی پاسخ سرور
+  //     // ---------------------------------------------------------------
+  //     if (res?.data?.success) {
+  //       Alert.alert('موفق', 'خرید با موفقیت انجام شد', [
+  //         { text: 'باشه', onPress: () => navigation.replace('Dashboard') },
+  //       ]);
+  //     } else {
+  //       console.warn('⚠️ Server returned success=false:', res?.data);
+  //       try {
+  //         await AsyncStorage.setItem(
+  //           'pending_purchase',
+  //           JSON.stringify({ payload, timestamp: Date.now() })
+  //         );
+  //       } catch (e) {
+  //         console.error('Failed to store pending purchase:', e);
+  //       }
+  
+  //       Alert.alert(
+  //         'متاسفانه پرداخت انجام نشد',
+  //         'خرید شما ثبت شد اما تایید سرور انجام نشد.\nدر صورت کسر وجه، مبلغ به‌زودی بازگردانده می‌شود.'
+  //       );
+  //     }
+  //   } catch (err) {
+  //     // هر خطای پیش‌بینی‌نشده
+  //     console.error('❌ Unexpected error in handleCheckout:', err);
+  //     Alert.alert(
+  //       'متاسفانه پرداخت انجام نشد',
+  //       'خطای غیرمنتظره رخ داد. لطفاً دوباره تلاش کنید.'
+  //     );
+  //   } finally {
+  //     setPurchasing(false);
+  //   }
+  // };
 
   // ---------------------------------------------------------------
   // Active Plans Tab
