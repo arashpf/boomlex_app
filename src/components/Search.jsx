@@ -731,7 +731,7 @@ const Search = ({navigation, route}) => {
       const last = lastCityViewRef.current;
 
       const sameCity = last.cityId === cityIdForEvent;
-      const withinWindow = now - last.at < 60_000;
+      const withinWindow = now - last.at < 60000;
 
       if (!sameCity || !withinWindow) {
         lastCityViewRef.current = { cityId: cityIdForEvent, at: now };
