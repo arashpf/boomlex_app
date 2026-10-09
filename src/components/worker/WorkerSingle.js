@@ -242,7 +242,7 @@ useFocusEffect(
     const last = lastViewRef.current;
 
     const sameListing = last.listingId === itemId;
-    const withinWindow = now - last.at < 60_000;
+    const withinWindow = now - last.at < 60000;
 
     if (!sameListing || !withinWindow) {
       lastViewRef.current = { listingId: itemId, at: now };
