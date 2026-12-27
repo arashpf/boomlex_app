@@ -66,7 +66,7 @@ export default class Categories extends Component {
           // url:'https://irabist.ir/api/mainpage-other-basecategories',
           // url:'http://localhost/iracharweb/public/api/base-category',
           // url:'http://localhost/iracharweb/public/api/sub-category',
-          url:'https://api.ajur.app/api/base-category',
+          url:'https://api.boomlex.ir/api/base-category',
     })
   .then(function (response) {
      self.setState({  Basecategories:response.data , loading:false});
@@ -155,7 +155,7 @@ renderRealstateStars(realstate){
   
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-childs',
+        url: 'https://api.boomlex.ir/api/category-childs',
         params: {
           id: choosedcat.id,
           title: 'title',
@@ -292,7 +292,7 @@ renderRealstateStars(realstate){
     axios({
               method:'get',
               // url:'http://localhost/iracharweb/public/api/search-category',
-              url:'https://api.ajur.app/api/search-category',
+              url:'https://api.boomlex.ir/api/search-category',
 
               params: {
                 title: title,
@@ -334,7 +334,7 @@ onPressingBredcrumb(){
         // url:'https://irabist.ir/api/mainpage-other-basecategories',
         // url:'http://localhost/iracharweb/public/api/base-category',
         // url:'http://localhost/iracharweb/public/api/sub-category',
-        url:'https://api.ajur.app/api/base-category',
+        url:'https://api.boomlex.ir/api/base-category',
   })
 .then(function (response) {
    self.setState({  Basecategories:response.data , loading:false,selectedCat:null});
@@ -375,7 +375,7 @@ onPressingBredcrumb(){
       return(
         <View style={styles.scrollViewTitleWrapper}>
         <Text style={styles.scrollViewAllTitle}>همه</Text>
-      <Text style={styles.scrollViewTitle}>بهترین مشاورین املاک آجر در نزدیکی شما</Text>
+      <Text style={styles.scrollViewTitle}>بهترین مشاورین املاک بوملکس در نزدیکی شما</Text>
         </View>
       )
     }

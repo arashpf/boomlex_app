@@ -419,7 +419,7 @@ const Search = ({navigation}) => {
       
       const response = await axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/server-filtered-workers',
+        url: 'https://api.boomlex.ir/api/server-filtered-workers',
         timeout: 10000,
         params: params,
       });
@@ -491,7 +491,7 @@ const Search = ({navigation}) => {
         
         const response = await axios({
           method: 'get',
-          url: 'https://api.ajur.app/api/server-filtered-workers',
+          url: 'https://api.boomlex.ir/api/server-filtered-workers',
           timeout: 10000,
           params: params,
         });
@@ -603,7 +603,7 @@ const Search = ({navigation}) => {
       set_userInitialLong(long);
       setUsingFallbackLocation(usingFallback);
 
-      const baseurl = 'https://api.ajur.app/api/base';
+      const baseurl = 'https://api.boomlex.ir/api/base';
 
       console.log('📡 Loading base data...');
       
@@ -663,7 +663,7 @@ const Search = ({navigation}) => {
       
       const response = await axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         timeout: 10000,
         params: { cat: categoryId },
       });
@@ -1025,7 +1025,7 @@ const Search = ({navigation}) => {
 
         <Image
           source={require('./assets/broken-brick.jpg')}
-          alt="توافق نامه کاربری آجر"
+          alt="توافق نامه کاربری بوملکس"
           style={{height: 200, width: 200, alignSelf: 'center'}}
         />
         <Text style={{padding: 10, color: 'gray'}}>
@@ -1160,7 +1160,7 @@ const Search = ({navigation}) => {
             {filteredWorkers.length > 0 && (
               <View style={styles.resultsHeader}>
                 <TouchableOpacity onPress={refreshInitialWorkers} style={styles.refreshButton}>
-                  <Text style={styles.refreshButtonText}>ترتیب : پیشنهاد آجر</Text>
+                  <Text style={styles.refreshButtonText}>ترتیب : پیشنهاد بوملکس</Text>
                   <Icon name="filter" size={16} color="#6c6868ff" />
                 </TouchableOpacity>
                 <Text style={styles.resultsCount}>

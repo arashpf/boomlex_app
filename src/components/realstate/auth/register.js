@@ -52,7 +52,7 @@ export default class Register extends Component {
         axios({
               method:'post',
               // url:'https://irabist.ir/api/register-login',
-              url:'https://api.ajur.app/api/realstate-register',
+              url:'https://api.boomlex.ir/api/realstate-register',
 
               params: {
                token: token,

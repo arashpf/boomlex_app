@@ -362,7 +362,7 @@ const MainMap = props => {
 
         // 1. Load categories
         const categoriesResponse = await axios.get(
-          'https://api.ajur.app/api/sub-category',
+          'https://api.boomlex.ir/api/sub-category',
         );
         set_cats(categoriesResponse.data);
 
@@ -377,7 +377,7 @@ const MainMap = props => {
         // 3. Load workers with time filter applied immediately
         if (initialCategory) {
           const response = await axios.get(
-            'https://api.ajur.app/api/category-workers/',
+            'https://api.boomlex.ir/api/category-workers/',
             {
               params: {
                 catid: initialCategory.id,
@@ -411,7 +411,7 @@ const MainMap = props => {
     if (selectedCategory) {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         params: {
           cat: selectedCategory.id,
         },
@@ -443,7 +443,7 @@ const MainMap = props => {
         if (error.code === 2) {
           Alert.alert(
             'Location Disabled',
-            'لوکیشن گوشی شما خاموش است ، آجر برای ادامه نیاز به روشن کردن لوکیشن دارد ',
+            'لوکیشن گوشی شما خاموش است ، بوملکس برای ادامه نیاز به روشن کردن لوکیشن دارد ',
             [
               {text: 'Cancel', style: 'cancel'},
               {text: 'روشن کردن', onPress: openLocationSettings},
@@ -502,7 +502,7 @@ const MainMap = props => {
         // fetching worker from api
 
         if (selectedCategory?.id) {
-          var baseurl = 'https://api.ajur.app/api/category-workers/';
+          var baseurl = 'https://api.boomlex.ir/api/category-workers/';
           var catid = selectedCategory?.id;
           axios({
             method: 'get',
@@ -1260,7 +1260,7 @@ const renderFooter = () => {
       try {
         // Fetch workers for new category
         const response = await axios.get(
-          'https://api.ajur.app/api/category-workers/',
+          'https://api.boomlex.ir/api/category-workers/',
           {
             params: {
               catid: cat.id,
@@ -1291,7 +1291,7 @@ const renderFooter = () => {
       try {
         set_loading(true);
         const response = await axios.get(
-          'https://api.ajur.app/api/category-workers/',
+          'https://api.boomlex.ir/api/category-workers/',
           {
             params: {
               catid: catId,
@@ -1423,7 +1423,7 @@ const renderFooter = () => {
             margin: 20,
             marginBottom: 8,
           }}>
-          تاریخ آگهی بر اساس مدت زمان حضور در آجر
+          تاریخ آگهی بر اساس مدت زمان حضور در بوملکس
         </Text>
         <TimeFilter timeRange={timeRange} onSelect={handleTimeFilterChange} />
       </>

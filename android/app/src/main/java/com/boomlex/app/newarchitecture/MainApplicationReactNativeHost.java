@@ -1,4 +1,4 @@
-package com.Ajour.newarchitecture;
+package com.boomlex.app.newarchitecture;
 
 import android.app.Application;
 import androidx.annotation.NonNull;
@@ -19,9 +19,9 @@ import com.facebook.react.fabric.CoreComponentsRegistry;
 import com.facebook.react.fabric.FabricJSIModuleProvider;
 import com.facebook.react.fabric.ReactNativeConfig;
 import com.facebook.react.uimanager.ViewManagerRegistry;
-import com.Ajour.BuildConfig;
-import com.Ajour.newarchitecture.components.MainComponentsRegistry;
-import com.Ajour.newarchitecture.modules.MainApplicationTurboModuleManagerDelegate;
+import com.boomlex.app.BuildConfig;
+import com.boomlex.app.newarchitecture.components.MainComponentsRegistry;
+import com.boomlex.app.newarchitecture.modules.MainApplicationTurboModuleManagerDelegate;
 import java.util.ArrayList;
 import java.util.List;
 

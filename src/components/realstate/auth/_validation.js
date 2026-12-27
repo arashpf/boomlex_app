@@ -128,7 +128,7 @@ const redirectToValidation = () => {
 
     axios({ 
           method:'post',
-           url:'https://api.ajur.app/auth/verify',
+           url:'https://api.boomlex.ir/auth/verify',
            params: {
            phone: phone,
            code: digits,

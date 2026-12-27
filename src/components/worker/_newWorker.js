@@ -46,7 +46,7 @@ const NewWorker = ({ route, navigation }) => {
 
     axios({
       method: 'get',
-      url: 'https://api.ajur.app/api/sub-category',
+      url: 'https://api.boomlex.ir/api/sub-category',
     })
       .then(function (response) {
         set_basecategories(response.data);

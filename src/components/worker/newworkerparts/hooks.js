@@ -32,7 +32,7 @@ export const useCategories = () => {
   const fetchCategories = async () => {
     setLoadingCategories(true);
     try {
-      const response = await axios.get('https://api.ajur.app/api/sub-category');
+      const response = await axios.get('https://api.boomlex.ir/api/sub-category');
       setAllCategories(response.data);
     } catch (error) {
       toast.show({
@@ -79,7 +79,7 @@ export const useFields = (catId) => {
       setLoadingFields(true);
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         params: { cat: catId },
       })
         .then((response) => {
@@ -685,7 +685,7 @@ export const useDraft = ({ mode, propertyId, categoryId, navigation }) => {
         const lastImage = result.images[result.images.length - 1];
         const imageData = {
           id: lastImage.id,
-          url: `https://api.ajur.app/public/workers/images/${lastImage.filepath}`,
+          url: `https://api.boomlex.ir/public/workers/images/${lastImage.filepath}`,
           filepath: lastImage.filepath,
         };
         console.log('✅ Image upload successful (old format):', imageData);

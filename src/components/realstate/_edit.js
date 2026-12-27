@@ -42,7 +42,7 @@ const Edit = ({route, navigation}) => {
     AsyncStorage.getItem('id_token').then(token => {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/get-user',
+        url: 'https://api.boomlex.ir/api/get-user',
         params: {
           token: token,
         },
@@ -110,7 +110,7 @@ const Edit = ({route, navigation}) => {
         axios({
           method: 'post',
           // url:'https://irabist.ir/api/register-login',
-          url: 'https://api.ajur.app/api/realstate-register',
+          url: 'https://api.boomlex.ir/api/realstate-register',
 
           params: {
             token: token,

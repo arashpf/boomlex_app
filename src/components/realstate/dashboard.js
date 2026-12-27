@@ -98,7 +98,7 @@ const Dashboard = ({ navigation }) => {
       const token = await AsyncStorage.getItem('id_token');
 
       const response = await axios.get(
-        'https://api.ajur.app/api/realstate-workers',
+        'https://api.boomlex.ir/api/realstate-workers',
         {
           params: {
             title: 'title',
@@ -320,7 +320,7 @@ const Dashboard = ({ navigation }) => {
       const token = await AsyncStorage.getItem('id_token');
 
       const response = await axios.post(
-        'https://api.ajur.app/api/share-selection',
+        'https://api.boomlex.ir/api/share-selection',
         {
           selectedIds: selectedItems,
           token,

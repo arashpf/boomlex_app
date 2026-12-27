@@ -219,7 +219,7 @@ export default function AIAssistantHub({navigation}) {
                 <View style={[styles.featureIcon, {backgroundColor: '#2196F3'}]}>
                   <Ionicons name="megaphone-outline" size={32} color="white" />
                 </View>
-                <Text style={styles.featureTitle}>بازاریابی آجر</Text>
+                <Text style={styles.featureTitle}>بازاریابی بوملکس</Text>
               </View>
             </TouchableOpacity>
           </View>

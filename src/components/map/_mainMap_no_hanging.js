@@ -419,7 +419,7 @@ const MainMap = props => {
   const loadInitialData = async () => {
     try {
       // 1. Load categories
-      const categoriesResponse = await axios.get('https://api.ajur.app/api/sub-category');
+      const categoriesResponse = await axios.get('https://api.boomlex.ir/api/sub-category');
       set_cats(categoriesResponse.data);
       
       // 2. Set initial category (from params or first category)
@@ -443,7 +443,7 @@ const MainMap = props => {
     if (selectedCategory) {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         params: {
           cat: selectedCategory.id,
         },
@@ -473,7 +473,7 @@ const MainMap = props => {
   //   if (selectedCategory) {
   //     axios({
   //       method: 'get',
-  //       url: 'https://api.ajur.app/api/category-fields',
+  //       url: 'https://api.boomlex.ir/api/category-fields',
   //       params: {
   //         cat: selectedCategory.id,
   //       },
@@ -510,7 +510,7 @@ const MainMap = props => {
         if (error.code === 2) {
           Alert.alert(
             'Location Disabled',
-            'لوکیشن گوشی شما خاموش است ، آجر برای ادامه نیاز به روشن کردن لوکیشن دارد ',
+            'لوکیشن گوشی شما خاموش است ، بوملکس برای ادامه نیاز به روشن کردن لوکیشن دارد ',
             [
               {text: 'Cancel', style: 'cancel'},
               {text: 'روشن کردن', onPress: openLocationSettings},
@@ -589,7 +589,7 @@ const MainMap = props => {
         // fetching worker from api
 
         if (selectedCategory?.id) {
-          var baseurl = 'https://api.ajur.app/api/category-workers/';
+          var baseurl = 'https://api.boomlex.ir/api/category-workers/';
           var catid = selectedCategory?.id;
           axios({
             method: 'get',
@@ -1584,7 +1584,7 @@ const MainMap = props => {
 
     try {
       // Fetch workers for new category
-      const response = await axios.get('https://api.ajur.app/api/category-workers/', {
+      const response = await axios.get('https://api.boomlex.ir/api/category-workers/', {
         params: {
           catid: cat.id,
           lat: userLat,
@@ -1614,7 +1614,7 @@ const MainMap = props => {
       try {
         set_loading(true);
         const response = await axios.get(
-          'https://api.ajur.app/api/category-workers/',
+          'https://api.boomlex.ir/api/category-workers/',
           {
             params: {
               catid: catId,
@@ -1753,7 +1753,7 @@ const MainMap = props => {
             margin: 20,
             marginBottom: 8,
           }}>
-          تاریخ آگهی بر اساس مدت زمان حضور در آجر
+          تاریخ آگهی بر اساس مدت زمان حضور در بوملکس
         </Text>
         <TimeFilter timeRange={timeRange} onSelect={handleTimeFilterChange} />
       </>

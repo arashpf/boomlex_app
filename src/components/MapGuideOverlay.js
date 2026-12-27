@@ -21,7 +21,7 @@ const GuideOverlay = ({ scrollY = 0, visible = false, onComplete }) => {
       x: width - 30, 
       y: 30, 
       radius: 40,
-      message: 'فیلترهای متنوع از قیمت تا تاریخ ثبت فایل در آجر رو اینجا میتونی انتخاب کنی',
+      message: 'فیلترهای متنوع از قیمت تا تاریخ ثبت فایل در بوملکس رو اینجا میتونی انتخاب کنی',
       position: 'left' 
     },
     { 
@@ -35,7 +35,7 @@ const GuideOverlay = ({ scrollY = 0, visible = false, onComplete }) => {
       x: width - 340, 
       y: 95, 
       radius: 40,
-      message: 'فیلتر زمان به شما امکان میدهد که مدت زمان حضور فایل ها روی آجر را انتخاب کنید ، مثلا فقط فایل های یک هفته گذشته',
+      message: 'فیلتر زمان به شما امکان میدهد که مدت زمان حضور فایل ها روی بوملکس را انتخاب کنید ، مثلا فقط فایل های یک هفته گذشته',
       position: 'left'
     },
     { 
@@ -70,7 +70,7 @@ const GuideOverlay = ({ scrollY = 0, visible = false, onComplete }) => {
       x: width - 120, 
       y: height - 30, 
       radius: 30,
-      message: 'با لمس این دکمه به راحتی ملک جدیدی را در آجر ثبت کنید',
+      message: 'با لمس این دکمه به راحتی ملک جدیدی را در بوملکس ثبت کنید',
       position: 'top'
     },
     { 

@@ -188,7 +188,7 @@
 
 //     axios({
 //       method: 'get',
-//       url: 'https://api.ajur.app/api/category-fields',
+//       url: 'https://api.boomlex.ir/api/category-fields',
 //       params: {
 //         cat: catId,
 //       },
@@ -342,7 +342,7 @@
 
 //         axios({
 //           method:'post',
-//           url:'https://api.ajur.app/api/post-model-with-images',
+//           url:'https://api.boomlex.ir/api/post-model-with-images',
 //           timeout: 1000 * 30, // Wait for 35 seconds
 //           params: {
 //             token: token,
@@ -2338,7 +2338,7 @@ const EditWorker = ({route, navigation}) => {
 
     axios({
       method: 'get',
-      url: 'https://api.ajur.app/api/category-fields',
+      url: 'https://api.boomlex.ir/api/category-fields',
       params: {
         cat: catId,
       },
@@ -2500,7 +2500,7 @@ const EditWorker = ({route, navigation}) => {
 
           axios({
             method: 'post',
-            url: 'https://api.ajur.app/api/post-model-with-images',
+            url: 'https://api.boomlex.ir/api/post-model-with-images',
             timeout: 1000 * 30, // Wait for 35 seconds
             params: {
               token: token,

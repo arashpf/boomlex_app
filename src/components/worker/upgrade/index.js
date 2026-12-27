@@ -65,11 +65,11 @@ const SingleUpgrade = ({ route, navigation }) => {
   const loadData = async () => {
     try {
       const [workerRes, pricesRes] = await Promise.all([
-        axios.get('https://api.ajur.app/api/upgrade-plans', {
+        axios.get('https://api.boomlex.ir/api/upgrade-plans', {
           params: { worker_id },
           headers: { Authorization: `Bearer ${userToken}` }
         }),
-        axios.get('https://api.ajur.app/api/subscription-prices', {
+        axios.get('https://api.boomlex.ir/api/subscription-prices', {
           params: { worker_id },
           headers: { Authorization: `Bearer ${userToken}` }
         }),
@@ -325,7 +325,7 @@ const SingleUpgrade = ({ route, navigation }) => {
         // the analytics_events row above.
         axios
           .post(
-            'https://api.ajur.app/api/bazar-purchase-failed',
+            'https://api.boomlex.ir/api/bazar-purchase-failed',
             {
               worker_id,
               plan: analyticsPlan,
@@ -420,13 +420,13 @@ const SingleUpgrade = ({ route, navigation }) => {
         purchase_token: purchaseResult.purchaseToken,
         order_id: purchaseResult.orderId,
         product_id: purchaseResult.productId,
-        package_name: purchaseResult.packageName || 'com.ajur.app',
+        package_name: purchaseResult.packageName || 'com.boomlex.app',
       };
 
       let res;
       try {
         res = await axios.post(
-          'https://api.ajur.app/api/bazar-post-upgrade',
+          'https://api.boomlex.ir/api/bazar-post-upgrade',
           payload,
           {
             headers: {
@@ -652,13 +652,13 @@ const SingleUpgrade = ({ route, navigation }) => {
   //       purchase_token: purchaseResult.purchaseToken,
   //       order_id: purchaseResult.orderId,
   //       product_id: purchaseResult.productId,
-  //       package_name: purchaseResult.packageName || 'com.ajur.app',
+  //       package_name: purchaseResult.packageName || 'com.boomlex.app',
   //     };
   
   //     let res;
   //     try {
   //       res = await axios.post(
-  //         'https://api.ajur.app/api/bazar-post-upgrade',
+  //         'https://api.boomlex.ir/api/bazar-post-upgrade',
   //         payload,
   //         {
   //           headers: {
@@ -1068,7 +1068,7 @@ const SingleUpgrade = ({ route, navigation }) => {
               </TouchableOpacity>
             </View>
             <Text style={styles.modalDesc}>
-              تمام امکانات پایه آجر به صورت رایگان برای آگهی شما فعال می‌شود. هر
+              تمام امکانات پایه بوملکس به صورت رایگان برای آگهی شما فعال می‌شود. هر
               زمان که نیاز داشتید می‌توانید از پنل خود برای ارتقاع این آگهی و جذب
               تماس و بازدید بیشتر اقدام کنید.
             </Text>

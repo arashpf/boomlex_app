@@ -16,7 +16,7 @@ const MapGuideOverlay = ({visible, onComplete}) => {
 
   const steps = [
     {
-      title: 'خوش آمدید به نقشه آجر',
+      title: 'خوش آمدید به نقشه بوملکس',
       description: 'در این بخش می‌توانید املاک و مستغلات را بر روی نقشه مشاهده کنید',
       icon: 'map-outline',
       position: {top: height * 0.1, left: width * 0.5},

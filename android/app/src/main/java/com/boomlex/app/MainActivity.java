@@ -1,4 +1,4 @@
-package com.Ajour;
+package com.boomlex.app;
 import android.os.Bundle;
 import com.facebook.react.ReactActivity;
 import com.facebook.react.ReactActivityDelegate;

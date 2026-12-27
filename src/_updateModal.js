@@ -25,7 +25,7 @@ const UpdateModal = () => {
 
   const checkVersion = async () => {
     try {
-      const res = await fetch("https://api.ajur.app/api/app-version");
+      const res = await fetch("https://api.boomlex.ir/api/app-version");
       const data = await res.json();
       const currentVersion = appJson.version || "1.0.0";
 

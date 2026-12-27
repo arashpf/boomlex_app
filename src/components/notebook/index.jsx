@@ -478,7 +478,7 @@ const requestContactsPermission = async () => {
         
         if (!phoneSuccess) {
           // If phone save fails, still show success for API save
-          Alert.alert('موفقیت', 'مخاطب در آجر ذخیره شد اما در گوشی ذخیره نشد');
+          Alert.alert('موفقیت', 'مخاطب در بوملکس ذخیره شد اما در گوشی ذخیره نشد');
         }
       }
       
@@ -498,7 +498,7 @@ const requestContactsPermission = async () => {
     try {
       // Only save to API, not to phone
       await saveContactToAPI(newContactData);
-      Alert.alert('موفقیت', 'مخاطب با موفقیت در آجر ذخیره شد');
+      Alert.alert('موفقیت', 'مخاطب با موفقیت در بوملکس ذخیره شد');
     } catch (error) {
       console.error('Error saving to API:', error);
       Alert.alert('خطا', 'ذخیره مخاطب با مشکل مواجه شد');
@@ -523,7 +523,7 @@ const requestContactsPermission = async () => {
       const formData = new FormData();
       formData.append('token', token);
       
-      const response = await fetch(`https://api.ajur.app/api/contact-delete/${id}`, {
+      const response = await fetch(`https://api.boomlex.ir/api/contact-delete/${id}`, {
         method: 'POST',
         body: formData,
       });

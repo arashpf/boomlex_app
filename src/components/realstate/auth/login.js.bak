@@ -39,7 +39,7 @@ const Login = ({ navigation }) => {
             await AsyncStorage.setItem('cellphone', phone);
 
             // API call to send verification code
-            const response = await axios.post('https://api.ajur.app/auth/register', {
+            const response = await axios.post('https://api.boomlex.ir/auth/register', {
                 phone: phone
             });
 

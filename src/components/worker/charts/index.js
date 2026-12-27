@@ -51,7 +51,7 @@ const Charts = ({route, navigation})  => {
 
     
 
-    var baseurl = 'https://api.ajur.app/api/single-chart';
+    var baseurl = 'https://api.boomlex.ir/api/single-chart';
     axios({
       method: 'get',
       url: baseurl,

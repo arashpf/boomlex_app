@@ -82,7 +82,7 @@ export default class privated extends Component {
              AsyncStorage.getItem('id_token').then((token) => {
              axios({
                    method:'get',
-                   url:'https://api.ajur.app/api/realstate-workers',
+                   url:'https://api.boomlex.ir/api/realstate-workers',
                    params: {
                      title: 'title',
                      lat : userInitialLat,
@@ -285,7 +285,7 @@ export default class privated extends Component {
              AsyncStorage.getItem('id_token').then((token) => {
             axios({
                   method:'get',
-                  url:'https://api.ajur.app/api/realstate-workers',
+                  url:'https://api.boomlex.ir/api/realstate-workers',
                   params: {
                     title: 'title',
                     lat : userInitialLat,

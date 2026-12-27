@@ -59,7 +59,7 @@ const CitySelector = () => {
       setLoading(true);
       const response = await axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/search-cities',
+        url: 'https://api.boomlex.ir/api/search-cities',
         params: {
           title: searchQuery || '',
         },

@@ -15,8 +15,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const slides = [
   {
     key: 'one',
-    title: 'مشاور املاک هوشمند آجر',
-    text: 'آجر به آجر در جستجوی بهترین ها',
+    title: 'مشاور املاک هوشمند بوملکس',
+    text: 'بوملکس به بوملکس در جستجوی بهترین ها',
     image: require('../assets/intro/ajour-logo.png'),
     backgroundColor: '#f9f9f9',
   },
@@ -90,7 +90,7 @@ const Entro = ({navigation}) => {
             {
               title: 'اجازه دسترسی به نقشه',
               message:
-                'آجر به دسترسی موقعیت نیاز دارد لطفا دسترسی را تایید کنید',
+                'بوملکس به دسترسی موقعیت نیاز دارد لطفا دسترسی را تایید کنید',
               buttonPositive: 'باشه',
             },
           );
@@ -101,7 +101,7 @@ const Entro = ({navigation}) => {
               routes: [{name: 'Base'}],
             });
           } else {
-            alert('آجر به دسترسی موقعیت نیاز دارد');
+            alert('بوملکس به دسترسی موقعیت نیاز دارد');
           }
         } catch (err) {
           // alert(err)

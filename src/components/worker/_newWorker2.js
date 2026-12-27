@@ -151,7 +151,7 @@ const NewWorker2 = ({route, navigation}) => {
 
     axios({
       method: 'get',
-      url: 'https://api.ajur.app/api/category-fields',
+      url: 'https://api.boomlex.ir/api/category-fields',
       params: {
         cat: catId,
       },
@@ -328,7 +328,7 @@ const NewWorker2 = ({route, navigation}) => {
 
             axios({
               method: 'post',
-              url: 'https://api.ajur.app/api/post-model-with-images',
+              url: 'https://api.boomlex.ir/api/post-model-with-images',
               timeout: 1000 * 30, // Wait for 35 seconds
               params: {
                 token: token,
@@ -1268,7 +1268,7 @@ const NewWorker2 = ({route, navigation}) => {
                     fontFamily: 'iransans',
                     fontSize: 14,
                   }}>
-                 ملک هایی که عکس های با کیفیتی دارند در آجر تا ۵ برابر بیشتر دیده میشوند 
+                 ملک هایی که عکس های با کیفیتی دارند در بوملکس تا ۵ برابر بیشتر دیده میشوند 
                 </Text>
                 {renderplusornot()}
               </View>
@@ -1320,7 +1320,7 @@ const NewWorker2 = ({route, navigation}) => {
                     fontSize: 15,
                   }}>
                    فقط فیلدهایی که ستاره دارند اجباری میباشند، ولی با پر کردن هرچه بیشتر اطلاعات ملکی 
-                      شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی آجر امکان پردازش بهتری میدهید  
+                      شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی بوملکس امکان پردازش بهتری میدهید  
                 </Text>
               {render_normal_fields()}
               {render_tick_fields()}

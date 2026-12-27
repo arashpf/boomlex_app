@@ -3,7 +3,7 @@ import axios from 'axios';
 import {Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNFS from 'react-native-fs';
-const API_BASE = 'https://api.ajur.app/api';
+const API_BASE = 'https://api.boomlex.ir/api';
 
 // ==================== Get User's Draft ====================
 // export const getUserDraft = async () => {
@@ -55,7 +55,7 @@ export const getUserDraft = async () => {
         // ==================== GENERATE THUMBNAILS FOR VIDEOS ====================
         if (worker.videos && worker.videos.length > 0) {
           for (const video of worker.videos) {
-            const videoUrl = `https://api.ajur.app/public/workers/videos/${video.filepath}`;
+            const videoUrl = `https://api.boomlex.ir/public/workers/videos/${video.filepath}`;
             try {
               const thumbnail = await generateVideoThumbnail(videoUrl);
               if (thumbnail) {

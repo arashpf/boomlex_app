@@ -16,7 +16,7 @@ const FooterContact = (props) => {
   //   // alert('the detail id is'+details.id);
   //   // return;
   //   try {
-  //     await axios.post("https://api.ajur.app/api/track/worker-call", {
+  //     await axios.post("https://api.boomlex.ir/api/track/worker-call", {
   //       worker_id: realstate.id,
   //     });
   //   } catch (error) {
@@ -32,7 +32,7 @@ const FooterContact = (props) => {
     alert("Call button pressed for worker:", realstate.id);
   alert("Phone number:", realstate.phone);
     // Track call in background (don't wait for response)
-    axios.post("https://api.ajur.app/api/track/worker-call", {
+    axios.post("https://api.boomlex.ir/api/track/worker-call", {
       worker_id: realstate.id,
     }).catch(error => {
       console.error("Worker call tracking failed:", error);

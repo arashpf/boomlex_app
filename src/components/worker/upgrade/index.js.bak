@@ -42,7 +42,7 @@ const SingleUpgrade = ({ route, navigation }) => {
 
   const loadWorkerData = async () => {
     try {
-      const res = await axios.get('https://api.ajur.app/api/upgrade-plans', {
+      const res = await axios.get('https://api.boomlex.ir/api/upgrade-plans', {
         params: { worker_id },
       });
       setWorker(res.data.data);
@@ -234,7 +234,7 @@ const SingleUpgrade = ({ route, navigation }) => {
 
       // Step 3: Verify with your backend
       const res = await axios.post(
-        'https://api.ajur.app/api/post-upgrade',
+        'https://api.boomlex.ir/api/post-upgrade',
         payload,
         {
           headers: {
@@ -841,10 +841,10 @@ const SingleUpgrade = ({ route, navigation }) => {
   const loadData = async () => {
     try {
       const [workerRes, pricesRes] = await Promise.all([
-        axios.get('https://api.ajur.app/api/upgrade-plans', {
+        axios.get('https://api.boomlex.ir/api/upgrade-plans', {
           params: { worker_id },
         }),
-        axios.get('https://api.ajur.app/api/subscription-prices', {
+        axios.get('https://api.boomlex.ir/api/subscription-prices', {
           params: { worker_id },
         }),
       ]);
@@ -1023,7 +1023,7 @@ const SingleUpgrade = ({ route, navigation }) => {
       };
 
       const res = await axios.post(
-        'https://api.ajur.app/api/post-upgrade',
+        'https://api.boomlex.ir/api/post-upgrade',
         payload,
         {
           headers: {
@@ -1658,10 +1658,10 @@ const SingleUpgrade = ({ route, navigation }) => {
   const loadData = async () => {
     try {
       const [workerRes, pricesRes] = await Promise.all([
-        axios.get('https://api.ajur.app/api/upgrade-plans', {
+        axios.get('https://api.boomlex.ir/api/upgrade-plans', {
           params: { worker_id },
         }),
-        axios.get('https://api.ajur.app/api/subscription-prices', {
+        axios.get('https://api.boomlex.ir/api/subscription-prices', {
           params: { worker_id },
         }),
       ]);
@@ -1885,7 +1885,7 @@ const SingleUpgrade = ({ route, navigation }) => {
       };
 
       const res = await axios.post(
-        'https://api.ajur.app/api/bazar-post-upgrade',
+        'https://api.boomlex.ir/api/bazar-post-upgrade',
         payload,
         {
           headers: {
@@ -2559,11 +2559,11 @@ const SingleUpgrade = ({ route, navigation }) => {
   const loadData = async () => {
     try {
       const [workerRes, pricesRes] = await Promise.all([
-        axios.get('https://api.ajur.app/api/upgrade-plans', {
+        axios.get('https://api.boomlex.ir/api/upgrade-plans', {
           params: { worker_id },
           headers: { 'Authorization': `Bearer ${userToken}` }
         }),
-        axios.get('https://api.ajur.app/api/subscription-prices', {
+        axios.get('https://api.boomlex.ir/api/subscription-prices', {
           params: { worker_id },
           headers: { 'Authorization': `Bearer ${userToken}` }
         }),
@@ -2778,7 +2778,7 @@ const SingleUpgrade = ({ route, navigation }) => {
       };
 
       const res = await axios.post(
-        'https://api.ajur.app/api/bazar-post-upgrade',
+        'https://api.boomlex.ir/api/bazar-post-upgrade',
         payload,
         {
           headers: {

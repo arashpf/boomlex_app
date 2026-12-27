@@ -1,4 +1,4 @@
-package com.Ajour.newarchitecture.components;
+package com.boomlex.app.newarchitecture.components;
 
 import com.facebook.jni.HybridData;
 import com.facebook.proguard.annotations.DoNotStrip;

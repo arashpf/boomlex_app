@@ -31,7 +31,7 @@ const AboutModal = ({ visible, onClose }) => {
             <Ionicons name="book-outline" size={48} color="#4CAF50" />
             <Text style={styles.appName}>Ajur Phone Book</Text>
             <Text style={styles.versionText}>version : 0.8.beta</Text>
-            <Text style={styles.copyrightText}>کلیه حقوق , طراحی ها و ایده ها برای مشاور املاک  هوشمند آجر محفوظ است    </Text>
+            <Text style={styles.copyrightText}>کلیه حقوق , طراحی ها و ایده ها برای مشاور املاک  هوشمند بوملکس محفوظ است    </Text>
             <Text style={styles.copyrightText}>© 2025 Ajur Real Estate Corporation</Text>
           </View>
 

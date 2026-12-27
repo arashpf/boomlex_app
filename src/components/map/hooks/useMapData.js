@@ -14,7 +14,7 @@ const useMapData = (selectedCategory, userLat, userLong) => {
   const fetchWorkersByCategory = useCallback(async (catId) => {
     try {
       set_loading(true);
-      const response = await axios.get('https://api.ajur.app/api/category-workers/', {
+      const response = await axios.get('https://api.boomlex.ir/api/category-workers/', {
         params: {
           catid: catId,
           lat: userLat,
@@ -36,7 +36,7 @@ const useMapData = (selectedCategory, userLat, userLong) => {
 
   const fetchCategoryFields = useCallback(async (categoryId) => {
     try {
-      const response = await axios.get('https://api.ajur.app/api/category-fields', {
+      const response = await axios.get('https://api.boomlex.ir/api/category-fields', {
         params: { cat: categoryId },
       });
       
@@ -57,7 +57,7 @@ const useMapData = (selectedCategory, userLat, userLong) => {
       set_loading(true);
       
       // Load categories
-      const categoriesResponse = await axios.get('https://api.ajur.app/api/sub-category');
+      const categoriesResponse = await axios.get('https://api.boomlex.ir/api/sub-category');
       set_cats(categoriesResponse.data);
 
       // Load category fields if category exists

@@ -98,7 +98,7 @@ const useMapLogic = (props) => {
       
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-workers/',
+        url: 'https://api.boomlex.ir/api/category-workers/',
         params: {
           catid: selectedCategory?.id,
           lat: mapCenter.latitude,  // Use map center latitude
@@ -198,7 +198,7 @@ const useMapLogic = (props) => {
 
       // 1. Load categories
       const categoriesResponse = await axios.get(
-        'https://api.ajur.app/api/sub-category',
+        'https://api.boomlex.ir/api/sub-category',
       );
       setCats(categoriesResponse.data);
 
@@ -212,7 +212,7 @@ const useMapLogic = (props) => {
       if (initialCategory) {
         try {
           const fieldsResponse = await axios.get(
-            'https://api.ajur.app/api/category-fields',
+            'https://api.boomlex.ir/api/category-fields',
             {
               params: {
                 cat: initialCategory.id,
@@ -618,7 +618,7 @@ const useMapLogic = (props) => {
     try {
       // Load category fields
       const fieldsResponse = await axios.get(
-        'https://api.ajur.app/api/category-fields',
+        'https://api.boomlex.ir/api/category-fields',
         {
           params: {
             cat: cat.id,
@@ -685,7 +685,7 @@ const useMapLogic = (props) => {
             margin: 20,
             marginBottom: 8,
           }}>
-          تاریخ آگهی بر اساس مدت زمان حضور در آجر
+          تاریخ آگهی بر اساس مدت زمان حضور در بوملکس
         </Text>
         <TimeFilter timeRange={timeRange} onSelect={handleTimeFilterChange} />
       </>

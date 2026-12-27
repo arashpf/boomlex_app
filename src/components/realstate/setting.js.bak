@@ -72,7 +72,7 @@ const Setting = ({navigation}) => {
 
       const response = await axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/get-user',
+        url: 'https://api.boomlex.ir/api/get-user',
         params: {token},
       });
 
@@ -159,7 +159,7 @@ const Setting = ({navigation}) => {
 
       const response = await axios({
         method: 'post',
-        url: `https://api.ajur.app/api/${endpoint}`,
+        url: `https://api.boomlex.ir/api/${endpoint}`,
         data: formData,
         params: {token},
         timeout: 30000,

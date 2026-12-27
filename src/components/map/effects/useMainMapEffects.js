@@ -25,7 +25,7 @@ export const useMainMapEffects = ({
       try {
         mapData.set_loading(true);
         
-        const categoriesResponse = await axios.get('https://api.ajur.app/api/sub-category');
+        const categoriesResponse = await axios.get('https://api.boomlex.ir/api/sub-category');
         mapData.set_cats(categoriesResponse.data);
 
         const initialCategory = route?.params?.mapFilters?.category || categoriesResponse.data[0];

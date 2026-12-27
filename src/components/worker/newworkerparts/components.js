@@ -512,7 +512,7 @@ export const ImageUploader = ({
     <View>
       <Text style={styles.sectionTitle}>عکس های ملک</Text>
       <Text style={styles.sectionSubtitle}>
-        ملک هایی که عکس های با کیفیتی دارند در آجر تا ۵ برابر بیشتر دیده میشوند
+        ملک هایی که عکس های با کیفیتی دارند در بوملکس تا ۵ برابر بیشتر دیده میشوند
       </Text>
       
       <ScrollView 
@@ -1820,7 +1820,7 @@ export const Header = ({ title, onBackPress }) => {
         <TouchableOpacity onPress={onBackPress}>
           <Icon name="close" size={24} color="#111" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>ثبت ملک در آجر</Text>
+        <Text style={styles.headerTitle}>ثبت ملک در بوملکس</Text>
       </HStack>
       <Divider />
     </View>

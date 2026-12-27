@@ -72,7 +72,7 @@ const Setting = ({navigation}) => {
 
       const response = await axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/get-user',
+        url: 'https://api.boomlex.ir/api/get-user',
         params: {token},
       });
 
@@ -159,7 +159,7 @@ const Setting = ({navigation}) => {
 
       const response = await axios({
         method: 'post',
-        url: `https://api.ajur.app/api/${endpoint}`,
+        url: `https://api.boomlex.ir/api/${endpoint}`,
         data: formData,
         params: {token},
         timeout: 30000,
@@ -202,7 +202,7 @@ const Setting = ({navigation}) => {
     const shareProfile = async () => {
     try {
       const shareOptions = {
-        message: `پروفایل ${data.name} ${data.family} در آجر\n\nشماره تماس: ${data.phone}\n\nمشاهده پروفایل: https://ajur.app/realestates/${data.id}`,
+        message: `پروفایل ${data.name} ${data.family} در بوملکس\n\nشماره تماس: ${data.phone}\n\nمشاهده پروفایل: https://ajur.app/realestates/${data.id}`,
         title: 'اشتراک گذاری پروفایل'
       };
 

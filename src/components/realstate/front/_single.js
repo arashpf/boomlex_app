@@ -102,7 +102,7 @@ const Single = ({ route, navigation }) => {
     }
 
     try {
-      const response = await axios.get('https://api.ajur.app/api/realstate-front-workers', { params });
+      const response = await axios.get('https://api.boomlex.ir/api/realstate-front-workers', { params });
 
       const sortedWorkers = (response.data.workers || []).sort((a, b) => {
         return new Date(b.created_at) - new Date(a.created_at);

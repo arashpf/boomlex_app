@@ -16,7 +16,7 @@ export const CallAiParserIndex = async (query, { cityId }) => {
     const startTime = Date.now();
     const response = await axios({
       method: 'post',
-      url: 'http://api.ajur.app/api/search-intent', // Different endpoint for actual results
+      url: 'https://api.boomlex.ir/api/search-intent', // Different endpoint for actual results
       data: { 
         query,
         cityid: cityId,

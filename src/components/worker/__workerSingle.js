@@ -157,7 +157,7 @@
 //     AsyncStorage.getItem('id_token').then(token => {
 //       set_token(token);
 
-//       var baseurl = 'https://api.ajur.app/api/single-worker';
+//       var baseurl = 'https://api.boomlex.ir/api/single-worker';
 
 //       Geolocation.getCurrentPosition(
 //         position => {
@@ -1412,7 +1412,7 @@ const WorkerSingle = ({route, navigation}) => {
     AsyncStorage.getItem('id_token').then(token => {
       set_token(token);
 
-      var baseurl = 'https://api.ajur.app/api/single-worker';
+      var baseurl = 'https://api.boomlex.ir/api/single-worker';
 
       axios({
         method: 'get',

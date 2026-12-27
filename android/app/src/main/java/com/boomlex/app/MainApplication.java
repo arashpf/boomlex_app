@@ -1,4 +1,4 @@
-// package com.Ajour;
+// package com.boomlex.app;
 
 // import android.app.Application;
 // import android.content.Context;
@@ -9,7 +9,7 @@
 // import com.facebook.react.ReactPackage;
 // import com.facebook.react.config.ReactFeatureFlags;
 // import com.facebook.soloader.SoLoader;
-// import com.Ajour.newarchitecture.MainApplicationReactNativeHost;
+// import com.boomlex.app.newarchitecture.MainApplicationReactNativeHost;
 // import java.lang.reflect.InvocationTargetException;
 // import java.util.List;
 // import com.facebook.react.modules.i18nmanager.I18nUtil;
@@ -84,7 +84,7 @@
 //       Context context, ReactInstanceManager reactInstanceManager) {
 //     if (BuildConfig.DEBUG) {
 //       try {
-//         Class<?> aClass = Class.forName("com.Ajour.ReactNativeFlipper");
+//         Class<?> aClass = Class.forName("com.boomlex.app.ReactNativeFlipper");
 //         aClass
 //             .getMethod("initializeFlipper", Context.class, ReactInstanceManager.class)
 //             .invoke(null, context, reactInstanceManager);
@@ -102,7 +102,7 @@
 // }
 
 
-package com.Ajour;
+package com.boomlex.app;
 
 import android.app.Application;
 import android.content.Context;
@@ -113,7 +113,7 @@ import com.facebook.react.ReactNativeHost;
 import com.facebook.react.ReactPackage;
 import com.facebook.react.config.ReactFeatureFlags;
 import com.facebook.soloader.SoLoader;
-import com.Ajour.newarchitecture.MainApplicationReactNativeHost;
+import com.boomlex.app.newarchitecture.MainApplicationReactNativeHost;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import com.facebook.react.modules.i18nmanager.I18nUtil;
@@ -175,7 +175,7 @@ public class MainApplication extends Application implements ReactApplication {
       Context context, ReactInstanceManager reactInstanceManager) {
     if (BuildConfig.DEBUG) {
       try {
-        Class<?> aClass = Class.forName("com.Ajour.ReactNativeFlipper");
+        Class<?> aClass = Class.forName("com.boomlex.app.ReactNativeFlipper");
         aClass
             .getMethod("initializeFlipper", Context.class, ReactInstanceManager.class)
             .invoke(null, context, reactInstanceManager);

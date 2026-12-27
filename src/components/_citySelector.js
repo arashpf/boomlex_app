@@ -36,7 +36,7 @@ const CitySelector = ({handleCitySelect}) => {
   const fetchCities = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('https://api.ajur.app/api/search-cities', {
+      const response = await axios.get('https://api.boomlex.ir/api/search-cities', {
         params: { title: searchQuery || '' },
         timeout: 5000
       });

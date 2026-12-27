@@ -431,7 +431,7 @@ const NewWorker2 = ({ route, navigation }) => {
 
       // ارسال اطلاعات ملک
       const response = await axios.post(
-        'https://api.ajur.app/api/post-model-with-images',
+        'https://api.boomlex.ir/api/post-model-with-images',
         formData,
         {
           params: {
@@ -479,7 +479,7 @@ const NewWorker2 = ({ route, navigation }) => {
     try {
       const response = await axios({
         method: 'post',
-        url: 'https://api.ajur.app/api/post-model-location',
+        url: 'https://api.boomlex.ir/api/post-model-location',
         timeout: 1000 * 35,
         params: {
           token: token,
@@ -593,7 +593,7 @@ const NewWorker2 = ({ route, navigation }) => {
           <Text style={styles.sectionTitle}>مشخصات ملک</Text>
           <Text style={styles.sectionSubtitle}>
             فقط فیلدهایی که ستاره دارند اجباری میباشند، ولی با پر کردن هرچه بیشتر اطلاعات ملکی
-            شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی آجر امکان پردازش بهتری میدهید
+            شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی بوملکس امکان پردازش بهتری میدهید
           </Text>
 
           <PropertyFields

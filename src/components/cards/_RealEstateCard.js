@@ -27,7 +27,7 @@ const RealEstateCard = (props) => {
   };
 
   const applyForBlueTick = () => {
-    Linking.openURL('https://api.ajur.app/api/blue-tick-requirements'); // Change to your actual verification page
+    Linking.openURL('https://api.boomlex.ir/api/blue-tick-requirements'); // Change to your actual verification page
   };
 
   return (
@@ -74,7 +74,7 @@ const RealEstateCard = (props) => {
             <Text style={styles.modalTitle}>مشاور تایید شده</Text>
             <Text style={styles.modalText}>{realstate.verified_note}</Text>
             <Text style={styles.modalText2}>
-              اگر شما مشاور املاک آجر هستید، می‌توانید از طریق لینک زیر برای دریافت تیک آبی خود اقدام کنید.
+              اگر شما مشاور املاک بوملکس هستید، می‌توانید از طریق لینک زیر برای دریافت تیک آبی خود اقدام کنید.
             </Text>
             <View style={styles.modalButtonContainer}>
               <TouchableOpacity style={styles.applyButton} onPress={applyForBlueTick}>

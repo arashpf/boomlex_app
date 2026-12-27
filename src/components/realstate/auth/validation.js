@@ -113,7 +113,7 @@ const Validation = ({ route, navigation }) => {
 
     try {
       const response = await axios.post(
-        "https://api.ajur.app/auth/verify",
+        "https://api.boomlex.ir/auth/verify",
         {
           phone: phone,
           code: submittedCode,

@@ -998,18 +998,18 @@ def reactNativeArchitectures() {
 }
 
 android {
-    namespace "com.Ajour"
+    namespace "com.boomlex.app"
 
     ndkVersion rootProject.ext.ndkVersion
     compileSdkVersion rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        applicationId "com.Ajour"
+        applicationId "com.boomlex.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
 
-     versionCode 120102
-    versionName "12.1.2"
+     versionCode 1
+    versionName "1.0.0"
 
         vectorDrawables.useSupportLibrary = true
 

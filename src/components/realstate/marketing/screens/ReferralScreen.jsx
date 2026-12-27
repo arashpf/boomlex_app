@@ -111,7 +111,7 @@ export default function ReferralScreen() {
       const token = await AsyncStorage.getItem('id_token');
       if (!token) return false;
 
-      const response = await axios.post('https://api.ajur.app/api/check-username', {
+      const response = await axios.post('https://api.boomlex.ir/api/check-username', {
         token,
         username: usernameToCheck
       });
@@ -129,7 +129,7 @@ export default function ReferralScreen() {
       const token = await AsyncStorage.getItem('id_token');
       if (!token) return false;
 
-      const response = await axios.post('https://api.ajur.app/api/save-username', {
+      const response = await axios.post('https://api.boomlex.ir/api/save-username', {
         token,
         username: newUsername
       });
@@ -264,7 +264,7 @@ export default function ReferralScreen() {
       if (!token) return;
 
       axios
-        .get('https://api.ajur.app/api/ref-section', {params: {token}})
+        .get('https://api.boomlex.ir/api/ref-section', {params: {token}})
         .then(response => {
           const data = response.data;
           const user = data.user;
@@ -513,7 +513,7 @@ export default function ReferralScreen() {
             _text={{color: 'white'}}
             onPress={handleCashOut}
           >
-            نقد کردن آجرک ها
+            نقد کردن بوملکسک ها
           </Button>
         </HStack>
 
@@ -782,7 +782,7 @@ export default function ReferralScreen() {
                   textAlign="right"
                   flex={1}
                   color="black">
-                  نقد کردن آجرک ها
+                  نقد کردن بوملکسک ها
                 </Text>
               </HStack>
             </Modal.Header>
@@ -802,11 +802,11 @@ export default function ReferralScreen() {
                   textAlign="right"
                   lineHeight="lg"
                   color="gray.700">
-                  امکان نقد کردن آجرک ها در حال حاضر غیرفعال است.
+                  امکان نقد کردن بوملکسک ها در حال حاضر غیرفعال است.
                   {'\n\n'}
-                  هنگامی که به ۱ میلیون کاربر فعال برسیم، می‌توانید آجرک‌های خود را نقد کنید.
+                  هنگامی که به ۱ میلیون کاربر فعال برسیم، می‌توانید بوملکسک‌های خود را نقد کنید.
                   {'\n\n'}
-                  هر آجرک قیمت مشخصی خواهد داشت و می‌توانید توکن آجرک خود را به توکن ارز دیجیتال آجرک تبدیل کنید.
+                  هر بوملکسک قیمت مشخصی خواهد داشت و می‌توانید توکن بوملکسک خود را به توکن ارز دیجیتال بوملکسک تبدیل کنید.
                 </Text>
 
                 <Box
@@ -1029,10 +1029,10 @@ export default function ReferralScreen() {
                     textAlign="right"
                     lineHeight="lg"
                     color="gray.700">
-                    آخر هر ماه، سیستم به‌صورت خودکار و بدون هیچ‌گونه دخالت از طرف آجر
+                    آخر هر ماه، سیستم به‌صورت خودکار و بدون هیچ‌گونه دخالت از طرف بوملکس
                     یا افراد دیگر، پنج نفری را که در طول آن ماه بیشترین تعداد بازاریابی
                     موفق را داشته‌اند شناسایی کرده و جوایزشان را به انتخاب خودشان
-                    به‌صورت پول نقد یا آجرک پرداخت می‌کند.
+                    به‌صورت پول نقد یا بوملکسک پرداخت می‌کند.
                     {'\n\n'}
                     توجه داشته باشید که در ابتدای هر ماه، این چرخه دوباره راه‌اندازی
                     می‌شود تا همه شانس برنده شدن در ماه جدید را داشته باشند.
@@ -1041,7 +1041,7 @@ export default function ReferralScreen() {
                     {'\n\n'}
                     امیدوارم برنده‌ی این ماه شما باشید! فقط کافی است روی دکمه‌ی اشتراک
                     بزنید و دوستان و آشنایان خود را دعوت کنید تا هم آن‌ها از تمام
-                    قابلیت‌های رایگان آجر استفاده کنند و هم شما شانس خود را برای برنده
+                    قابلیت‌های رایگان بوملکس استفاده کنند و هم شما شانس خود را برای برنده
                     شدن جوایز بیشتر افزایش دهید.
                   </Text>
                 </Modal.Body>

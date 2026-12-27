@@ -28,7 +28,7 @@ const CitySelection = ({navigation}) => {
     try {
       setLoading(true);
       const response = await axios.get(
-        'https://api.ajur.app/api/search-cities',
+        'https://api.boomlex.ir/api/search-cities',
         {params: {title: searchQuery || ''}, timeout: 5000},
       );
       setCities(response.data?.items || getDefaultCities());
@@ -65,7 +65,7 @@ const CitySelection = ({navigation}) => {
     <View style={styles.container}>
       {/* Logo / Branding */}
       <View style={styles.brandContainer}>
-        <Text style={styles.logoText}>آجر</Text>
+        <Text style={styles.logoText}>بوملکس</Text>
         <Text style={styles.tagline}>فراتر از یک آگهی املاک</Text>
       </View>
 

@@ -35,7 +35,7 @@ export default function ProfileScreen() {
         return;
       }
 
-      const response = await axios.get('https://api.ajur.app/api/ref-section', {
+      const response = await axios.get('https://api.boomlex.ir/api/ref-section', {
         params: { token }
       });
 
@@ -250,7 +250,7 @@ export default function ProfileScreen() {
                 
                 {!cardNumber && (
                   <Text fontSize="xs" color="orange.600" textAlign="right" mt={2}>
-                    💡 برای نقد کردن آجرک در آینده، نیاز به ثبت کارت بانکی دارید
+                    💡 برای نقد کردن بوملکسک در آینده، نیاز به ثبت کارت بانکی دارید
                   </Text>
                 )}
               </VStack>
@@ -275,7 +275,7 @@ export default function ProfileScreen() {
                     {cardNumber ? 'ویرایش کارت بانکی' : 'ثبت کارت بانکی'}
                   </Text>
                   <Text fontSize="sm" color="gray.600" textAlign="center">
-                    این بخش اختیاری است - برای نقد کردن آجرک نیاز است
+                    این بخش اختیاری است - برای نقد کردن بوملکسک نیاز است
                   </Text>
                 </VStack>
               </Modal.Header>
@@ -283,7 +283,7 @@ export default function ProfileScreen() {
                 <VStack space={4}>
                   <Box bg="orange.50" p={3} borderRadius="md">
                     <Text fontSize="xs" color="orange.700" textAlign="right" lineHeight={20}>
-                      💡 توجه: شماره کارت باید به نام {name} {family} باشد تا در زمان نقد کردن آجرک با مشکل مواجه نشوید.
+                      💡 توجه: شماره کارت باید به نام {name} {family} باشد تا در زمان نقد کردن بوملکسک با مشکل مواجه نشوید.
                     </Text>
                   </Box>
 

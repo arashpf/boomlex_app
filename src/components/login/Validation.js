@@ -40,7 +40,7 @@ export default class Login extends Component {
 
      axios({
            method:'post',
-            url:'https://api.ajur.app/auth/verify',
+            url:'https://api.boomlex.ir/auth/verify',
             params: {
             phone: this.props.phone,
             code: digits,

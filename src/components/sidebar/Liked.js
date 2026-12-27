@@ -44,7 +44,7 @@ const Liked = (props) => {
         
         axios({
           method: 'get',
-          url: 'https://api.ajur.app/api/history-workers',
+          url: 'https://api.boomlex.ir/api/history-workers',
           params: { workers_holder: newProduct },
         })
         .then(function (response) {
@@ -131,7 +131,7 @@ const Liked = (props) => {
               let newProduct = JSON.parse(existingProducts) || [];
               axios({
                 method: 'get',
-                url: 'https://api.ajur.app/api/history-workers',
+                url: 'https://api.boomlex.ir/api/history-workers',
                 params: { workers_holder: newProduct },
               })
               .then(function (response) {

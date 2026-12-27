@@ -124,7 +124,7 @@ export default class location extends Component {
         self.setState({  beginupload: 'true'});
         axios({
           method:'post',
-          url:'https://api.ajur.app/api/post-realstate-location',
+          url:'https://api.boomlex.ir/api/post-realstate-location',
           timeout: 1000 * 35, // Wait for 35 seconds
           params: {
             token: token,

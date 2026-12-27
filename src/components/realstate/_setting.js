@@ -70,7 +70,7 @@ const Setting = ({navigation}) => {
 
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/get-user',
+        url: 'https://api.boomlex.ir/api/get-user',
         params: {
           token: token,
         },
@@ -159,7 +159,7 @@ const Setting = ({navigation}) => {
 
           axios({
             method: 'post',
-            url: 'https://api.ajur.app/api/post-profile-images',
+            url: 'https://api.boomlex.ir/api/post-profile-images',
             data: data1,
             timeout: 1000 * 30, // Wait for 35 seconds
             params: {
@@ -294,7 +294,7 @@ const Setting = ({navigation}) => {
 
           axios({
             method: 'post',
-            url: 'https://api.ajur.app/api/post-realstate-images',
+            url: 'https://api.boomlex.ir/api/post-realstate-images',
             timeout: 1000 * 30, // Wait for 35 seconds
             params: {
               token: token,

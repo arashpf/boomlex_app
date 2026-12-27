@@ -44,7 +44,7 @@ export default class Login extends Component {
      axios({
            method:'post',
            // url:'https://irabist.ir/api/register-login',
-           url:'https://api.ajur.app/auth/register',
+           url:'https://api.boomlex.ir/auth/register',
 
            params: {
             phone: phone,

@@ -60,7 +60,7 @@ const NewWorker3 = ({route, navigation}) => {
     const loadAvailableLocations = async () => {
         setIsLoading(true);
         try {
-            const response = await axios.get('https://api.ajur.app/api/all-available-locations');
+            const response = await axios.get('https://api.boomlex.ir/api/all-available-locations');
             const cities = response.data.cities || [];
             set_availableCities(cities);
             setFilteredCities(cities);
@@ -187,7 +187,7 @@ const NewWorker3 = ({route, navigation}) => {
             const token = await AsyncStorage.getItem('id_token');
             const response = await axios({
                 method: 'post',
-                url: 'https://api.ajur.app/api/post-model-location',
+                url: 'https://api.boomlex.ir/api/post-model-location',
                 timeout: 1000 * 35,
                 params: {
                     token: token,

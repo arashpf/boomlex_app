@@ -107,7 +107,7 @@ export default function AIAssistantHub({navigation}) {
     // alert('go to G-ads/landing-page')
     navigation.navigate('WebViewScreen', {
     url: 'https://ajur.app/G-ads/landing-page',
-    title: 'تبلیغات آجر'
+    title: 'تبلیغات بوملکس'
     });
   }
 
@@ -335,7 +335,7 @@ export default function AIAssistantHub({navigation}) {
                 <View style={[styles.featureIcon, {backgroundColor: '#F97316'}]}>
                   <CustomIcon source={Marketing} size={35} color="white" />
                 </View>
-                <Text style={styles.featureTitle}>بازاریابی آجر</Text>
+                <Text style={styles.featureTitle}>بازاریابی بوملکس</Text>
               </View>
             </TouchableOpacity>
           </View>

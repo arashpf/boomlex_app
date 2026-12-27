@@ -29,7 +29,7 @@ const RealEstateCard = ({ realstate, circle_size }) => {
   const handleShare = async () => { 
     try {
       const shareOptions = {
-        message: `مشاور املاک: ${realstate.name} ${realstate.family}\n\n${realstate.realstate || ''}\n\nمشاهده صفحه اختصاصی ${realstate.name} ${realstate.family} در پلتفرم املاک هوشمند آجر:\nhttps://ajur.app/realestates/${realstate.id}\n`,
+        message: `مشاور املاک: ${realstate.name} ${realstate.family}\n\n${realstate.realstate || ''}\n\nمشاهده صفحه اختصاصی ${realstate.name} ${realstate.family} در پلتفرم املاک هوشمند بوملکس:\nhttps://ajur.app/realestates/${realstate.id}\n`,
       };
       
       
@@ -55,7 +55,7 @@ const RealEstateCard = ({ realstate, circle_size }) => {
   };
 
   const applyForBlueTick = () => {
-    Linking.openURL('https://api.ajur.app/api/blue-tick-requirements');
+    Linking.openURL('https://api.boomlex.ir/api/blue-tick-requirements');
   };
 
   return (
@@ -129,7 +129,7 @@ const RealEstateCard = ({ realstate, circle_size }) => {
             <Text style={styles.modalTitle}>مشاور تایید شده</Text>
             <Text style={styles.modalText}>{realstate.verified_note}</Text>
             <Text style={styles.modalNote}>
-              اگر شما مشاور املاک آجر هستید، می‌توانید برای دریافت تیک آبی اقدام کنید.
+              اگر شما مشاور املاک بوملکس هستید، می‌توانید برای دریافت تیک آبی اقدام کنید.
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity

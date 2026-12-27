@@ -797,7 +797,7 @@ const App = () => {
         //   //register or update devicetoken for notifications;
         axios({
           method: 'post',
-          url: 'https://api.ajur.app/api/registernotif',
+          url: 'https://api.boomlex.ir/api/registernotif',
           params: {
             device_token: fcmToken,
             device_type: 'android',
@@ -1203,13 +1203,13 @@ const App = () => {
               <Stack.Screen
                 name="About"
                 component={About}
-                options={{ title: 'درباره آجر', headerShown: true }}
+                options={{ title: 'درباره بوملکس', headerShown: true }}
               />
 
               <Stack.Screen
                 name="Contact"
                 component={Contact}
-                options={{ title: 'پشتیبانی آجر', headerShown: true }}
+                options={{ title: 'پشتیبانی بوملکس', headerShown: true }}
               />
 
               <Stack.Screen

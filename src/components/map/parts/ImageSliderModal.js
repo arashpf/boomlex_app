@@ -25,7 +25,7 @@ const ImageSliderModal = ({ visible, onClose }) => {
     {
       id: '2',
       uri: 'https://ajur.app/logo/ajour-meta-image.jpg',
-      desc: 'فایل شما با گذشت یک ماه ، دو ماه و یا حتی یک سال در آجر همچنان موجود خواهد بود، و تا لحظه فروش به مشتریان نمایش داده خواهد شد',
+      desc: 'فایل شما با گذشت یک ماه ، دو ماه و یا حتی یک سال در بوملکس همچنان موجود خواهد بود، و تا لحظه فروش به مشتریان نمایش داده خواهد شد',
     },
   ];
 
@@ -39,7 +39,7 @@ const ImageSliderModal = ({ visible, onClose }) => {
     <Modal visible={visible} transparent animationType="slide">
       <View style={styles.hintModalContainer}>
         <View style={styles.hintModalContent}>
-          <Text style={styles.hintTitle}>به نقشه آجر خوش آمدید</Text>
+          <Text style={styles.hintTitle}>به نقشه بوملکس خوش آمدید</Text>
 
           <Swiper
             ref={swiperRef}

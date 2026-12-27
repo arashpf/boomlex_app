@@ -21,7 +21,7 @@ const FooterContact = (props) => {
 
      
   //   try {
-  //     await axios.post("https://api.ajur.app/api/track/worker-call", {
+  //     await axios.post("https://api.boomlex.ir/api/track/worker-call", {
   //       worker_id: details.id,
   //     });
   //   } catch (error) {
@@ -50,7 +50,7 @@ const FooterContact = (props) => {
     //    Previously this was awaited, which delayed the dialer on slow
     //    networks. We now send it in parallel.
     axios
-      .post('https://api.ajur.app/api/track/worker-call', {
+      .post('https://api.boomlex.ir/api/track/worker-call', {
         worker_id: details.id,
       })
       .catch((error) => {

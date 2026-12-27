@@ -777,7 +777,7 @@ const renderRealstateLinks = () => {
             rounded="md"
             flexDirection="row"
             justifyContent="flex-end">
-            <Text style={styles.cpanelText}>درباره آجر</Text>
+            <Text style={styles.cpanelText}>درباره بوملکس</Text>
             <Icon style={styles.cpanelIcons} name="eye-sharp" />
           </Box>
         </TouchableOpacity>
@@ -813,7 +813,7 @@ const renderRealstateLinks = () => {
             rounded="md"
             flexDirection="row"
             justifyContent="flex-end">
-            <Text style={styles.cpanelText}>پشتیبانی آجر</Text>
+            <Text style={styles.cpanelText}>پشتیبانی بوملکس</Text>
             <Icon style={styles.cpanelIcons} name="ios-call" />
           </Box>
         </TouchableOpacity>

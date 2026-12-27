@@ -429,7 +429,7 @@ const sendToMap = (item, neighborhoodName = null) => {
       setLoadingAgents(true);
       setSearchStatus('در حال جستجوی مشاورین...');
       const response = await axios.get(
-        'https://api.ajur.app/api/agents-search',
+        'https://api.boomlex.ir/api/agents-search',
         {
           params: {title: searchTerm, limit: 20, city: currentCity.id},
           timeout: SEARCH_TIMEOUT,
@@ -524,7 +524,7 @@ const sendToMap = (item, neighborhoodName = null) => {
         case 'buySell': {
           try {
             const response = await axios.post(
-              'https://api.ajur.app/api/search-intent',
+              'https://api.boomlex.ir/api/search-intent',
               {
                 query: searchQuery,
                 cityid: currentCity.id,
@@ -1911,7 +1911,7 @@ const sendToMap = (item, neighborhoodName = null) => {
       setLoadingAgents(true);
       setSearchStatus('در حال جستجوی مشاورین...');
       const response = await axios.get(
-        'https://api.ajur.app/api/agents-search',
+        'https://api.boomlex.ir/api/agents-search',
         {
           params: {title: searchTerm, limit: 20, city: currentCity.id},
           timeout: SEARCH_TIMEOUT,
@@ -2006,7 +2006,7 @@ const sendToMap = (item, neighborhoodName = null) => {
         case 'buySell': {
           try {
             const response = await axios.post(
-              'https://api.ajur.app/api/search-intent',
+              'https://api.boomlex.ir/api/search-intent',
               {
                 query: searchQuery,
                 cityid: currentCity.id,

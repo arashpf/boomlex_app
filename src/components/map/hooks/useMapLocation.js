@@ -37,7 +37,7 @@ const useMapLocation = () => {
           PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
           {
             title: 'Location Permission',
-            message: 'آجر نیاز به دسترسی به موقعیت مکانی شما دارد تا بتواند موقعیت شما را روی نقشه نشان دهد',
+            message: 'بوملکس نیاز به دسترسی به موقعیت مکانی شما دارد تا بتواند موقعیت شما را روی نقشه نشان دهد',
             buttonNeutral: 'بعداً بپرس',
             buttonNegative: 'لغو',
             buttonPositive: 'موافقم',
@@ -74,7 +74,7 @@ const useMapLocation = () => {
         } else if (error.code === 2) { // POSITION_UNAVAILABLE
           Alert.alert(
             'Location Disabled',
-            'لوکیشن گوشی شما خاموش است ، آجر برای ادامه نیاز به روشن کردن لوکیشن دارد',
+            'لوکیشن گوشی شما خاموش است ، بوملکس برای ادامه نیاز به روشن کردن لوکیشن دارد',
             [
               { text: 'Cancel', style: 'cancel' },
               { text: 'روشن کردن', onPress: openLocationSettings },

@@ -41,7 +41,7 @@ const ImageSliderModal = ({visible, onClose}) => {
     {
       id: '2',
       uri: 'https://ajur.app/logo/ajour-meta-image.jpg',
-      desc: 'فایل شما با گذشت یک ماه ، دو ماه  و یا حتی یک سال در آجر همچنان موجود خواهد بود، و  و تا لحظه فروش به مشتریان نمایش داده خواهد شد',
+      desc: 'فایل شما با گذشت یک ماه ، دو ماه  و یا حتی یک سال در بوملکس همچنان موجود خواهد بود، و  و تا لحظه فروش به مشتریان نمایش داده خواهد شد',
     },
   ];
 
@@ -49,7 +49,7 @@ const ImageSliderModal = ({visible, onClose}) => {
     <Modal visible={visible} transparent animationType="slide">
       <View style={styles.hintModalContainer}>
         <View style={styles.hintModalContent}>
-          <Text style={styles.hintTitle}>به نقشه آجر خوش آمدید</Text>
+          <Text style={styles.hintTitle}>به نقشه بوملکس خوش آمدید</Text>
 
           {/* Swiper Slider */}
           <Swiper
@@ -447,7 +447,7 @@ const loadMoreItems = () => {
   useEffect(() => {
     axios({
       method: 'get',
-      url: 'https://api.ajur.app/api/sub-category',
+      url: 'https://api.boomlex.ir/api/sub-category',
     }).then(function (response) {
       // console.log('the response data in CategoryForm');
       // console.log(response.data);
@@ -459,7 +459,7 @@ const loadMoreItems = () => {
     if (selected_cat) {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         params: {
           cat: selected_cat.id,
         },
@@ -493,7 +493,7 @@ const loadMoreItems = () => {
         if (error.code === 2) {
           Alert.alert(
             'Location Disabled',
-            'لوکیشن گوشی شما خاموش است ، آجر برای ادامه نیاز به روشن کردن لوکیشن دارد ',
+            'لوکیشن گوشی شما خاموش است ، بوملکس برای ادامه نیاز به روشن کردن لوکیشن دارد ',
             [
               {text: 'Cancel', style: 'cancel'},
               {text: 'روشن کردن', onPress: openLocationSettings},
@@ -551,7 +551,7 @@ const loadMoreItems = () => {
   //         if (error.code === 2) {
   //           Alert.alert(
   //             'Location Disabled',
-  //             'لوکیشن گوشی شما خاموش است ، آجر برای ادامه نیاز به روشن کردن لوکیشن دارد ',
+  //             'لوکیشن گوشی شما خاموش است ، بوملکس برای ادامه نیاز به روشن کردن لوکیشن دارد ',
   //             [
   //               {text: 'Cancel', style: 'cancel'},
   //               {text: 'روشن کردن', onPress: openLocationSettings},
@@ -592,7 +592,7 @@ const loadMoreItems = () => {
         // fetching worker from api
 
         if (choosedcat) {
-          var baseurl = 'https://api.ajur.app/api/category-workers/';
+          var baseurl = 'https://api.boomlex.ir/api/category-workers/';
           var catid = choosedcat;
           axios({
             method: 'get',
@@ -648,7 +648,7 @@ const loadMoreItems = () => {
   //         PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
   //         {
   //           title: 'اجازه دسترسی به نقشه',
-  //           message: 'آجر به دسترسی موقعیت نیاز دارد لطفا دسترسی را تایید کنید',
+  //           message: 'بوملکس به دسترسی موقعیت نیاز دارد لطفا دسترسی را تایید کنید',
   //           buttonPositive: 'باشه',
   //         },
   //       );
@@ -657,7 +657,7 @@ const loadMoreItems = () => {
   //         AsyncStorage.setItem('id_visitbefore', 'true');
   //         Actions.Base();
   //       } else {
-  //         alert('آجر به دسترسی موقعیت نیاز دارد');
+  //         alert('بوملکس به دسترسی موقعیت نیاز دارد');
   //         showLocationAlert(); // Show alert if location is off
   //       }
   //     } catch (err) {
@@ -858,7 +858,7 @@ const loadMoreItems = () => {
   //   Linking.openSettings().catch(() => {
   //     Alert.alert(
   //       'Error',
-  //       'متاسفانه آجر دسترسی به تنظیمات گوشی شما را ندارد ، لطفا به صورت دستی خودتان لوکیشن گوشی را روشن کنید ',
+  //       'متاسفانه بوملکس دسترسی به تنظیمات گوشی شما را ندارد ، لطفا به صورت دستی خودتان لوکیشن گوشی را روشن کنید ',
   //     );
   //   });
   // };
@@ -1247,7 +1247,7 @@ const loadMoreItems = () => {
     set_choosedcat(cat.id);
 
     if (choosedcat) {
-      var baseurl = 'https://api.ajur.app/api/category-workers/';
+      var baseurl = 'https://api.boomlex.ir/api/category-workers/';
       var catid = cat.id;
       axios({
         method: 'get',

@@ -71,7 +71,7 @@ const Login = ({ route, navigation }) => {
 
        axios({
              method:'post',
-             url:'https://api.ajur.app/auth/register',
+             url:'https://api.boomlex.ir/auth/register',
 
              params: {
               phone: phone,

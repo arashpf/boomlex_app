@@ -108,7 +108,7 @@ useEffect(() => {
     setIsLoading(true);
 
     try {
-      const response = await axios.post('https://api.ajur.app/auth/verify', {
+      const response = await axios.post('https://api.boomlex.ir/auth/verify', {
         phone: phone,
         code: newCode,
         device_Token: deviceToken,

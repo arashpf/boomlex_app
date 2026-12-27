@@ -73,7 +73,7 @@ export default class report extends Component {
         var self = this;
         axios({
               method:'get',
-              url:'https://api.ajur.app/api/destroy-worker',
+              url:'https://api.boomlex.ir/api/destroy-worker',
               params: {
                 token: token,
                 workerid:this.props.worker.id,

@@ -45,7 +45,7 @@ export default class categoryIndex extends Component {
           // url:'https://irabist.ir/api/mainpage-other-basecategories',
           // url:'http://localhost/iracharweb/public/api/base-category',
           // url:'http://localhost/iracharweb/public/api/sub-category',
-          url:'https://api.ajur.app/api/sub-category',
+          url:'https://api.boomlex.ir/api/sub-category',
     })
   .then(function (response) {
      self.setState({  Basecategories:response.data , loading:false});
@@ -117,7 +117,7 @@ export default class categoryIndex extends Component {
     axios({
               method:'get',
               // url:'http://localhost/iracharweb/public/api/search-category',
-              url:'https://api.ajur.app/api/search-category',
+              url:'https://api.boomlex.ir/api/search-category',
 
               params: {
                 title: title,

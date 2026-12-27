@@ -69,7 +69,7 @@ const Single = ({route, navigation}) => {
 
       set_token(token);
 
-      var baseurl = 'https://api.ajur.app/api/single-worker';
+      var baseurl = 'https://api.boomlex.ir/api/single-worker';
 
       // fetching worker from api without geolocation
       axios({
@@ -347,7 +347,7 @@ const Single = ({route, navigation}) => {
     AsyncStorage.getItem('id_token').then((token) => {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/destroy-worker',
+        url: 'https://api.boomlex.ir/api/destroy-worker',
         params: {
           token: token,
           workerid: itemId,

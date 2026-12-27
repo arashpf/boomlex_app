@@ -78,7 +78,7 @@ const HomeButton = () => {
     // Navigate to main section (simulated with an alert for demonstration)
     Alert.alert(
       "بازگشت به خانه",
-      "آیا قصد بازگشت به پنل اصلی آجر را دارید ؟ ",
+      "آیا قصد بازگشت به پنل اصلی بوملکس را دارید ؟ ",
       [
         {
           text: "نه صبر کن",

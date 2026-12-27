@@ -54,7 +54,7 @@ const Nearests = ({route, navigation}) => {
 
     axios({
       method: 'get',
-      url: 'https://api.ajur.app/api/worker-nearest',
+      url: 'https://api.boomlex.ir/api/worker-nearest',
       params: {
         title: 'title',
         lat: userInitialLat,

@@ -531,7 +531,7 @@ const loadInitialWorkers = async (lat, long) => {
       if (cityToUse?.id) params.city_id = cityToUse.id;
 
       const res = await axios.get(
-        'https://api.ajur.app/api/server-filtered-workers',
+        'https://api.boomlex.ir/api/server-filtered-workers',
         {params, timeout: 10000},
       );
       const newWorkers = res.data.workers || [];
@@ -590,7 +590,7 @@ const loadInitialWorkers = async (lat, long) => {
       set_userInitialLat(lat);
       set_userInitialLong(long);
 
-      const baseRes = await axios.get('https://api.ajur.app/api/base', {
+      const baseRes = await axios.get('https://api.boomlex.ir/api/base', {
         params: {lat, long},
         timeout: 7000,
       });
@@ -616,7 +616,7 @@ const loadInitialWorkers = async (lat, long) => {
     if (!categoryId) return;
     setLoadingFields(true);
     try {
-      const res = await axios.get('https://api.ajur.app/api/category-fields', {
+      const res = await axios.get('https://api.boomlex.ir/api/category-fields', {
         params: {cat: categoryId},
         timeout: 10000,
       });
@@ -964,7 +964,7 @@ const loadInitialWorkers = async (lat, long) => {
               {/* Promotional section - only shows when no results */}
               <View style={styles.promotionalContainer}>
                 <Text style={styles.promotionalText}>
-                  اگر ملکی برای معامله دارید اولین آگهی را در {selectedCity ? selectedCity.title : 'شهر'} ثبت کنید تا خدمات ویژه‌ای از آجر دریافت کنید
+                  اگر ملکی برای معامله دارید اولین آگهی را در {selectedCity ? selectedCity.title : 'شهر'} ثبت کنید تا خدمات ویژه‌ای از بوملکس دریافت کنید
                 </Text>
                 
                 <TouchableOpacity 

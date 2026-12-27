@@ -35,7 +35,7 @@ const Edit = ({ route, navigation }) => {
   useEffect(() => {
     AsyncStorage.getItem('id_token').then(token => {
       axios
-        .get('https://api.ajur.app/api/get-user', { params: { token } })
+        .get('https://api.boomlex.ir/api/get-user', { params: { token } })
         .then(response => {
           const user = response.data.user;
           setData(user);
@@ -81,7 +81,7 @@ const Edit = ({ route, navigation }) => {
     setLoading(true);
     AsyncStorage.getItem('id_token').then(token => {
       axios
-        .post('https://api.ajur.app/api/realstate-register', null, {
+        .post('https://api.boomlex.ir/api/realstate-register', null, {
           params: {
             token,
             realstate: realestateName,

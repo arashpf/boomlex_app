@@ -76,7 +76,7 @@ const Base = ({navigation}) => {
     try {
       const response = await axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/base',
+        url: 'https://api.boomlex.ir/api/base',
         params: { lat: '35.6892', long: '51.3890' }, // Tehran fallback coordinates
       });
   

@@ -369,7 +369,7 @@ const NewWorker = ({ route, navigation }) => {
         draftData.images.forEach(img => {
           let imageUrl = img.url;
           if (!imageUrl || !imageUrl.startsWith('http')) {
-            imageUrl = `https://api.ajur.app/public/workers/images/${img.filepath}`;
+            imageUrl = `https://api.boomlex.ir/public/workers/images/${img.filepath}`;
           }
           addImages([{ 
             uri: imageUrl, 
@@ -382,7 +382,7 @@ const NewWorker = ({ route, navigation }) => {
       
       if (draftData.videos && draftData.videos.length > 0) {
         draftData.videos.forEach(video => {
-          const videoUrl = video.url || `https://api.ajur.app/public/workers/videos/${video.filepath}`;
+          const videoUrl = video.url || `https://api.boomlex.ir/public/workers/videos/${video.filepath}`;
           addVideo({ 
             uri: videoUrl,
             thumbnail: video.thumbnail || null,
@@ -635,7 +635,7 @@ useEffect(() => {
               const lastImage = result.images[result.images.length - 1];
               imageData = {
                 id: lastImage.id,
-                url: `https://api.ajur.app/public/workers/images/${lastImage.filepath}`,
+                url: `https://api.boomlex.ir/public/workers/images/${lastImage.filepath}`,
                 filepath: lastImage.filepath,
               };
               console.log('✅ Found image data in result.images');
@@ -1173,7 +1173,7 @@ const handleSetMainImage = useCallback(async (image) => {
   //       formData.append('videos[]', null);
   //     }
   
-  //     const response = await axios.post('https://api.ajur.app/api/post-model-with-images', formData, {
+  //     const response = await axios.post('https://api.boomlex.ir/api/post-model-with-images', formData, {
   //       params: {
   //         token,
   //         category_id: catId,
@@ -1280,7 +1280,7 @@ const handleSetMainImage = useCallback(async (image) => {
         formData.append('videos[]', null);
       }
   
-      const response = await axios.post('https://api.ajur.app/api/post-model-with-images', formData, {
+      const response = await axios.post('https://api.boomlex.ir/api/post-model-with-images', formData, {
         params: {
           token,
           category_id: catId,
@@ -1312,7 +1312,7 @@ const handleSetMainImage = useCallback(async (image) => {
     try {
       const response = await axios({
         method: 'post',
-        url: 'https://api.ajur.app/api/post-model-location',
+        url: 'https://api.boomlex.ir/api/post-model-location',
         timeout: 1000 * 35,
         params: {
           token,
@@ -1513,7 +1513,7 @@ const handleSetMainImage = useCallback(async (image) => {
                 <Text style={styles.sectionTitle}>مشخصات ملک</Text>
                 <Text style={styles.sectionSubtitle}>
                   فقط فیلدهایی که ستاره دارند اجباری میباشند، ولی با پر کردن هرچه بیشتر اطلاعات ملکی
-                  شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی آجر امکان پردازش بهتری میدهید
+                  شانس نمایش ملک خود به مشتری را بالا میبرید و به هوش مصنوعی بوملکس امکان پردازش بهتری میدهید
                 </Text>
 
                 <PropertyFields

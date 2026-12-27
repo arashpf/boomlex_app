@@ -2,7 +2,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 
-const API_BASE_URL = 'https://api.ajur.app/api';
+const API_BASE_URL = 'https://api.boomlex.ir/api';
 
 // Create axios instance
 const api = axios.create({

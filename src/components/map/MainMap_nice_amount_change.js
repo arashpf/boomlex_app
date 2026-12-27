@@ -419,7 +419,7 @@ const isFirstLoadRef = useRef(true);
   useEffect(() => {
     axios({
       method: 'get',
-      url: 'https://api.ajur.app/api/sub-category',
+      url: 'https://api.boomlex.ir/api/sub-category',
     }).then(function (response) {
       // console.log('the response data in CategoryForm');
       // console.log(response.data);
@@ -431,7 +431,7 @@ const isFirstLoadRef = useRef(true);
     if (selected_cat) {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         params: {
           cat: selected_cat.id,
         },
@@ -458,7 +458,7 @@ const isFirstLoadRef = useRef(true);
   //   if (selected_cat) {
   //     axios({
   //       method: 'get',
-  //       url: 'https://api.ajur.app/api/category-fields',
+  //       url: 'https://api.boomlex.ir/api/category-fields',
   //       params: {
   //         cat: selected_cat.id,
   //       },
@@ -495,7 +495,7 @@ const isFirstLoadRef = useRef(true);
         if (error.code === 2) {
           Alert.alert(
             'Location Disabled',
-            'لوکیشن گوشی شما خاموش است ، آجر برای ادامه نیاز به روشن کردن لوکیشن دارد ',
+            'لوکیشن گوشی شما خاموش است ، بوملکس برای ادامه نیاز به روشن کردن لوکیشن دارد ',
             [
               {text: 'Cancel', style: 'cancel'},
               {text: 'روشن کردن', onPress: openLocationSettings},
@@ -574,7 +574,7 @@ const isFirstLoadRef = useRef(true);
         // fetching worker from api
 
         if (choosedcat) {
-          var baseurl = 'https://api.ajur.app/api/category-workers/';
+          var baseurl = 'https://api.boomlex.ir/api/category-workers/';
           var catid = choosedcat;
           axios({
             method: 'get',
@@ -1307,7 +1307,7 @@ const isFirstLoadRef = useRef(true);
     set_choosedcat(cat.id);
 
     if (choosedcat) {
-      var baseurl = 'https://api.ajur.app/api/category-workers/';
+      var baseurl = 'https://api.boomlex.ir/api/category-workers/';
       var catid = cat.id;
       axios({
         method: 'get',
@@ -1688,7 +1688,7 @@ const isFirstLoadRef = useRef(true);
             margin: 20,
             marginBottom: 8,
           }}>
-          تاریخ آگهی بر اساس مدت زمان حضور در آجر
+          تاریخ آگهی بر اساس مدت زمان حضور در بوملکس
         </Text>
         <TimeFilter timeRange={timeRange} onSelect={handleTimeFilterChange} />
       </>

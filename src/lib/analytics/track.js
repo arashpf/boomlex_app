@@ -20,7 +20,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnonymousId } from './anonymousId';
 
-const ENDPOINT = 'https://api.ajur.app/api/analytics/track';
+const ENDPOINT = 'https://api.boomlex.ir/api/analytics/track';
 const AUTH_TOKEN_KEY = 'id_token';
 const TIMEOUT_MS = 5000;
 

@@ -82,7 +82,7 @@ const Base = ({navigation}) => {
         set_userInitialLong({userInitialLong});
 
         var self = this;
-        var baseurl = 'https://api.ajur.app/api/base';
+        var baseurl = 'https://api.boomlex.ir/api/base';
 
         axios({
           method: 'get',
@@ -212,7 +212,7 @@ const Base = ({navigation}) => {
         set_userInitialLong({userInitialLong});
 
         var self = this;
-        var baseurl = 'https://api.ajur.app/api/base';
+        var baseurl = 'https://api.boomlex.ir/api/base';
 
         axios({
           method: 'get',
@@ -263,7 +263,7 @@ const Base = ({navigation}) => {
 
           <Image
             source={require('./assets/broken-brick.jpg')}
-            alt="توافق نامه کاربری آجر"
+            alt="توافق نامه کاربری بوملکس"
             style={{height: 200, width: 200, alignSelf: 'center'}}
           />
           <Text style={{padding: 10, color: 'gray'}}>

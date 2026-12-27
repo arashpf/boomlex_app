@@ -56,7 +56,7 @@ export default class MyAdds extends Component {
 
         axios({
               method:'get',
-              url:'https://api.ajur.app/api/user-workers',
+              url:'https://api.boomlex.ir/api/user-workers',
               params: {
                 token: token,
               },
@@ -263,7 +263,7 @@ export default class MyAdds extends Component {
             </Button>
           </Left>
           <Body>
-            <Title style={styles.headerTtitle}>آجر</Title>
+            <Title style={styles.headerTtitle}>بوملکس</Title>
           </Body>
           <Right>
           <Button transparent>

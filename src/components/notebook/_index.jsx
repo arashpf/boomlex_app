@@ -371,7 +371,7 @@ const NoteBook = () => {
       const formData = new FormData();
       formData.append('token', token);
       
-      const response = await fetch(`https://api.ajur.app/api/contact-delete/${id}`, {
+      const response = await fetch(`https://api.boomlex.ir/api/contact-delete/${id}`, {
         method: 'POST',
         body: formData,
       });

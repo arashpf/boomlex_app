@@ -401,7 +401,7 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
       setLoadingAgents(true);
       setSearchStatus('در حال جستجوی مشاورین...');
       const response = await axios.get(
-        'https://api.ajur.app/api/agents-search',
+        'https://api.boomlex.ir/api/agents-search',
         {
           params: {title: searchTerm, limit: 20, city: currentCity.id},
           timeout: SEARCH_TIMEOUT,
@@ -496,7 +496,7 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
         case 'buySell': {
           try {
             const response = await axios.post(
-              'https://api.ajur.app/api/search-intent',
+              'https://api.boomlex.ir/api/search-intent',
               {
                 query: searchQuery,
                 cityid: currentCity.id,
@@ -857,7 +857,7 @@ const SearchBars = ({realstates, onCitySelect,onSearchResultSelect}) => {  // AD
             <Text style={styles.statusText}>{searchStatus}</Text>
             <Text style={styles.jobText}>
               اگر شما فعال در زمینه‌های مختلف مشاغل مرتبط با ساخت و ساز هستید،
-              با شماره زیر تماس بگیرید تا از شرایط ثبت پروفایل خود در آجر آگاه
+              با شماره زیر تماس بگیرید تا از شرایط ثبت پروفایل خود در بوملکس آگاه
               شوید
             </Text>
             <Text style={styles.jobContact}>09382740488</Text>

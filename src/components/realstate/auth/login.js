@@ -62,7 +62,7 @@ const Login = ({ navigation }) => {
 
       await AsyncStorage.setItem("cellphone", phone);
 
-      const response = await axios.post("https://api.ajur.app/auth/register", {
+      const response = await axios.post("https://api.boomlex.ir/auth/register", {
         phone: phone,
       });
 
@@ -92,7 +92,7 @@ const Login = ({ navigation }) => {
 
           <View style={styles.contentContainer}>
             <Box style={styles.headerBox}>
-              <Text style={styles.titleText}>به آجر خوش آمدید</Text>
+              <Text style={styles.titleText}>به بوملکس خوش آمدید</Text>
               <Text style={styles.subtitleText}>
                 لطفا برای ورود شماره موبایل خود را وارد کنید
               </Text>

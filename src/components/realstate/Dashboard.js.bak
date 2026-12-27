@@ -85,7 +85,7 @@ const Dashboard = ({ route, navigation }) => {
 
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/realstate-workers',
+        url: 'https://api.boomlex.ir/api/realstate-workers',
         params: params,
       })
       .then((response) => {
@@ -194,7 +194,7 @@ const Dashboard = ({ route, navigation }) => {
       const token = await AsyncStorage.getItem('id_token');
       
       const response = await axios.post(
-        'https://api.ajur.app/api/share-selection',
+        'https://api.boomlex.ir/api/share-selection',
         { selectedIds: selectedItems, token: token },
       );
       
@@ -763,7 +763,7 @@ const Dashboard = ({ navigation }) => {
       const token = await AsyncStorage.getItem('id_token');
 
       const response = await axios.get(
-        'https://api.ajur.app/api/realstate-workers',
+        'https://api.boomlex.ir/api/realstate-workers',
         {
           params: {
             title: 'title',
@@ -985,7 +985,7 @@ const Dashboard = ({ navigation }) => {
       const token = await AsyncStorage.getItem('id_token');
 
       const response = await axios.post(
-        'https://api.ajur.app/api/share-selection',
+        'https://api.boomlex.ir/api/share-selection',
         {
           selectedIds: selectedItems,
           token,

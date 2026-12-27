@@ -456,7 +456,7 @@ const Search = ({navigation, route}) => {
         if (cityToUse?.id) params.city_id = cityToUse.id;
 
         const res = await axios.get(
-          'https://api.ajur.app/api/server-filtered-workers',
+          'https://api.boomlex.ir/api/server-filtered-workers',
           {params, timeout: 10000},
         );
         const newWorkers = res.data.workers || [];
@@ -694,7 +694,7 @@ const Search = ({navigation, route}) => {
       console.log('📡 Making API call to /base with timeout 15s...');
       
       const baseRes = await Promise.race([
-        axios.get('https://api.ajur.app/api/base', {
+        axios.get('https://api.boomlex.ir/api/base', {
           params: apiParams,
           timeout: 10000,
         }),
@@ -764,7 +764,7 @@ const Search = ({navigation, route}) => {
     if (!categoryId) return;
     setLoadingFields(true);
     try {
-      const res = await axios.get('https://api.ajur.app/api/category-fields', {
+      const res = await axios.get('https://api.boomlex.ir/api/category-fields', {
         params: {cat: categoryId},
         timeout: 10000,
       });
@@ -1180,7 +1180,7 @@ const Search = ({navigation, route}) => {
                  {' با فیلترهای انتخاب شده ملکی در '}
                     { selectedCity ? selectedCity.title : ' شهر ' } 
 
-                    {' روی آجر یافت نشد  '}
+                    {' روی بوملکس یافت نشد  '}
                     
                 </Text>
                 

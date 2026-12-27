@@ -24,7 +24,7 @@ const C_DARK = '#1f2937';
 const slides = [
   {
     key: 'one',
-    title: 'آجر، فراتر از یک آگهی املاک',
+    title: 'بوملکس، فراتر از یک آگهی املاک',
     text: '',
     image: require('../assets/intro/ajour-logo.png'),
     isLogo: true,
@@ -45,8 +45,8 @@ const slides = [
   },
   {
     key: 'four',
-    title: 'امکان سپردن به آجر',
-    text: 'تنها با یک فرم ساده\nیک بار بسپار، بقیش با آجر',
+    title: 'امکان سپردن به بوملکس',
+    text: 'تنها با یک فرم ساده\nیک بار بسپار، بقیش با بوملکس',
     image: require('../assets/intro/phone-red.png'),
   },
 ];
@@ -95,9 +95,9 @@ const Entro = ({ navigation }) => {
       if (alreadyGranted) return;
 
       await PermissionsAndroid.request(ANDROID_POST_NOTIFICATIONS, {
-        title: 'اعلان‌های آجر',
+        title: 'اعلان‌های بوملکس',
         message:
-          'آجر برای ارسال نوتیفیکیشن به دسترسی نیاز دارد. فقط اطلاعات مهم و ضروری برای شما ارسال خواهد شد.',
+          'بوملکس برای ارسال نوتیفیکیشن به دسترسی نیاز دارد. فقط اطلاعات مهم و ضروری برای شما ارسال خواهد شد.',
         buttonPositive: 'اجازه می‌دهم',
         buttonNegative: 'فعلاً نه',
       });

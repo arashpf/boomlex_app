@@ -335,7 +335,7 @@ const deleteImageFromDraft = useCallback(async (imageToDelete) => {
         draftData.images.forEach(img => {
           let imageUrl = img.url;
           if (!imageUrl || !imageUrl.startsWith('http')) {
-            imageUrl = `https://api.ajur.app/public/workers/images/${img.filepath}`;
+            imageUrl = `https://api.boomlex.ir/public/workers/images/${img.filepath}`;
           }
           addImages([{ 
             uri: imageUrl, 
@@ -347,7 +347,7 @@ const deleteImageFromDraft = useCallback(async (imageToDelete) => {
       
       if (draftData.videos && draftData.videos.length > 0) {
         draftData.videos.forEach(video => {
-          const videoUrl = video.url || `https://api.ajur.app/public/workers/videos/${video.filepath}`;
+          const videoUrl = video.url || `https://api.boomlex.ir/public/workers/videos/${video.filepath}`;
           addVideo({ 
             uri: videoUrl,
             thumbnail: video.thumbnail || null,
@@ -891,7 +891,7 @@ const pickImages = () => {
         formData.append('videos[]', null);
       }
 
-      const response = await axios.post('https://api.ajur.app/api/post-model-with-images', formData, {
+      const response = await axios.post('https://api.boomlex.ir/api/post-model-with-images', formData, {
         params: {
           token,
           category_id: catId,
@@ -924,7 +924,7 @@ const pickImages = () => {
     try {
       const response = await axios({
         method: 'post',
-        url: 'https://api.ajur.app/api/post-model-location',
+        url: 'https://api.boomlex.ir/api/post-model-location',
         timeout: 1000 * 35,
         params: {
           token,

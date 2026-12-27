@@ -422,7 +422,7 @@ export const AddressModal = ({
   const loadAvailableLocations = async () => {
     setLoadingLocations(true);
     try {
-      const response = await axios.get('https://api.ajur.app/api/all-available-locations');
+      const response = await axios.get('https://api.boomlex.ir/api/all-available-locations');
       const cities = response.data.cities || [];
       setAvailableCities(cities);
       setFilteredCities(cities);

@@ -70,7 +70,7 @@ const WorkerRealEstateCard = ({
     AsyncStorage.getItem('id_token').then(token => {
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/destroy-worker',
+        url: 'https://api.boomlex.ir/api/destroy-worker',
         params: { token, workerid: data.id },
       })
       .then(() => {

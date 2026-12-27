@@ -30,7 +30,7 @@ export const useCategories = () => {
   const fetchCategories = async () => {
     setLoadingCategories(true);
     try {
-      const response = await axios.get('https://api.ajur.app/api/sub-category');
+      const response = await axios.get('https://api.boomlex.ir/api/sub-category');
       setAllCategories(response.data);
     } catch (error) {
       // console.error('Error loading categories:', error);
@@ -78,7 +78,7 @@ export const useFields = (catId) => {
       setLoadingFields(true);
       axios({
         method: 'get',
-        url: 'https://api.ajur.app/api/category-fields',
+        url: 'https://api.boomlex.ir/api/category-fields',
         params: { cat: catId },
       })
         .then((response) => {
